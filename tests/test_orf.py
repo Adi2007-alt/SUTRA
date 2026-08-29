@@ -114,3 +114,65 @@ def test_invalid_reverse_frame_raises():
     import pytest
     with pytest.raises(ValueError):
         find_orfs_in_reverse_frame("ATGCCCTAA", frame=0)
+
+
+from dna.orf import six_frame_orfs, longest_orf, rank_orfs_by_length
+
+
+def test_six_frame_orfs_combines_all_frames():
+    sequence = "ATGCCCTAA"
+    orfs = six_frame_orfs(sequence, min_length=1)
+    frames_found = {orf.frame for orf in orfs}
+    # At minimum, the forward ATG...TAA in frame +1 should be present.
+    assert 1 in frames_found
+
+
+def test_six_frame_orfs_deterministic_order():
+    sequence = "ATGCCCTAAATGGGGTAA"
+    orfs_run1 = six_frame_orfs(sequence, min_length=1)
+    orfs_run2 = six_frame_orfs(sequence, min_length=1)
+    assert [
+        (o.frame, o.start, o.end) for o in orfs_run1
+    ] == [
+        (o.frame, o.start, o.end) for o in orfs_run2
+    ]
+
+
+def test_longest_orf_empty_list():
+    assert longest_orf([]) is None
+
+
+def test_longest_orf_picks_correct_one():
+    sequence = "ATGTAA" + "GGATGCCCCCCTAA"  # second ORF is longer, different frame
+    orfs = six_frame_orfs(sequence, min_length=1)
+    result = longest_orf(orfs)
+    assert result is not None
+    assert result.length == max(o.length for o in orfs)
+
+
+def test_rank_orfs_by_length_descending():
+    sequence = "ATGTAA" + "GGATGCCCCCCTAA"
+    orfs = six_frame_orfs(sequence, min_length=1)
+    ranked = rank_orfs_by_length(orfs)
+    lengths = [orf.length for orf in ranked]
+    assert lengths == sorted(lengths, reverse=True)
+
+
+def test_real_insulin_orf_found_via_six_frame_scan():
+    """The final, critical check: scanning ALL SIX frames together on the
+    real insulin sequence must still correctly find the known CDS
+    (60-392, length 333, frame +3) -- not just when frame 3 is scanned
+    in isolation as in the earlier test.
+    """
+    seqs = read_fasta("sample_data/insulin_NM_000207.fasta")
+    sequence = seqs[0].seq
+
+    all_orfs = six_frame_orfs(sequence, min_length=1)
+    matching = [orf for orf in all_orfs if orf.frame == 3 and orf.start == 60 and orf.end == 392]
+    assert len(matching) == 1
+    assert matching[0].length == 333
+
+    # And it should be a strong candidate for "longest ORF" in this short mRNA
+    longest = longest_orf(all_orfs)
+    assert longest.start == 60
+    assert longest.end == 392

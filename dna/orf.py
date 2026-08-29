@@ -149,3 +149,48 @@ def find_orfs_in_reverse_frame(sequence: str, frame: int, min_length: int = 1) -
         )
 
     return reverse_orfs
+
+
+def six_frame_orfs(sequence: str, min_length: int = 1) -> list[ORF]:
+    """Find all ORFs across all six reading frames (+1/+2/+3/-1/-2/-3).
+
+    Args:
+        sequence: The full nucleotide sequence (uppercase), forward orientation.
+        min_length: Minimum ORF length (including stop codon) to report,
+            applied identically across all six frames.
+
+    Returns:
+        A list of all ORFs found across all six frames, in a fixed,
+        deterministic order: +1, +2, +3, -1, -2, -3, and within each
+        frame, in order of appearance (by start position).
+    """
+    orfs: list[ORF] = []
+    for frame in (1, 2, 3):
+        orfs.extend(find_orfs_in_forward_frame(sequence, frame=frame, min_length=min_length))
+    for frame in (1, 2, 3):
+        orfs.extend(find_orfs_in_reverse_frame(sequence, frame=frame, min_length=min_length))
+    return orfs
+
+
+def longest_orf(orfs: list[ORF]) -> ORF | None:
+    """Return the longest ORF from a list, or None if the list is empty.
+
+    If multiple ORFs share the maximum length, the first one encountered
+    (in the input list's order) is returned, for deterministic behavior.
+    """
+    if not orfs:
+        return None
+    return max(orfs, key=lambda orf: orf.length)
+
+
+def rank_orfs_by_length(orfs: list[ORF], descending: bool = True) -> list[ORF]:
+    """Return a new list of ORFs sorted by length.
+
+    Ties are broken by frame, then by start position, so the ordering
+    is fully deterministic regardless of input order.
+    """
+    return sorted(
+        orfs,
+        key=lambda orf: (orf.length, -orf.frame, -orf.start),
+        reverse=descending,
+    )

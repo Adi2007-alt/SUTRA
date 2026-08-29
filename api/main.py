@@ -9,7 +9,7 @@ No biological algorithm is implemented here.
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from file_io.fasta import read_fasta, FastaParseError
@@ -78,7 +78,7 @@ async def analyze_fasta(file: UploadFile = File(...)) -> dict:
 
 
 @app.post("/analyze/detail")
-async def analyze_fasta_detail(file: UploadFile = File(...), sequence_id: str = None) -> dict:
+async def analyze_fasta_detail(file: UploadFile = File(...), sequence_id: str = Form(default=None)) -> dict:
     """Return full per-sequence detail: ORFs, translation, codon usage,
     composition, and reverse complement -- for one sequence in the file.
 

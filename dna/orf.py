@@ -98,3 +98,54 @@ def find_orfs_in_forward_frame(sequence: str, frame: int, min_length: int = 1) -
         i += 1
 
     return orfs
+
+
+def find_orfs_in_reverse_frame(sequence: str, frame: int, min_length: int = 1) -> list[ORF]:
+    """Find all ORFs in a single reverse reading frame.
+
+    Scans the reverse complement of the input sequence, then converts
+    coordinates back to the ORIGINAL sequence's orientation, so start/end
+    always refer to positions on the original (forward) strand as given.
+
+    Args:
+        sequence: The full, original nucleotide sequence (uppercase),
+            in its original forward orientation.
+        frame: Which reverse frame to scan: 1, 2, or 3 (reported as
+            -1, -2, -3 in the returned ORF objects).
+        min_length: Minimum ORF length (including stop codon) to report.
+
+    Returns:
+        A list of ORF objects, with strand='-' and frame=-1/-2/-3,
+        coordinates relative to the original input sequence.
+
+    Raises:
+        ValueError: If frame is not 1, 2, or 3.
+    """
+    if frame not in (1, 2, 3):
+        raise ValueError(f"Reverse frame must be 1, 2, or 3, got {frame}")
+
+    from dna.reverse_complement import reverse_complement
+
+    revcomp = reverse_complement(sequence)
+    seq_length = len(sequence)
+
+    forward_orfs_on_revcomp = find_orfs_in_forward_frame(revcomp, frame=frame, min_length=min_length)
+
+    reverse_orfs: list[ORF] = []
+    for orf in forward_orfs_on_revcomp:
+        # orf.start / orf.end are 1-based positions on the revcomp string.
+        # Convert back to 1-based positions on the ORIGINAL sequence.
+        original_start = seq_length - orf.end + 1
+        original_end = seq_length - orf.start + 1
+        reverse_orfs.append(
+            ORF(
+                frame=-frame,
+                strand="-",
+                start=original_start,
+                end=original_end,
+                length=orf.length,
+                nt_sequence=orf.nt_sequence,
+            )
+        )
+
+    return reverse_orfs

@@ -65,3 +65,52 @@ def test_real_insulin_cds_found_in_correct_frame():
     assert orf.length == 333
     assert orf.nt_sequence.startswith("ATG")
     assert orf.nt_sequence[-3:] in {"TAA", "TAG", "TGA"}
+
+
+from dna.orf import find_orfs_in_reverse_frame
+from dna.reverse_complement import reverse_complement
+
+
+def test_reverse_orf_simple_case():
+    # Forward sequence whose reverse complement contains "ATGCCCTAA"
+    revcomp_target = "ATGCCCTAA"
+    sequence = reverse_complement(revcomp_target)  # reverse-complementing gives us the forward strand
+
+    orfs = find_orfs_in_reverse_frame(sequence, frame=1)
+    assert len(orfs) == 1
+    orf = orfs[0]
+    assert orf.strand == "-"
+    assert orf.frame == -1
+    assert orf.length == 9
+    assert orf.nt_sequence == "ATGCCCTAA"
+
+
+def test_reverse_orf_coordinates_are_on_original_sequence():
+    # 9-base revcomp target embedded with padding, to check coordinate mapping.
+    # Padding with 2 extra bases at the front shifts the ATG into frame 3
+    # (0-based index 2), not frame 1 -- verified by direct string search below.
+    revcomp_target = "ATGCCCTAA"
+    padded_revcomp = "GG" + revcomp_target  # length 11, ATG at 0-based index 2 -> frame 3
+    assert padded_revcomp.find("ATG") == 2
+    sequence = reverse_complement(padded_revcomp)  # original forward sequence, length 11
+
+    orfs = find_orfs_in_reverse_frame(sequence, frame=3)
+    assert len(orfs) == 1
+    orf = orfs[0]
+    # ORF occupies 1-based positions 3-11 on padded_revcomp (length 9).
+    # Mapped back to the original (length 11): start = 11-11+1=1, end = 11-3+1=9.
+    assert orf.start == 1
+    assert orf.end == 9
+    assert sequence[orf.start - 1:orf.end] == reverse_complement(revcomp_target)
+
+
+def test_reverse_frame_no_orf():
+    sequence = "AAACCCGGG"  # no ATG...stop pattern on either strand in this frame
+    orfs = find_orfs_in_reverse_frame(sequence, frame=1)
+    assert orfs == []
+
+
+def test_invalid_reverse_frame_raises():
+    import pytest
+    with pytest.raises(ValueError):
+        find_orfs_in_reverse_frame("ATGCCCTAA", frame=0)

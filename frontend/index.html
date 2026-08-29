@@ -35,6 +35,7 @@
 <div id="error"></div>
 <div id="warnings" class="warnings"></div>
 <div id="resultsContainer"></div>
+<canvas id="gcChart" width="700" height="300" style="background:white; margin-top:20px; display:none;"></canvas>
 
 <script>
 const API_URL = "http://127.0.0.1:8000";
@@ -109,6 +110,7 @@ analyzeBtn.addEventListener("click", async () => {
     }
 
     renderResultsTable(data.results);
+    drawGcChart(data.results);
   } catch (err) {
     errorDiv.textContent = `Request failed: ${err.message}. Is the API server running at ${API_URL}?`;
     statusDiv.textContent = "";
@@ -141,6 +143,62 @@ function renderResultsTable(results) {
 
   resultsContainer.innerHTML = html;
 }
+
+function drawGcChart(results) {
+  const canvas = document.getElementById("gcChart");
+  const ctx = canvas.getContext("2d");
+  canvas.style.display = "block";
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const padding = 50;
+  const chartWidth = canvas.width - padding * 2;
+  const chartHeight = canvas.height - padding * 2;
+  const barWidth = chartWidth / results.length * 0.6;
+  const gap = chartWidth / results.length * 0.4;
+
+  // Axes
+  ctx.strokeStyle = "#333";
+  ctx.beginPath();
+  ctx.moveTo(padding, padding);
+  ctx.lineTo(padding, padding + chartHeight);
+  ctx.lineTo(padding + chartWidth, padding + chartHeight);
+  ctx.stroke();
+
+  // Y-axis labels (0, 25, 50, 75, 100%)
+  ctx.fillStyle = "#333";
+  ctx.font = "11px Arial";
+  ctx.textAlign = "right";
+  for (let pct = 0; pct <= 100; pct += 25) {
+    const y = padding + chartHeight - (pct / 100) * chartHeight;
+    ctx.fillText(pct + "%", padding - 8, y + 4);
+    ctx.strokeStyle = "#eee";
+    ctx.beginPath();
+    ctx.moveTo(padding, y);
+    ctx.lineTo(padding + chartWidth, y);
+    ctx.stroke();
+  }
+
+  // Bars
+  results.forEach((row, i) => {
+    const barHeight = (row.gc_percent / 100) * chartHeight;
+    const x = padding + i * (barWidth + gap) + gap / 2;
+    const y = padding + chartHeight - barHeight;
+
+    ctx.fillStyle = "#3498db";
+    ctx.fillRect(x, y, barWidth, barHeight);
+
+    ctx.fillStyle = "#333";
+    ctx.textAlign = "center";
+    ctx.font = "10px Arial";
+    ctx.fillText(row.sequence_id, x + barWidth / 2, padding + chartHeight + 15);
+    ctx.fillText(row.gc_percent + "%", x + barWidth / 2, y - 5);
+  });
+
+  ctx.textAlign = "center";
+  ctx.font = "bold 13px Arial";
+  ctx.fillText("GC Content by Sequence", padding + chartWidth / 2, 20);
+}
+
 </script>
 
 </body>

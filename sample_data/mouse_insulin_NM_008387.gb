@@ -1,0 +1,199 @@
+LOCUS       NM_008387                485 bp    mRNA    linear   ROD 25-AUG-2026
+DEFINITION  Mus musculus insulin II (Ins2), transcript variant 2, mRNA.
+ACCESSION   NM_008387
+VERSION     NM_008387.5
+KEYWORDS    RefSeq.
+SOURCE      Mus musculus (house mouse)
+  ORGANISM  Mus musculus
+            Eukaryota; Metazoa; Chordata; Craniata; Vertebrata; Euteleostomi;
+            Mammalia; Eutheria; Euarchontoglires; Glires; Rodentia; Myomorpha;
+            Muroidea; Muridae; Murinae; Mus; Mus.
+REFERENCE   1  (bases 1 to 485)
+  AUTHORS   Sharma,R.B., Darko,C., Wang,Y., Castro,T.A., Lama,T.D.,
+            Gablaski,B., Rappa,A., Redmond,D., Kim,J.K., Lee,A.S. and
+            Alonso,L.C.
+  TITLE     JNK and p53 cause human and mouse beta cell death during excessive
+            unfolded protein response
+  JOURNAL   J Clin Invest 136 (15), e193035 (2026)
+   PUBMED   42544575
+REFERENCE   2  (bases 1 to 485)
+  AUTHORS   Park,J., Kim,K.H., Lee,H., Moon,J.H., Kwak,S.H., Kim,J.I., Kim,H.
+            and Park,K.S.
+  TITLE     PAX4 R192H variant impairs beta cell function by disrupting beta
+            cell identity and compensatory capacity in response to metabolic
+            stress
+  JOURNAL   Genome Med 18 (1), 111 (2026)
+   PUBMED   42210309
+REFERENCE   3  (bases 1 to 485)
+  AUTHORS   Nakano,H., Kawahira,N., Vesprey,A. and Nakano,A.
+  TITLE     Maternal hyperglycemia disrupts cardiomyocyte maturation via
+            aberrant nucleotide metabolism and suppression of AMPK signaling
+  JOURNAL   Cell Rep 45 (5), 117321 (2026)
+   PUBMED   42090289
+REFERENCE   4  (bases 1 to 485)
+  AUTHORS   Panda,A.C., Kulkarni,S.D., Muralidharan,B., Bakthavachalu,B. and
+            Seshadri,V.
+  TITLE     Novel splice variant of mouse insulin2 mRNA: implications for
+            insulin expression
+  JOURNAL   FEBS Lett 584 (6), 1169-1173 (2010)
+   PUBMED   20153322
+  REMARK    GeneRIF: Alternative splicing of insulin mRNA in mice could result
+            in an additional level of regulation in insulin biosynthesis.
+REFERENCE   5  (bases 1 to 485)
+  AUTHORS   Minn,A.H., Lan,H., Rabaglia,M.E., Harlan,D.M., Peculis,B.A.,
+            Attie,A.D. and Shalev,A.
+  TITLE     Increased insulin translation from an insulin splice-variant
+            overexpressed in diabetes, obesity, and insulin resistance
+  JOURNAL   Mol Endocrinol 19 (3), 794-803 (2005)
+   PUBMED   15550470
+REFERENCE   6  (bases 1 to 485)
+  AUTHORS   Zemel,S., Bartolomei,M.S. and Tilghman,S.M.
+  TITLE     Physical linkage of two mammalian imprinted genes, H19 and
+            insulin-like growth factor 2
+  JOURNAL   Nat Genet 2 (1), 61-65 (1992)
+   PUBMED   1303252
+REFERENCE   7  (bases 1 to 485)
+  AUTHORS   Rappolee,D.A., Sturm,K.S., Behrendtsen,O., Schultz,G.A.,
+            Pedersen,R.A. and Werb,Z.
+  TITLE     Insulin-like growth factor II acts through an endogenous growth
+            pathway regulated by imprinting in early mouse embryos
+  JOURNAL   Genes Dev 6 (6), 939-952 (1992)
+   PUBMED   1317321
+REFERENCE   8  (bases 1 to 485)
+  AUTHORS   Sawa,T., Ohgaku,S., Morioka,H. and Yano,S.
+  TITLE     Molecular cloning and DNA sequence analysis of preproinsulin genes
+            in the NON mouse, an animal model of human non-obese,
+            non-insulin-dependent diabetes mellitus
+  JOURNAL   J Mol Endocrinol 5 (1), 61-67 (1990)
+   PUBMED   2397023
+REFERENCE   9  (bases 1 to 485)
+  AUTHORS   Wentworth,B.M., Schaefer,I.M., Villa-Komaroff,L. and Chirgwin,J.M.
+  TITLE     Characterization of the two nonallelic genes encoding mouse
+            preproinsulin
+  JOURNAL   J Mol Evol 23 (4), 305-312 (1986)
+   PUBMED   3104603
+REFERENCE   10 (bases 1 to 485)
+  AUTHORS   Bunzli,H.F., Glatthaar,B., Kunz,P., Mulhaupt,E. and Humbel,R.E.
+  TITLE     Amino acid sequence of the two insulins from mouse (Maus musculus)
+  JOURNAL   Hoppe Seylers Z Physiol Chem 353 (3), 451-458 (1972)
+   PUBMED   5063718
+COMMENT     REVIEWED REFSEQ: This record has been curated by NCBI staff. The
+            reference sequence was derived from BP775562.1, AK007612.1 and
+            BC099934.1.
+            
+            On Aug 13, 2015 this sequence version replaced NM_008387.4.
+            
+            Summary: This gene encodes insulin, a peptide hormone that plays a
+            vital role in the regulation of carbohydrate and lipid metabolism.
+            The encoded precursor protein undergoes proteolytic cleavage to
+            produce a disulfide-linked heterodimeric functional protein that is
+            stored in secretory granules. An increase in blood glucose levels,
+            among others, induces the release of insulin from the secretory
+            granules. Mice deficient in the functional hormone encoded by this
+            gene develop diabetes mellitus. Alternative splicing results in
+            multiple transcript variants. [provided by RefSeq, Aug 2015].
+            
+            Transcript Variant: This variant (2) differs in the 5' UTR,
+            compared to variant 1. Variants 1-3 encode the same protein.
+            
+            Publication Note:  This RefSeq record includes a subset of the
+            publications that are available for this gene. Please see the Gene
+            record to access additional publications.
+            
+            ##Evidence-Data-START##
+            Transcript exon combination :: BP775562.1, AK007612.1 [ECO:0000332]
+            RNAseq introns              :: single sample supports all introns
+                                           SAMN00849377, SAMN00849378
+                                           [ECO:0000348]
+            ##Evidence-Data-END##
+            COMPLETENESS: complete on the 3' end.
+PRIMARY     REFSEQ_SPAN         PRIMARY_IDENTIFIER PRIMARY_SPAN        COMP
+            1-18                BP775562.1         499-516             c
+            19-476              AK007612.1         2-459
+            477-485             BC099934.1         432-440
+FEATURES             Location/Qualifiers
+     source          1..485
+                     /organism="Mus musculus"
+                     /mol_type="mRNA"
+                     /strain="C57BL/6"
+                     /db_xref="taxon:10090"
+                     /chromosome="7"
+                     /map="7 88.0 cM"
+     gene            1..485
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /note="insulin II"
+                     /db_xref="GeneID:16334"
+                     /db_xref="MGI:MGI:96573"
+     exon            1..65
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /inference="alignment:Splign:2.1.0"
+     misc_feature    11..13
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /note="upstream in-frame stop codon"
+     exon            66..278
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /inference="alignment:Splign:2.1.0"
+     CDS             92..424
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /note="insulin-2; proinsulin"
+                     /codon_start=1
+                     /product="insulin-2 preproprotein"
+                     /protein_id="NP_032413.1"
+                     /db_xref="CCDS:CCDS22034.1"
+                     /db_xref="GeneID:16334"
+                     /db_xref="MGI:MGI:96573"
+                     /translation="MALWMRFLPLLALLFLWESHPTQAFVKQHLCGSHLVEALYLVCG
+                     ERGFFYTPMSRREVEDPQVAQLELGGGPGAGDLQTLALEVAQQKRGIVDQCCTSICSL
+                     YQLENYCN"
+     sig_peptide     92..163
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /note="/evidence=ECO:0000269|PubMed:5063718; propagated
+                     from UniProtKB/Swiss-Prot (P01326.1)"
+     proprotein      164..421
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /product="insulin-2 proprotein"
+                     /experiment="experimental evidence [PMID:5063718]"
+     mat_peptide     164..253
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /product="Insulin-2 B chain.
+                     /evidence=ECO:0000269|PubMed:3104603. /id=PRO_0000015845"
+                     /note="propagated from UniProtKB/Swiss-Prot (P01326.1)"
+     mat_peptide     359..421
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /product="Insulin-2 A chain.
+                     /evidence=ECO:0000269|PubMed:3104603. /id=PRO_0000015847"
+                     /note="propagated from UniProtKB/Swiss-Prot (P01326.1)"
+     exon            279..481
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /inference="alignment:Splign:2.1.0"
+     regulatory      458..463
+                     /regulatory_class="polyA_signal_sequence"
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /note="hexamer: AATAAA"
+     polyA_site      481
+                     /gene="Ins2"
+                     /gene_synonym="Ins-2; InsII; Mody; Mody4"
+                     /note="major polyA site"
+ORIGIN      
+        1 ggggacccag taaccaccag ccctaagtga tccgctacaa tcaaaaacca tcagcaagca
+       61 ggaagcctat cttccaggtt attgtttcaa catggccctg tggatgcgct tcctgcccct
+      121 gctggccctg ctcttcctct gggagtccca ccccacccag gcttttgtca agcagcacct
+      181 ttgtggttcc cacctggtgg aggctctcta cctggtgtgt ggggagcgtg gcttcttcta
+      241 cacacccatg tcccgccgtg aagtggagga cccacaagtg gcacaactgg agctgggtgg
+      301 aggcccggga gcaggtgacc ttcagacctt ggcactggag gtggcccagc agaagcgtgg
+      361 cattgtagat cagtgctgca ccagcatctg ctccctctac cagctggaga actactgcaa
+      421 ctagacccac cactacccag cctacccctc tgcaatgaat aaaacctttg aatgagcaca
+      481 aaaaa
+//
+

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SUTRA - DNA Sequence Analysis</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; background: #f7f8fa; color: #222; }
+  h1 { color: #2c3e50; }
+  .upload-box { border: 2px dashed #999; border-radius: 8px; padding: 30px; text-align: center; background: white; margin-bottom: 20px; }
+  .upload-box.dragover { border-color: #3498db; background: #eaf4fc; }
+  button { background: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+  button:hover { background: #2980b9; }
+  button:disabled { background: #ccc; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+  th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+  th { background: #ecf0f1; }
+  #status { margin-top: 15px; font-style: italic; color: #555; }
+  #error { color: #c0392b; font-weight: bold; margin-top: 15px; }
+  .warnings { color: #b8860b; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h1>SUTRA &mdash; DNA Sequence Analysis</h1>
+<p>Upload a FASTA file to run the full SUTRA analysis pipeline.</p>
+
+<div class="upload-box" id="dropZone">
+  <p>Drag and drop a FASTA file here, or:</p>
+  <input type="file" id="fileInput" accept=".fasta,.fa,.txt">
+  <br><br>
+  <button id="analyzeBtn" disabled>Analyze</button>
+</div>
+
+<div id="status"></div>
+<div id="error"></div>
+<div id="warnings" class="warnings"></div>
+<div id="resultsContainer"></div>
+
+<script>
+const API_URL = "http://127.0.0.1:8000";
+const dropZone = document.getElementById("dropZone");
+const fileInput = document.getElementById("fileInput");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const statusDiv = document.getElementById("status");
+const errorDiv = document.getElementById("error");
+const warningsDiv = document.getElementById("warnings");
+const resultsContainer = document.getElementById("resultsContainer");
+
+let selectedFile = null;
+
+function setSelectedFile(file) {
+  selectedFile = file;
+  analyzeBtn.disabled = !file;
+  statusDiv.textContent = file ? `Selected: ${file.name}` : "";
+}
+
+fileInput.addEventListener("change", (e) => {
+  setSelectedFile(e.target.files[0]);
+});
+
+dropZone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  dropZone.classList.add("dragover");
+});
+
+dropZone.addEventListener("dragleave", () => {
+  dropZone.classList.remove("dragover");
+});
+
+dropZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  if (e.dataTransfer.files.length > 0) {
+    setSelectedFile(e.dataTransfer.files[0]);
+  }
+});
+
+analyzeBtn.addEventListener("click", async () => {
+  if (!selectedFile) return;
+
+  errorDiv.textContent = "";
+  warningsDiv.textContent = "";
+  resultsContainer.innerHTML = "";
+  statusDiv.textContent = "Analyzing...";
+  analyzeBtn.disabled = true;
+
+  const formData = new FormData();
+  formData.append("file", selectedFile);
+
+  try {
+    const response = await fetch(`${API_URL}/analyze`, {
+      method: "POST",
+      body: formData,
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      errorDiv.textContent = `Error: ${data.detail || "Unknown error"}`;
+      statusDiv.textContent = "";
+      analyzeBtn.disabled = false;
+      return;
+    }
+
+    statusDiv.textContent = `Done. ${data.sequence_count} sequence(s) analyzed.`;
+
+    if (data.validation_warnings && data.validation_warnings.length > 0) {
+      warningsDiv.textContent = "Warnings: " + data.validation_warnings.join(" | ");
+    }
+
+    renderResultsTable(data.results);
+  } catch (err) {
+    errorDiv.textContent = `Request failed: ${err.message}. Is the API server running at ${API_URL}?`;
+    statusDiv.textContent = "";
+  } finally {
+    analyzeBtn.disabled = false;
+  }
+});
+
+function renderResultsTable(results) {
+  if (!results || results.length === 0) {
+    resultsContainer.textContent = "No results.";
+    return;
+  }
+
+  const columns = Object.keys(results[0]);
+  let html = "<table><thead><tr>";
+  for (const col of columns) {
+    html += `<th>${col}</th>`;
+  }
+  html += "</tr></thead><tbody>";
+
+  for (const row of results) {
+    html += "<tr>";
+    for (const col of columns) {
+      html += `<td>${row[col]}</td>`;
+    }
+    html += "</tr>";
+  }
+  html += "</tbody></table>";
+
+  resultsContainer.innerHTML = html;
+}
+</script>
+
+</body>
+</html>

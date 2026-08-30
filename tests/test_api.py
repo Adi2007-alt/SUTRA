@@ -76,6 +76,9 @@ def test_analyze_detail_returns_full_data_for_real_insulin():
     assert longest_orf["start"] == 60
     assert longest_orf["end"] == 392
     assert longest_orf["length"] == 333
+    assert longest_orf["nt_sequence"].startswith("ATG")
+    assert longest_orf["nt_sequence"][-3:] in {"TAA", "TAG", "TGA"}
+    assert len(longest_orf["nt_sequence"]) == 333
     assert longest_orf["translation"] == (
         "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCG"
         "ERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSL"

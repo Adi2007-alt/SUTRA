@@ -127,6 +127,7 @@ async def analyze_fasta_detail(file: UploadFile = File(...), sequence_id: str = 
                 "start": orf.start,
                 "end": orf.end,
                 "length": orf.length,
+                "nt_sequence": orf.nt_sequence,
                 "translation": translate(orf.nt_sequence),
             }
             for orf in ranked_orfs[:20]  # cap to top 20 to keep response manageable

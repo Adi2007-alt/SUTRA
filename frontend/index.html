@@ -2,204 +2,185 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>SUTRA - DNA Sequence Analysis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUTRA - DNA Sequence Analysis Dashboard</title>
 <style>
-  body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; background: #f7f8fa; color: #222; }
-  h1 { color: #2c3e50; }
-  .upload-box { border: 2px dashed #999; border-radius: 8px; padding: 30px; text-align: center; background: white; margin-bottom: 20px; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Arial, sans-serif;
+    margin: 0;
+    background: #f0f2f5;
+    color: #1a1a2e;
+  }
+  header {
+    background: #1a2634;
+    color: white;
+    padding: 16px 24px;
+  }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: #a8b8c8; font-size: 13px; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+
+  .upload-box {
+    border: 2px dashed #9aa5b1;
+    border-radius: 10px;
+    padding: 24px;
+    text-align: center;
+    background: white;
+    margin-bottom: 20px;
+  }
   .upload-box.dragover { border-color: #3498db; background: #eaf4fc; }
-  button { background: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 14px; }
-  button:hover { background: #2980b9; }
-  button:disabled { background: #ccc; cursor: not-allowed; }
-  table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
-  th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
-  th { background: #ecf0f1; }
-  #status { margin-top: 15px; font-style: italic; color: #555; }
-  #error { color: #c0392b; font-weight: bold; margin-top: 15px; }
-  .warnings { color: #b8860b; margin-top: 10px; }
+  button {
+    background: #2980b9; color: white; border: none;
+    padding: 10px 22px; border-radius: 6px; cursor: pointer;
+    font-size: 14px; font-weight: 600;
+  }
+  button:hover { background: #21618c; }
+  button:disabled { background: #b0b8c0; cursor: not-allowed; }
+
+  #status { margin-top: 12px; font-style: italic; color: #555; font-size: 13px; }
+  #error { color: #c0392b; font-weight: bold; margin: 12px 0; }
+  .warnings { color: #b8860b; margin: 8px 0; font-size: 13px; }
+
+  .card {
+    background: white; border-radius: 10px; padding: 20px;
+    margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .card h2 { margin-top: 0; font-size: 17px; color: #1a2634; border-bottom: 2px solid #eef1f4; padding-bottom: 8px; }
+  .card h3 { font-size: 14px; color: #34495e; margin-top: 18px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #e3e7eb; padding: 7px 10px; text-align: left; }
+  th { background: #f5f7f9; font-weight: 600; }
+  tr.clickable-row { cursor: pointer; }
+  tr.clickable-row:hover { background: #f0f7fc; }
+  tr.selected-row { background: #dceefb !important; }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .stat-box {
+    background: #f7f9fb; border-radius: 8px; padding: 12px;
+    text-align: center; border: 1px solid #e8ecef;
+  }
+  .stat-box .label { font-size: 11px; color: #7f8c9a; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-box .value { font-size: 20px; font-weight: 700; color: #1a2634; margin-top: 4px; }
+
+  .mono { font-family: "SF Mono", Consolas, monospace; font-size: 11px; word-break: break-all; }
+  .seq-block { background: #f7f9fb; padding: 12px; border-radius: 6px; line-height: 1.6; }
+
+  .orf-track { position: relative; height: 90px; background: #f7f9fb; border-radius: 8px; margin-top: 10px; overflow: hidden; }
+  .orf-bar { position: absolute; height: 14px; border-radius: 3px; cursor: pointer; opacity: 0.85; }
+  .orf-bar:hover { opacity: 1; outline: 2px solid #1a2634; }
+  .orf-bar.forward { background: #3498db; }
+  .orf-bar.reverse { background: #e67e22; }
+  .orf-axis-label { position: absolute; bottom: 2px; font-size: 10px; color: #7f8c9a; }
+  .orf-legend { font-size: 11px; color: #555; margin-top: 6px; }
+  .orf-legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+  canvas { background: white; }
+
+  .codon-strip { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; }
+  .codon-box {
+    font-family: monospace; font-size: 11px; text-align: center;
+    border-radius: 4px; padding: 4px 2px; min-width: 40px;
+    background: #eef4fa; border: 1px solid #d5e2ee; cursor: default;
+  }
+  .codon-box .nt { color: #2c3e50; font-weight: 600; }
+  .codon-box .aa { color: #2980b9; font-size: 13px; margin-top: 2px; }
+  .codon-box.stop { background: #fdecea; border-color: #f5c6c2; }
+  .codon-box.stop .aa { color: #c0392b; }
+
+  .tabs { display: flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid #e3e7eb; }
+  .tab-btn {
+    background: none; color: #555; border: none; padding: 8px 14px;
+    font-size: 13px; font-weight: 600; border-bottom: 3px solid transparent;
+    border-radius: 0;
+  }
+  .tab-btn.active { color: #2980b9; border-bottom-color: #2980b9; }
+  .tab-btn:hover { background: #f5f7f9; }
+  .tab-panel { display: none; padding-top: 14px; }
+  .tab-panel.active { display: block; }
 </style>
 </head>
 <body>
 
-<h1>SUTRA &mdash; DNA Sequence Analysis</h1>
-<p>Upload a FASTA file to run the full SUTRA analysis pipeline.</p>
+<header>
+  <h1>SUTRA &mdash; DNA Sequence Analysis</h1>
+  <p>Interactive dashboard for the SUTRA computational biology engine</p>
+</header>
 
-<div class="upload-box" id="dropZone">
-  <p>Drag and drop a FASTA file here, or:</p>
-  <input type="file" id="fileInput" accept=".fasta,.fa,.txt">
-  <br><br>
-  <button id="analyzeBtn" disabled>Analyze</button>
+<div class="container">
+
+  <div class="upload-box" id="dropZone">
+    <p>Drag and drop a FASTA file here, or:</p>
+    <input type="file" id="fileInput" accept=".fasta,.fa,.txt">
+    <br><br>
+    <button id="analyzeBtn" disabled>Analyze</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="error"></div>
+  <div id="warnings" class="warnings"></div>
+
+  <div id="overviewCard" class="card" style="display:none;">
+    <h2>Sequence Overview</h2>
+    <table id="overviewTable"></table>
+    <p style="font-size:12px; color:#7f8c9a; margin-top:8px;">Click a row to explore that sequence below.</p>
+  </div>
+
+  <div id="chartCard" class="card" style="display:none;">
+    <h2>GC Content by Sequence</h2>
+    <canvas id="gcChart" width="1020" height="260"></canvas>
+  </div>
+
+  <div id="detailCard" class="card" style="display:none;">
+    <h2 id="detailTitle"></h2>
+    <p id="detailDescription" style="color:#555;"></p>
+    <div class="overview-grid" id="detailStats"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="composition">Composition</button>
+      <button class="tab-btn" data-tab="orfs">ORF Explorer</button>
+      <button class="tab-btn" data-tab="translation">Translation Explorer</button>
+      <button class="tab-btn" data-tab="codons">Codon Usage</button>
+      <button class="tab-btn" data-tab="revcomp">Reverse Complement</button>
+    </div>
+
+    <div class="tab-panel active" id="panel-composition">
+      <canvas id="compositionChart" width="1020" height="220"></canvas>
+    </div>
+
+    <div class="tab-panel" id="panel-orfs">
+      <div class="orf-legend">
+        <span style="background:#3498db;"></span> Forward strand
+        &nbsp;&nbsp;
+        <span style="background:#e67e22;"></span> Reverse strand
+        &nbsp;&nbsp; (click a bar to view its translation)
+      </div>
+      <div class="orf-track" id="orfTrack"></div>
+      <div id="orfSelectedInfo" style="margin-top:14px;"></div>
+    </div>
+
+    <div class="tab-panel" id="panel-translation">
+      <p style="font-size:13px; color:#555;">Codon-by-codon breakdown of the selected ORF (click an ORF in the ORF Explorer tab to change selection).</p>
+      <div class="codon-strip" id="codonStrip"></div>
+    </div>
+
+    <div class="tab-panel" id="panel-codons">
+      <table id="codonUsageTable"></table>
+    </div>
+
+    <div class="tab-panel" id="panel-revcomp">
+      <div class="seq-block mono" id="revCompBlock"></div>
+    </div>
+  </div>
+
 </div>
 
-<div id="status"></div>
-<div id="error"></div>
-<div id="warnings" class="warnings"></div>
-<div id="resultsContainer"></div>
-<canvas id="gcChart" width="700" height="300" style="background:white; margin-top:20px; display:none;"></canvas>
-
-<script>
-const API_URL = "http://127.0.0.1:8000";
-const dropZone = document.getElementById("dropZone");
-const fileInput = document.getElementById("fileInput");
-const analyzeBtn = document.getElementById("analyzeBtn");
-const statusDiv = document.getElementById("status");
-const errorDiv = document.getElementById("error");
-const warningsDiv = document.getElementById("warnings");
-const resultsContainer = document.getElementById("resultsContainer");
-
-let selectedFile = null;
-
-function setSelectedFile(file) {
-  selectedFile = file;
-  analyzeBtn.disabled = !file;
-  statusDiv.textContent = file ? `Selected: ${file.name}` : "";
-}
-
-fileInput.addEventListener("change", (e) => {
-  setSelectedFile(e.target.files[0]);
-});
-
-dropZone.addEventListener("dragover", (e) => {
-  e.preventDefault();
-  dropZone.classList.add("dragover");
-});
-
-dropZone.addEventListener("dragleave", () => {
-  dropZone.classList.remove("dragover");
-});
-
-dropZone.addEventListener("drop", (e) => {
-  e.preventDefault();
-  dropZone.classList.remove("dragover");
-  if (e.dataTransfer.files.length > 0) {
-    setSelectedFile(e.dataTransfer.files[0]);
-  }
-});
-
-analyzeBtn.addEventListener("click", async () => {
-  if (!selectedFile) return;
-
-  errorDiv.textContent = "";
-  warningsDiv.textContent = "";
-  resultsContainer.innerHTML = "";
-  statusDiv.textContent = "Analyzing...";
-  analyzeBtn.disabled = true;
-
-  const formData = new FormData();
-  formData.append("file", selectedFile);
-
-  try {
-    const response = await fetch(`${API_URL}/analyze`, {
-      method: "POST",
-      body: formData,
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      errorDiv.textContent = `Error: ${data.detail || "Unknown error"}`;
-      statusDiv.textContent = "";
-      analyzeBtn.disabled = false;
-      return;
-    }
-
-    statusDiv.textContent = `Done. ${data.sequence_count} sequence(s) analyzed.`;
-
-    if (data.validation_warnings && data.validation_warnings.length > 0) {
-      warningsDiv.textContent = "Warnings: " + data.validation_warnings.join(" | ");
-    }
-
-    renderResultsTable(data.results);
-    drawGcChart(data.results);
-  } catch (err) {
-    errorDiv.textContent = `Request failed: ${err.message}. Is the API server running at ${API_URL}?`;
-    statusDiv.textContent = "";
-  } finally {
-    analyzeBtn.disabled = false;
-  }
-});
-
-function renderResultsTable(results) {
-  if (!results || results.length === 0) {
-    resultsContainer.textContent = "No results.";
-    return;
-  }
-
-  const columns = Object.keys(results[0]);
-  let html = "<table><thead><tr>";
-  for (const col of columns) {
-    html += `<th>${col}</th>`;
-  }
-  html += "</tr></thead><tbody>";
-
-  for (const row of results) {
-    html += "<tr>";
-    for (const col of columns) {
-      html += `<td>${row[col]}</td>`;
-    }
-    html += "</tr>";
-  }
-  html += "</tbody></table>";
-
-  resultsContainer.innerHTML = html;
-}
-
-function drawGcChart(results) {
-  const canvas = document.getElementById("gcChart");
-  const ctx = canvas.getContext("2d");
-  canvas.style.display = "block";
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  const padding = 50;
-  const chartWidth = canvas.width - padding * 2;
-  const chartHeight = canvas.height - padding * 2;
-  const barWidth = chartWidth / results.length * 0.6;
-  const gap = chartWidth / results.length * 0.4;
-
-  // Axes
-  ctx.strokeStyle = "#333";
-  ctx.beginPath();
-  ctx.moveTo(padding, padding);
-  ctx.lineTo(padding, padding + chartHeight);
-  ctx.lineTo(padding + chartWidth, padding + chartHeight);
-  ctx.stroke();
-
-  // Y-axis labels (0, 25, 50, 75, 100%)
-  ctx.fillStyle = "#333";
-  ctx.font = "11px Arial";
-  ctx.textAlign = "right";
-  for (let pct = 0; pct <= 100; pct += 25) {
-    const y = padding + chartHeight - (pct / 100) * chartHeight;
-    ctx.fillText(pct + "%", padding - 8, y + 4);
-    ctx.strokeStyle = "#eee";
-    ctx.beginPath();
-    ctx.moveTo(padding, y);
-    ctx.lineTo(padding + chartWidth, y);
-    ctx.stroke();
-  }
-
-  // Bars
-  results.forEach((row, i) => {
-    const barHeight = (row.gc_percent / 100) * chartHeight;
-    const x = padding + i * (barWidth + gap) + gap / 2;
-    const y = padding + chartHeight - barHeight;
-
-    ctx.fillStyle = "#3498db";
-    ctx.fillRect(x, y, barWidth, barHeight);
-
-    ctx.fillStyle = "#333";
-    ctx.textAlign = "center";
-    ctx.font = "10px Arial";
-    ctx.fillText(row.sequence_id, x + barWidth / 2, padding + chartHeight + 15);
-    ctx.fillText(row.gc_percent + "%", x + barWidth / 2, y - 5);
-  });
-
-  ctx.textAlign = "center";
-  ctx.font = "bold 13px Arial";
-  ctx.fillText("GC Content by Sequence", padding + chartWidth / 2, 20);
-}
-
-</script>
-
+<script src="app.js"></script>
 </body>
 </html>

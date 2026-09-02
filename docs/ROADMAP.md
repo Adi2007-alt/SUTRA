@@ -1,0 +1,148 @@
+# SUTRA - Authoritative Roadmap
+
+This is the single source of truth for SUTRA's remaining scope. It is
+updated at the start of every new milestone. It does not replace
+docs/VISION.md (the original long-form idea document) -- it organizes
+that vision into ordered, dependency-aware, testable milestones.
+
+## Ground rules (apply to every milestone below)
+
+1. DESIGN -> IMPLEMENT -> TEST -> VALIDATE AGAINST KNOWN ANSWER ->
+   EDGE CASES -> INTEGRATION TEST -> UI TEST -> DOCUMENT -> COMMIT.
+2. The scientific engine (core/, dna/, protein/, comparison/,
+   visualization/, reporting/) is only modified when a milestone
+   genuinely requires new biological computation -- never rewritten
+   casually, never modified "while we're in there."
+3. Every new biological computation gets a real reference sequence
+   or dataset and a known-answer test, same as the original 117.
+4. No fabricated results, no faked progress/ETA, no claiming a
+   computational prediction is experimentally proven.
+5. Every milestone ends with the full test suite passing and a
+   clean, documented commit before the next milestone starts.
+
+## Current verified state (baseline for this roadmap)
+
+- Engine: complete Phase 1 DNA toolkit, 109 engine/CLI tests passing,
+  verified against real NCBI data (human + mouse insulin).
+- API: FastAPI, routes /health, /analyze, /analyze/detail (unversioned).
+- Frontend: v0.2 dashboard -- overview, GC/composition charts, ORF
+  Explorer, Translation Explorer, codon usage, reverse complement.
+- Tests: 117 total, all passing.
+- Git: clean history, one commit per verified unit of work.
+
+## Architecture decisions locked in now
+
+- All API routes will be moved under /api/v1/ before new routes are
+  added, so future breaking changes don't require frontend rewrites.
+- Every future biological object (Gene, Protein, Structure, Pathway,
+  Mutation, Cell, Organism) follows the same convention as Sequence:
+  a stable id, an explicit source, and an explicit
+  "computed-by-SUTRA vs retrieved-from-<database>" provenance tag.
+  This is a naming/shape convention adopted now; the objects
+  themselves are only built when their milestone arrives.
+- Frontend stays vanilla JS/HTML/CSS until a milestone concretely
+  requires component state management too complex for that (e.g. a
+  workflow builder) -- React is not adopted speculatively.
+- Cross-platform target is a responsive, installable PWA (one
+  codebase, works in a browser on Windows/Linux/Android) rather than
+  separate native apps.
+
+## Milestone map
+
+Milestones are grouped by dependency tier. Tier 1 milestones can be
+built in any order relative to each other. Tier 2 depends on at
+least one Tier 1 milestone. Tier 3 depends on Tier 2.
+
+### Tier 1 - independent, foundational
+
+- M-API-V1: Move all routes under /api/v1/, add versioning
+  convention to docs. No new features, pure refactor + tests.
+- M-PWA: Add manifest.json + service worker so the dashboard is
+  installable and the core (already-built) analysis features work
+  offline. No new biological features.
+- M-COMPARE-UI: Browser UI for the existing two-sequence comparison
+  engine function (upload two files, see percent identity visually).
+  Uses only what the engine already computes.
+- M-EXPORT: Download buttons for existing reports (text/JSON) and
+  chart images directly from the browser. Uses only existing data.
+- M-CODON-EXPLORER: Static reference pages for all 64 codons and 20
+  amino acids (chemical properties, codon tables). Mostly reference
+  data + UI, minimal new engine logic (a codon/amino-acid property
+  lookup table).
+
+### Tier 2 - depends on Tier 1 and/or new engine modules
+
+- M-RNA: Transcription (DNA -> RNA) as a real, tested engine module,
+  plus a Central Dogma visualization in the frontend. Depends on
+  M-API-V1 for clean route additions.
+- M-PROTEIN-ANALYSIS: Molecular weight, amino acid composition,
+  basic motif search on translated proteins. Builds on existing
+  translator.py, no engine rewrite.
+- M-MUTATION-LAB: SNP/indel consequence pipeline (DNA change -> codon
+  change -> amino acid change), explicitly labeled as computational
+  prediction, never disease causation. Depends on M-PROTEIN-ANALYSIS.
+- M-CHEMISTRY-VIZ: 2D structure diagrams for nucleotides/amino acids
+  (static SVG, not computed) in the frontend. Independent of engine.
+- M-BATCH-SCALE: Real progress reporting (sequences processed / total,
+  never a fabricated ETA) for large multi-sequence batches; chunked
+  processing so the UI stays responsive. Depends on M-API-V1.
+
+### Tier 3 - depends on Tier 2 and/or external data
+
+- M-DATABASE-NCBI: Fetch-by-accession from NCBI directly in the app
+  (reusing the same eutils approach we used manually for insulin).
+  Every fetched result tagged "retrieved from NCBI", never mixed
+  with computed results without that label.
+- M-DATABASE-UNIPROT-PDB: Same pattern for UniProt/PDB, needed before
+  any 3D visualization is possible.
+- M-3D-VIEWER: Integrate an existing molecular viewer (e.g. Mol*) for
+  PDB-derived structures. Explicitly generated vs experimental
+  structures are visually distinguished, never conflated.
+- M-KNOWLEDGE-GRAPH / M-TRACE / M-INSPECTOR: Once Gene/Protein/
+  Structure objects exist with the shared id/source/provenance
+  convention, build the click-to-trace feature connecting them.
+- M-WORKFLOW-BUILDER: Visual pipeline builder once enough discrete
+  analysis steps exist to chain together meaningfully.
+- M-R-INTEGRATION: Only when a specific statistical need arises that
+  Python doesn't cover well (e.g. certain Bioconductor-only methods).
+  Invoked as a subprocess, kept fully optional.
+- M-CELL-ORGANISM / M-PATHWAYS: Long-term, curated-data-heavy;
+  revisited once database integration (Tier 3 above) is solid.
+- M-EDU-MODE: A Learn/Research toggle changing verbosity of
+  explanations -- can slot in any time after there is enough content
+  to toggle between.
+- M-AI-LAYER: Explicitly last. Only after enough real, structured
+  data exists for it to explain -- retrieval-grounded only, never
+  inventing biology, per our standing rule.
+
+## Testing/validation strategy for all future modules
+
+Every new engine module needs, before merge:
+- At least one real reference sequence/dataset (from NCBI or another
+  authoritative source), not only synthetic test strings.
+- A documented, explicit statement of any biological assumption or
+  simplification (same pattern as the ORF start-codon policy, Tm
+  method, etc. in the existing engine).
+- Edge case tests appropriate to that module's domain.
+- An API test exercising the new route(s) via FastAPI's TestClient.
+- A manual browser verification step with a screenshot or explicit
+  confirmation before the milestone is marked complete.
+
+## Recommended next milestone
+
+**M-API-V1 (route versioning), immediately followed by M-PWA.**
+
+Reasoning: both are architecture-layer work, not features -- they
+touch the "shape" of the application rather than adding biology.
+Doing them now, while there are only 3 routes and one frontend page,
+costs very little. Deferring them means doing the same refactor
+later across many more routes and a larger frontend, which is
+strictly more expensive and riskier. Every other milestone in Tier 1
+(comparison UI, export, codon explorer) benefits from routes already
+being versioned, since they'll add new endpoints from day one under
+the correct convention rather than needing to be moved later.
+
+After M-API-V1 and M-PWA, the natural next pick is M-COMPARE-UI or
+M-CODON-EXPLORER -- both are small, user-visible, and require zero
+new engine modules, which keeps momentum without risking the
+validated 117-test foundation.

@@ -62,7 +62,7 @@ analyzeBtn.addEventListener("click", async () => {
   formData.append("file", selectedFile);
 
   try {
-    const response = await fetch(`${API_URL}/analyze`, { method: "POST", body: formData });
+    const response = await fetch(`${API_URL}/api/v1/analyze`, { method: "POST", body: formData });
     const data = await response.json();
 
     if (!response.ok) {
@@ -177,7 +177,7 @@ async function loadSequenceDetail(sequenceId) {
   formData.append("sequence_id", sequenceId);
 
   try {
-    const response = await fetch(`${API_URL}/analyze/detail`, { method: "POST", body: formData });
+    const response = await fetch(`${API_URL}/api/v1/analyze/detail`, { method: "POST", body: formData });
     const data = await response.json();
 
     if (!response.ok) {

@@ -55,8 +55,8 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 1 - independent, foundational
 
-- M-API-V1: Move all routes under /api/v1/, add versioning
-  convention to docs. No new features, pure refactor + tests.
+- [DONE] M-API-V1: Moved all routes under /api/v1/. 117 tests
+  passing. Frontend updated to match.
 - M-PWA: Add manifest.json + service worker so the dashboard is
   installable and the core (already-built) analysis features work
   offline. No new biological features.

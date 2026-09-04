@@ -13,14 +13,14 @@ client = TestClient(app)
 
 
 def test_health_check():
-    response = client.get("/health")
+    response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
 
 
 def test_analyze_real_insulin_fasta():
     with open("sample_data/insulin_NM_000207.fasta", "rb") as f:
-        response = client.post("/analyze", files={"file": ("insulin.fasta", f, "text/plain")})
+        response = client.post("/api/v1/analyze", files={"file": ("insulin.fasta", f, "text/plain")})
 
     assert response.status_code == 200
     data = response.json()
@@ -34,7 +34,7 @@ def test_analyze_real_insulin_fasta():
 
 def test_analyze_batch_human_and_mouse():
     with open("sample_data/batch_insulin_human_mouse.fasta", "rb") as f:
-        response = client.post("/analyze", files={"file": ("batch.fasta", f, "text/plain")})
+        response = client.post("/api/v1/analyze", files={"file": ("batch.fasta", f, "text/plain")})
 
     assert response.status_code == 200
     data = response.json()
@@ -42,7 +42,7 @@ def test_analyze_batch_human_and_mouse():
 
 
 def test_analyze_no_file_returns_error():
-    response = client.post("/analyze")
+    response = client.post("/api/v1/analyze")
     assert response.status_code == 422  # FastAPI's built-in validation for missing required field
 
 
@@ -51,7 +51,7 @@ def test_analyze_invalid_fasta_returns_400(tmp_path):
     bad_file.write_text("not a real fasta file at all")
 
     with open(bad_file, "rb") as f:
-        response = client.post("/analyze", files={"file": ("bad.fasta", f, "text/plain")})
+        response = client.post("/api/v1/analyze", files={"file": ("bad.fasta", f, "text/plain")})
 
     assert response.status_code == 400
 
@@ -61,7 +61,7 @@ def test_analyze_detail_returns_full_data_for_real_insulin():
     tests/test_translator.py -- re-checked here via the API.
     """
     with open("sample_data/insulin_NM_000207.fasta", "rb") as f:
-        response = client.post("/analyze/detail", files={"file": ("insulin.fasta", f, "text/plain")})
+        response = client.post("/api/v1/analyze/detail", files={"file": ("insulin.fasta", f, "text/plain")})
 
     assert response.status_code == 200
     data = response.json()
@@ -93,7 +93,7 @@ def test_analyze_detail_returns_full_data_for_real_insulin():
 def test_analyze_detail_specific_sequence_id_from_batch():
     with open("sample_data/batch_insulin_human_mouse.fasta", "rb") as f:
         response = client.post(
-            "/analyze/detail",
+            "/api/v1/analyze/detail",
             files={"file": ("batch.fasta", f, "text/plain")},
             data={"sequence_id": "NM_008387.5"},
         )
@@ -106,7 +106,7 @@ def test_analyze_detail_specific_sequence_id_from_batch():
 def test_analyze_detail_unknown_sequence_id_returns_404():
     with open("sample_data/insulin_NM_000207.fasta", "rb") as f:
         response = client.post(
-            "/analyze/detail",
+            "/api/v1/analyze/detail",
             files={"file": ("insulin.fasta", f, "text/plain")},
             data={"sequence_id": "NOT_A_REAL_ID"},
         )

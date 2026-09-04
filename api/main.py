@@ -28,13 +28,13 @@ app.add_middleware(
 )
 
 
-@app.get("/health")
+@app.get("/api/v1/health")
 def health_check() -> dict:
     """Simple endpoint to confirm the API is running."""
     return {"status": "ok", "service": "SUTRA API"}
 
 
-@app.post("/analyze")
+@app.post("/api/v1/analyze")
 async def analyze_fasta(file: UploadFile = File(...)) -> dict:
     """Accept a FASTA file upload and return full analysis results.
 
@@ -77,7 +77,7 @@ async def analyze_fasta(file: UploadFile = File(...)) -> dict:
         tmp_path.unlink(missing_ok=True)
 
 
-@app.post("/analyze/detail")
+@app.post("/api/v1/analyze/detail")
 async def analyze_fasta_detail(file: UploadFile = File(...), sequence_id: str = Form(default=None)) -> dict:
     """Return full per-sequence detail: ORFs, translation, codon usage,
     composition, and reverse complement -- for one sequence in the file.

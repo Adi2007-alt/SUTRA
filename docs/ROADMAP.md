@@ -65,9 +65,10 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   (e.g. python3 -m http.server) for installability/offline shell
   to work. Honest "backend unreachable" message added to app.js for
   when the API server is down. Verified end-to-end in-browser.
-- M-COMPARE-UI: Browser UI for the existing two-sequence comparison
-  engine function (upload two files, see percent identity visually).
-  Uses only what the engine already computes.
+- [DONE] M-COMPARE-UI: Browser UI for the existing two-sequence comparison
+  endpoint (two-file and single-file/two-ID modes, identity meter,
+  positional match/mismatch track with chunked wrapping, >2000 bp fallback,
+  and scientific disclaimer).
 - M-EXPORT: Download buttons for existing reports (text/JSON) and
   chart images directly from the browser. Uses only existing data.
 - M-CODON-EXPLORER: Static reference pages for all 64 codons and 20
@@ -147,7 +148,6 @@ strictly more expensive and riskier. Every other milestone in Tier 1
 being versioned, since they'll add new endpoints from day one under
 the correct convention rather than needing to be moved later.
 
-After M-API-V1 and M-PWA, the natural next pick is M-COMPARE-UI or
-M-CODON-EXPLORER -- both are small, user-visible, and require zero
-new engine modules, which keeps momentum without risking the
-validated 117-test foundation.
+After M-COMPARE-UI, the natural next pick is M-CODON-EXPLORER or
+M-EXPORT -- both are small, user-visible, and build directly on
+existing capabilities without risking the validated foundation.

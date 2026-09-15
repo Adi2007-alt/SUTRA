@@ -18,10 +18,428 @@
     background: #1a2634;
     color: white;
     padding: 16px 24px;
+    border-bottom: 1px solid #2c3e50;
   }
-  header h1 { margin: 0; font-size: 22px; }
-  header p { margin: 4px 0 0; color: #a8b8c8; font-size: 13px; }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .brand-group {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand-group h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #ffffff;
+  }
+  .brand-sub {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #a8b8c8;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .tagline {
+    margin: 4px 0 0;
+    color: #8fa0b2;
+    font-size: 13px;
+  }
   .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+
+  /* Top-level Navigation */
+  .main-nav {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #dfe4ea;
+    padding-bottom: 0;
+  }
+  .nav-btn {
+    background: none;
+    color: #4b6584;
+    border: none;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+    margin-bottom: -2px;
+  }
+  .nav-btn:hover {
+    color: #1a2634;
+    background: rgba(41, 128, 185, 0.05);
+  }
+  .nav-btn.active {
+    color: #2980b9;
+    border-bottom-color: #2980b9;
+    background: transparent;
+  }
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  /* Comparison UI Styles */
+  .mode-switcher-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 1px solid #eef1f4;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .sub-mode-pills {
+    display: flex;
+    background: #eef1f4;
+    padding: 3px;
+    border-radius: 6px;
+    gap: 4px;
+  }
+  .mode-pill-btn {
+    background: none;
+    border: none;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #576574;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-pill-btn:hover { color: #1a2634; }
+  .mode-pill-btn.active {
+    background: white;
+    color: #1a2634;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  }
+
+  .two-file-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 700px) {
+    .two-file-grid { grid-template-columns: 1fr; }
+  }
+
+  .upload-dropzone {
+    border: 2px dashed #9aa5b1;
+    border-radius: 8px;
+    padding: 18px 14px;
+    text-align: center;
+    background: #fafbfc;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .upload-dropzone.dragover {
+    border-color: #3498db;
+    background: #eaf4fc;
+  }
+  .upload-dropzone.full-width {
+    max-width: 100%;
+    margin-bottom: 16px;
+  }
+  .dropzone-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a2634;
+    margin-bottom: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .dropzone-text {
+    font-size: 12px;
+    color: #576574;
+    margin: 4px 0 10px;
+  }
+  .file-summary-badge {
+    font-size: 12px;
+    color: #7f8c9a;
+    font-style: italic;
+    margin-top: 8px;
+    word-break: break-all;
+  }
+  .file-summary-badge.ready {
+    color: #27ae60;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .multi-select-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 700px) {
+    .multi-select-grid { grid-template-columns: 1fr; }
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .form-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #34495e;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .form-select {
+    padding: 8px 12px;
+    font-size: 13px;
+    border: 1px solid #ccd1d9;
+    border-radius: 6px;
+    background: white;
+    color: #1a2634;
+    font-family: inherit;
+  }
+  .form-select:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+  }
+
+  .action-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+  }
+
+  /* Comparison Results */
+  .results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 2px solid #eef1f4;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .results-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #64748b;
+  }
+  .identity-badge-large {
+    font-size: 26px;
+    font-weight: 800;
+    color: #1a2634;
+    background: #f1f5f9;
+    padding: 6px 16px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-family: "SF Mono", Consolas, monospace;
+  }
+
+  .scientific-disclaimer {
+    background: #fff8e6;
+    border-left: 4px solid #f39c12;
+    padding: 12px 14px;
+    border-radius: 0 6px 6px 0;
+    font-size: 12px;
+    color: #633900;
+    line-height: 1.5;
+    margin-top: 12px;
+  }
+  .scientific-disclaimer strong {
+    color: #8a4b00;
+  }
+
+  .identity-meter-section {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 20px;
+  }
+  .meter-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 8px;
+  }
+  .identity-meter-bar {
+    display: flex;
+    height: 18px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #e2e8f0;
+  }
+  .identity-fill-match {
+    background: #27ae60;
+    height: 100%;
+    transition: width 0.3s ease;
+  }
+  .identity-fill-mismatch {
+    background: #e74c3c;
+    height: 100%;
+    transition: width 0.3s ease;
+  }
+  .meter-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #64748b;
+  }
+  .legend-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .match-swatch { background: #27ae60; }
+  .mismatch-swatch { background: #e74c3c; }
+
+  .section-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .track-legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    color: #475569;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pos-cell-sample {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 16px;
+    border-radius: 2px;
+    color: white;
+    font-size: 9px;
+    font-weight: bold;
+  }
+  .pos-cell-sample.match { background: #27ae60; }
+  .pos-cell-sample.mismatch { background: #e74c3c; }
+
+  .info-callout {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.5;
+  }
+
+  .inspector-card {
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .inspector-badge {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: white;
+  }
+  .inspector-badge.match { background: #27ae60; }
+  .inspector-badge.mismatch { background: #e74c3c; }
+  .inspector-details { font-size: 12px; color: #1e293b; }
+
+  .positional-container {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    max-height: 520px;
+    overflow-y: auto;
+    overflow-x: auto;
+    font-family: "SF Mono", "Roboto Mono", Consolas, monospace;
+  }
+  .pos-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-size: 11px;
+  }
+  .pos-ruler-start, .pos-ruler-end {
+    width: 48px;
+    color: #64748b;
+    font-size: 10px;
+    text-align: right;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .pos-ruler-end { text-align: left; }
+  .pos-cells-group {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 1px;
+    background: #cbd5e1;
+    padding: 1px;
+    border-radius: 3px;
+  }
+  .pos-cell {
+    width: 14px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: bold;
+    cursor: pointer;
+    user-select: none;
+    color: white;
+    transition: transform 0.1s, outline 0.1s;
+  }
+  .pos-cell.match { background: #27ae60; }
+  .pos-cell.mismatch { background: #e74c3c; }
+  .pos-cell:hover {
+    outline: 2px solid #0f172a;
+    z-index: 2;
+  }
+  .pos-cell.selected {
+    outline: 2px solid #0f172a;
+    box-shadow: 0 0 0 2px #38bdf8;
+    z-index: 3;
+  }
+  .pos-block-separator {
+    width: 3px;
+    background: transparent;
+  }
 
   .upload-box {
     border: 2px dashed #9aa5b1;
@@ -111,73 +529,248 @@
 <body>
 
 <header>
-  <h1>SUTRA &mdash; DNA Sequence Analysis</h1>
-  <p>Interactive dashboard for the SUTRA computational biology engine</p>
+  <div class="header-inner">
+    <div class="brand-group">
+      <h1>SŪTRA</h1>
+      <span class="brand-sub">A ZORO Project</span>
+    </div>
+    <p class="tagline">Biotechnology &amp; Sequence Analysis Platform</p>
+  </div>
 </header>
 
 <div class="container">
 
-  <div class="upload-box" id="dropZone">
-    <p>Drag and drop a FASTA file here, or:</p>
-    <input type="file" id="fileInput" accept=".fasta,.fa,.txt">
-    <br><br>
-    <button id="analyzeBtn" disabled>Analyze</button>
-  </div>
+  <nav class="main-nav" aria-label="Main Navigation">
+    <button class="nav-btn active" id="navAnalysisBtn" data-view="analysis">Sequence Analysis</button>
+    <button class="nav-btn" id="navCompareBtn" data-view="compare">Sequence Comparison</button>
+  </nav>
 
-  <div id="status"></div>
-  <div id="error"></div>
-  <div id="warnings" class="warnings"></div>
-
-  <div id="overviewCard" class="card" style="display:none;">
-    <h2>Sequence Overview</h2>
-    <table id="overviewTable"></table>
-    <p style="font-size:12px; color:#7f8c9a; margin-top:8px;">Click a row to explore that sequence below.</p>
-  </div>
-
-  <div id="chartCard" class="card" style="display:none;">
-    <h2>GC Content by Sequence</h2>
-    <canvas id="gcChart" width="1020" height="260"></canvas>
-  </div>
-
-  <div id="detailCard" class="card" style="display:none;">
-    <h2 id="detailTitle"></h2>
-    <p id="detailDescription" style="color:#555;"></p>
-    <div class="overview-grid" id="detailStats"></div>
-
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="composition">Composition</button>
-      <button class="tab-btn" data-tab="orfs">ORF Explorer</button>
-      <button class="tab-btn" data-tab="translation">Translation Explorer</button>
-      <button class="tab-btn" data-tab="codons">Codon Usage</button>
-      <button class="tab-btn" data-tab="revcomp">Reverse Complement</button>
+  <!-- Sequence Analysis View -->
+  <div class="view-panel active" id="viewAnalysis">
+    <div class="upload-box" id="dropZone">
+      <p>Drag and drop a FASTA file here, or:</p>
+      <input type="file" id="fileInput" accept=".fasta,.fa,.txt">
+      <br><br>
+      <button id="analyzeBtn" disabled>Analyze</button>
     </div>
 
-    <div class="tab-panel active" id="panel-composition">
-      <canvas id="compositionChart" width="1020" height="220"></canvas>
+    <div id="status"></div>
+    <div id="error"></div>
+    <div id="warnings" class="warnings"></div>
+
+    <div id="overviewCard" class="card" style="display:none;">
+      <h2>Sequence Overview</h2>
+      <table id="overviewTable"></table>
+      <p style="font-size:12px; color:#7f8c9a; margin-top:8px;">Click a row to explore that sequence below.</p>
     </div>
 
-    <div class="tab-panel" id="panel-orfs">
-      <div class="orf-legend">
-        <span style="background:#3498db;"></span> Forward strand
-        &nbsp;&nbsp;
-        <span style="background:#e67e22;"></span> Reverse strand
-        &nbsp;&nbsp; (click a bar to view its translation)
+    <div id="chartCard" class="card" style="display:none;">
+      <h2>GC Content by Sequence</h2>
+      <canvas id="gcChart" width="1020" height="260"></canvas>
+    </div>
+
+    <div id="detailCard" class="card" style="display:none;">
+      <h2 id="detailTitle"></h2>
+      <p id="detailDescription" style="color:#555;"></p>
+      <div class="overview-grid" id="detailStats"></div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="composition">Composition</button>
+        <button class="tab-btn" data-tab="orfs">ORF Explorer</button>
+        <button class="tab-btn" data-tab="translation">Translation Explorer</button>
+        <button class="tab-btn" data-tab="codons">Codon Usage</button>
+        <button class="tab-btn" data-tab="revcomp">Reverse Complement</button>
       </div>
-      <div class="orf-track" id="orfTrack"></div>
-      <div id="orfSelectedInfo" style="margin-top:14px;"></div>
+
+      <div class="tab-panel active" id="panel-composition">
+        <canvas id="compositionChart" width="1020" height="220"></canvas>
+      </div>
+
+      <div class="tab-panel" id="panel-orfs">
+        <div class="orf-legend">
+          <span style="background:#3498db;"></span> Forward strand
+          &nbsp;&nbsp;
+          <span style="background:#e67e22;"></span> Reverse strand
+          &nbsp;&nbsp; (click a bar to view its translation)
+        </div>
+        <div class="orf-track" id="orfTrack"></div>
+        <div id="orfSelectedInfo" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-translation">
+        <p style="font-size:13px; color:#555;">Codon-by-codon breakdown of the selected ORF (click an ORF in the ORF Explorer tab to change selection).</p>
+        <div class="codon-strip" id="codonStrip"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-codons">
+        <table id="codonUsageTable"></table>
+      </div>
+
+      <div class="tab-panel" id="panel-revcomp">
+        <div class="seq-block mono" id="revCompBlock"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sequence Comparison View -->
+  <div class="view-panel" id="viewCompare">
+    <div class="card">
+      <div class="mode-switcher-header">
+        <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Comparison Mode</span>
+        <div class="sub-mode-pills" role="tablist" aria-label="Comparison Input Mode">
+          <button class="mode-pill-btn active" id="subModeTwoFilesBtn" role="tab" aria-selected="true" data-mode="two-files">Two FASTA Files</button>
+          <button class="mode-pill-btn" id="subModeMultiFastaBtn" role="tab" aria-selected="false" data-mode="multi-fasta">One Multi-FASTA</button>
+        </div>
+      </div>
+
+      <!-- Mode 1: Two Files -->
+      <div id="panelTwoFiles" class="compare-mode-panel active">
+        <div class="two-file-grid">
+          <div class="upload-dropzone" id="dropZoneA">
+            <div class="dropzone-label">Sequence A</div>
+            <p class="dropzone-text">Drag &amp; drop FASTA or select file:</p>
+            <input type="file" id="fileInputA" accept=".fasta,.fa,.txt">
+            <div class="file-summary-badge" id="fileBadgeA">No file selected</div>
+          </div>
+
+          <div class="upload-dropzone" id="dropZoneB">
+            <div class="dropzone-label">Sequence B</div>
+            <p class="dropzone-text">Drag &amp; drop FASTA or select file:</p>
+            <input type="file" id="fileInputB" accept=".fasta,.fa,.txt">
+            <div class="file-summary-badge" id="fileBadgeB">No file selected</div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button id="compareBtnTwoFiles" disabled>Compare Sequences</button>
+        </div>
+      </div>
+
+      <!-- Mode 2: Multi-FASTA -->
+      <div id="panelMultiFasta" class="compare-mode-panel" style="display:none;">
+        <div class="upload-dropzone full-width" id="dropZoneMulti">
+          <div class="dropzone-label">Multi-FASTA File</div>
+          <p class="dropzone-text">Drag &amp; drop a FASTA file containing 2 or more sequences:</p>
+          <input type="file" id="fileInputMulti" accept=".fasta,.fa,.txt">
+          <div class="file-summary-badge" id="fileBadgeMulti">No file selected</div>
+        </div>
+
+        <div class="multi-select-grid" id="multiSelectGrid" style="display:none;">
+          <div class="form-group">
+            <label for="seqSelectA" class="form-label">Sequence A</label>
+            <select id="seqSelectA" class="form-select" disabled>
+              <option value="">-- Select Sequence A --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="seqSelectB" class="form-label">Sequence B</label>
+            <select id="seqSelectB" class="form-select" disabled>
+              <option value="">-- Select Sequence B --</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button id="compareBtnMulti" disabled>Compare Sequences</button>
+        </div>
+      </div>
     </div>
 
-    <div class="tab-panel" id="panel-translation">
-      <p style="font-size:13px; color:#555;">Codon-by-codon breakdown of the selected ORF (click an ORF in the ORF Explorer tab to change selection).</p>
-      <div class="codon-strip" id="codonStrip"></div>
-    </div>
+    <div id="compareStatus" style="margin: 12px 0; font-style: italic; color: #555; font-size: 13px;"></div>
+    <div id="compareError" style="color: #c0392b; font-weight: bold; margin: 12px 0; font-size: 13px;"></div>
+    <div id="compareWarnings" class="warnings"></div>
 
-    <div class="tab-panel" id="panel-codons">
-      <table id="codonUsageTable"></table>
-    </div>
+    <!-- Comparison Results Card -->
+    <div id="compareResultsCard" class="card" style="display:none;">
+      <div class="results-header">
+        <div>
+          <div class="results-kicker">Positional Sequence Comparison</div>
+          <h2 id="compareResultTitle" style="margin: 4px 0 0; border: none; padding: 0;"></h2>
+        </div>
+        <div class="identity-badge-large" id="compareResultBadge">--%</div>
+      </div>
 
-    <div class="tab-panel" id="panel-revcomp">
-      <div class="seq-block mono" id="revCompBlock"></div>
+      <div class="scientific-disclaimer" id="compareDisclaimer">
+        <strong>Positional comparison only:</strong> Bases are compared at the same positions across the overlapping region (positions 1 to <span id="disclaimerComparedLen"></span>). This is a basic positional comparison, <em>not</em> a sequence alignment (such as BLAST or Needleman-Wunsch) and does not infer homology or evolutionary similarity.
+        <div id="disclaimerUnequalLen" style="margin-top: 6px; display: none; font-weight: 500;"><em>Notice:</em> Sequences differ in length. Only the overlapping region was compared.</div>
+      </div>
+
+      <div class="overview-grid" id="compareStatsGrid" style="margin-top: 18px;">
+        <div class="stat-box">
+          <div class="label">Sequence A</div>
+          <div class="value mono" id="statSeqA" style="font-size: 13px; word-break: break-all;">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Sequence B</div>
+          <div class="value mono" id="statSeqB" style="font-size: 13px; word-break: break-all;">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Length A</div>
+          <div class="value" id="statLenA">-- nt</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Length B</div>
+          <div class="value" id="statLenB">-- nt</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Compared Region</div>
+          <div class="value" id="statComparedLen">-- nt</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Matches</div>
+          <div class="value" id="statMatches" style="color: #27ae60;">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Mismatches</div>
+          <div class="value" id="statMismatches" style="color: #c0392b;">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Positional Identity</div>
+          <div class="value" id="statPercent">--%</div>
+        </div>
+      </div>
+
+      <!-- Identity Meter -->
+      <div class="identity-meter-section">
+        <div class="meter-header">
+          <span class="meter-title">Positional Identity Distribution</span>
+          <span class="meter-value mono" id="meterValueText">--%</span>
+        </div>
+        <div class="identity-meter-bar">
+          <div class="identity-fill-match" id="meterFillMatch" style="width: 0%;" title="Matches"></div>
+          <div class="identity-fill-mismatch" id="meterFillMismatch" style="width: 0%;" title="Mismatches"></div>
+        </div>
+        <div class="meter-legend">
+          <span><span class="legend-swatch match-swatch"></span> Matches: <strong id="meterMatchCount">0</strong></span>
+          <span><span class="legend-swatch mismatch-swatch"></span> Mismatches: <strong id="meterMismatchCount">0</strong></span>
+          <span id="meterTailNote" style="color: #7f8c9a;"></span>
+        </div>
+      </div>
+
+      <!-- Positional Detail Track -->
+      <div class="positional-viz-section" style="margin-top: 24px;">
+        <div class="section-header-bar">
+          <h3 style="margin: 0; font-size: 15px; color: #1a2634;">Positional Match / Mismatch Track</h3>
+          <div class="track-legend" id="trackLegend">
+            <span class="legend-item"><span class="pos-cell-sample match">✓</span> Match</span>
+            <span class="legend-item"><span class="pos-cell-sample mismatch">✗</span> Mismatch</span>
+          </div>
+        </div>
+
+        <div id="positionalFallbackMsg" class="info-callout" style="display:none; margin-top: 12px;">
+          Positional visualization is unavailable for sequences longer than 2,000 compared positions. Summary statistics are still available.
+        </div>
+
+        <div id="positionInspector" class="inspector-card" style="display:none; margin-top: 12px;">
+          <div class="inspector-badge match" id="inspStatusBadge">Match</div>
+          <div class="inspector-details">
+            <div><strong>Position:</strong> <span id="inspPosNum">1</span> / <span id="inspTotalLen">--</span></div>
+            <div id="inspNts" class="mono" style="margin-top: 3px; font-size: 12px;"></div>
+          </div>
+        </div>
+
+        <div id="positionalTrackContainer" class="positional-container" style="margin-top: 14px;"></div>
+      </div>
     </div>
   </div>
 

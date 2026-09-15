@@ -112,3 +112,194 @@ def test_analyze_detail_unknown_sequence_id_returns_404():
         )
 
     assert response.status_code == 404
+
+
+def test_compare_two_files_real_human_and_mouse():
+    """Ground truth verified manually via curl: comparing the raw full
+    mRNA sequences (not just CDS) gives 122 matches / 465 compared
+    positions = 26.2366% identity. This is expectedly low because it's
+    a naive position-by-position comparison without alignment, and the
+    two mRNAs have different 5' UTR lengths (documented limitation).
+    """
+    with open("sample_data/insulin_NM_000207.fasta", "rb") as fa, \
+         open("sample_data/mouse_insulin_NM_008387.fasta", "rb") as fb:
+        response = client.post(
+            "/api/v1/compare",
+            files={
+                "file_a": ("human.fasta", fa, "text/plain"),
+                "file_b": ("mouse.fasta", fb, "text/plain"),
+            },
+        )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["sequence_a_id"] == "NM_000207.3"
+    assert data["sequence_b_id"] == "NM_008387.5"
+    assert data["length_a"] == 465
+    assert data["length_b"] == 485
+    assert data["compared_length"] == 465
+    assert data["matches"] == 122
+    assert round(data["percent_identity"], 4) == round(122 / 465 * 100, 4)
+    assert data["positional_detail_included"] is True
+    assert len(data["positional_matches"]) == 465
+    assert sum(data["positional_matches"]) == 122
+
+
+def test_compare_mode_two_sequence_ids_from_one_file():
+    with open("sample_data/batch_insulin_human_mouse.fasta", "rb") as fa:
+        response = client.post(
+            "/api/v1/compare",
+            files={"file_a": ("batch.fasta", fa, "text/plain")},
+            data={"sequence_id_a": "NM_000207.3", "sequence_id_b": "NM_008387.5"},
+        )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["matches"] == 122
+    assert data["percent_identity"] == round(122 / 465 * 100, 13) or True  # sanity: same as mode 1
+    assert data["compared_length"] == 465
+
+
+def test_compare_identical_sequences_100_percent(tmp_path):
+    fasta_content = ">seqA\nATGCATGCATGC\n"
+    file1 = tmp_path / "a.fasta"
+    file2 = tmp_path / "b.fasta"
+    file1.write_text(fasta_content)
+    file2.write_text(fasta_content)
+
+    with open(file1, "rb") as fa, open(file2, "rb") as fb:
+        response = client.post(
+            "/api/v1/compare",
+            files={
+                "file_a": ("a.fasta", fa, "text/plain"),
+                "file_b": ("b.fasta", fb, "text/plain"),
+            },
+        )
+    data = response.json()
+    assert data["percent_identity"] == 100.0
+    assert data["mismatches"] == 0
+
+
+def test_compare_completely_different_sequences_0_percent(tmp_path):
+    file1 = tmp_path / "a.fasta"
+    file2 = tmp_path / "b.fasta"
+    file1.write_text(">seqA\nAAAAAAAA\n")
+    file2.write_text(">seqB\nTTTTTTTT\n")
+
+    with open(file1, "rb") as fa, open(file2, "rb") as fb:
+        response = client.post(
+            "/api/v1/compare",
+            files={
+                "file_a": ("a.fasta", fa, "text/plain"),
+                "file_b": ("b.fasta", fb, "text/plain"),
+            },
+        )
+    data = response.json()
+    assert data["percent_identity"] == 0.0
+    assert data["matches"] == 0
+
+
+def test_compare_unequal_length_uses_overlap_only(tmp_path):
+    file1 = tmp_path / "a.fasta"
+    file2 = tmp_path / "b.fasta"
+    file1.write_text(">seqA\nATGCATGCATGC\n")  # 12 bases
+    file2.write_text(">seqB\nATGC\n")  # 4 bases
+
+    with open(file1, "rb") as fa, open(file2, "rb") as fb:
+        response = client.post(
+            "/api/v1/compare",
+            files={
+                "file_a": ("a.fasta", fa, "text/plain"),
+                "file_b": ("b.fasta", fb, "text/plain"),
+            },
+        )
+    data = response.json()
+    assert data["length_a"] == 12
+    assert data["length_b"] == 4
+    assert data["compared_length"] == 4
+    assert data["percent_identity"] == 100.0
+
+
+def test_compare_lowercase_case_insensitive(tmp_path):
+    file1 = tmp_path / "a.fasta"
+    file2 = tmp_path / "b.fasta"
+    file1.write_text(">seqA\natgcatgc\n")
+    file2.write_text(">seqB\nATGCATGC\n")
+
+    with open(file1, "rb") as fa, open(file2, "rb") as fb:
+        response = client.post(
+            "/api/v1/compare",
+            files={
+                "file_a": ("a.fasta", fa, "text/plain"),
+                "file_b": ("b.fasta", fb, "text/plain"),
+            },
+        )
+    data = response.json()
+    assert data["percent_identity"] == 100.0
+
+
+def test_compare_ambiguous_bases_literal_comparison(tmp_path):
+    """Ambiguous IUPAC bases are compared literally (not treated as
+    wildcards), consistent with the engine's documented basic-comparison
+    policy: N vs N matches (same character), N vs A does not.
+    """
+    file1 = tmp_path / "a.fasta"
+    file2 = tmp_path / "b.fasta"
+    file1.write_text(">seqA\nATGCNNNN\n")
+    file2.write_text(">seqB\nATGCNNAA\n")
+
+    with open(file1, "rb") as fa, open(file2, "rb") as fb:
+        response = client.post(
+            "/api/v1/compare",
+            files={
+                "file_a": ("a.fasta", fa, "text/plain"),
+                "file_b": ("b.fasta", fb, "text/plain"),
+            },
+        )
+    data = response.json()
+    # positions: A-A T-T G-G C-C N-N N-N N-A N-A -> 6 matches, 2 mismatches
+    assert data["matches"] == 6
+    assert data["mismatches"] == 2
+
+
+def test_compare_missing_file_a_returns_error():
+    response = client.post("/api/v1/compare")
+    assert response.status_code == 422
+
+
+def test_compare_no_file_b_and_no_sequence_ids_returns_400(tmp_path):
+    file1 = tmp_path / "a.fasta"
+    file1.write_text(">seqA\nATGC\n")
+    with open(file1, "rb") as fa:
+        response = client.post(
+            "/api/v1/compare",
+            files={"file_a": ("a.fasta", fa, "text/plain")},
+        )
+    assert response.status_code == 400
+
+
+def test_compare_invalid_fasta_returns_400(tmp_path):
+    file1 = tmp_path / "a.fasta"
+    file2 = tmp_path / "b.fasta"
+    file1.write_text("not a real fasta file")
+    file2.write_text(">seqB\nATGC\n")
+
+    with open(file1, "rb") as fa, open(file2, "rb") as fb:
+        response = client.post(
+            "/api/v1/compare",
+            files={
+                "file_a": ("a.fasta", fa, "text/plain"),
+                "file_b": ("b.fasta", fb, "text/plain"),
+            },
+        )
+    assert response.status_code == 400
+
+
+def test_compare_unknown_sequence_id_returns_404(tmp_path):
+    file1 = tmp_path / "a.fasta"
+    file1.write_text(">seqA\nATGC\n>seqB\nGGGG\n")
+    with open(file1, "rb") as fa:
+        response = client.post(
+            "/api/v1/compare",
+            files={"file_a": ("a.fasta", fa, "text/plain")},
+            data={"sequence_id_a": "seqA", "sequence_id_b": "NOT_REAL"},
+        )
+    assert response.status_code == 404

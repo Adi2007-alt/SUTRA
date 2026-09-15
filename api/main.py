@@ -154,3 +154,97 @@ async def analyze_fasta_detail(file: UploadFile = File(...), sequence_id: str = 
         }
     finally:
         tmp_path.unlink(missing_ok=True)
+
+
+@app.post("/api/v1/compare")
+async def compare_sequences_endpoint(
+    file_a: UploadFile = File(...),
+    file_b: UploadFile = File(None),
+    sequence_id_a: str = Form(default=None),
+    sequence_id_b: str = Form(default=None),
+) -> dict:
+    """Compare two sequences and return summary stats plus per-position detail.
+
+    Supports two modes:
+      1. Two separate files (file_a, file_b) -- compares the first
+         sequence in each.
+      2. One file (file_a) containing multiple sequences, with
+         sequence_id_a and sequence_id_b selecting which two to compare.
+
+    Positional (per-position match/mismatch) detail is only included
+    when the compared region is 2000 positions or fewer, to keep the
+    response a reasonable size. Summary statistics are always included
+    regardless of length.
+
+    Delegates entirely to the existing engine (comparison.sequence_compare);
+    no comparison logic is duplicated here.
+    """
+    from comparison.sequence_compare import compare_sequences, compare_sequences_positional
+
+    if not file_a.filename:
+        raise HTTPException(status_code=400, detail="file_a is required.")
+
+    contents_a = await file_a.read()
+    with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
+        tmp.write(contents_a)
+        tmp_path_a = Path(tmp.name)
+
+    tmp_path_b = None
+    try:
+        try:
+            sequences_a = read_fasta(tmp_path_a)
+        except FastaParseError as exc:
+            raise HTTPException(status_code=400, detail=f"FASTA parse error in file_a: {exc}")
+
+        if file_b is not None and file_b.filename:
+            # Mode 1: two separate files
+            contents_b = await file_b.read()
+            with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
+                tmp.write(contents_b)
+                tmp_path_b = Path(tmp.name)
+            try:
+                sequences_b = read_fasta(tmp_path_b)
+            except FastaParseError as exc:
+                raise HTTPException(status_code=400, detail=f"FASTA parse error in file_b: {exc}")
+
+            seq_a = sequences_a[0]
+            seq_b = sequences_b[0]
+        else:
+            # Mode 2: one file, two sequence IDs
+            if not sequence_id_a or not sequence_id_b:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Provide either file_b, or both sequence_id_a and sequence_id_b "
+                           "to select two sequences from file_a.",
+                )
+            matching_a = [s for s in sequences_a if s.id == sequence_id_a]
+            matching_b = [s for s in sequences_a if s.id == sequence_id_b]
+            if not matching_a:
+                raise HTTPException(status_code=404, detail=f"Sequence '{sequence_id_a}' not found.")
+            if not matching_b:
+                raise HTTPException(status_code=404, detail=f"Sequence '{sequence_id_b}' not found.")
+            seq_a = matching_a[0]
+            seq_b = matching_b[0]
+
+        summary = compare_sequences(seq_a.seq, seq_b.seq)
+
+        response = {
+            "sequence_a_id": seq_a.id,
+            "sequence_b_id": seq_b.id,
+            "length_a": summary.length_a,
+            "length_b": summary.length_b,
+            "compared_length": summary.compared_length,
+            "matches": summary.matches,
+            "mismatches": summary.mismatches,
+            "percent_identity": summary.percent_identity,
+            "positional_detail_included": summary.compared_length <= 2000,
+        }
+
+        if summary.compared_length <= 2000:
+            response["positional_matches"] = compare_sequences_positional(seq_a.seq, seq_b.seq)
+
+        return response
+    finally:
+        tmp_path_a.unlink(missing_ok=True)
+        if tmp_path_b is not None:
+            tmp_path_b.unlink(missing_ok=True)

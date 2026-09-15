@@ -82,7 +82,7 @@ analyzeBtn.addEventListener("click", async () => {
     overviewCard.style.display = "block";
     chartCard.style.display = "block";
   } catch (err) {
-    errorDiv.textContent = `Request failed: ${err.message}. Is the API server running at ${API_URL}?`;
+    errorDiv.textContent = `SUTRA backend unreachable. Analysis requires the SUTRA server to be running at ${API_URL}. This app works offline for browsing the interface, but analysis always needs a live connection to the backend. (${err.message})`;
     statusDiv.textContent = "";
   } finally {
     analyzeBtn.disabled = false;

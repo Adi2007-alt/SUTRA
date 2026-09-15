@@ -57,9 +57,14 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 - [DONE] M-API-V1: Moved all routes under /api/v1/. 117 tests
   passing. Frontend updated to match.
-- M-PWA: Add manifest.json + service worker so the dashboard is
-  installable and the core (already-built) analysis features work
-  offline. No new biological features.
+- [DONE] M-PWA: Added manifest.json, icon.svg, sw.js. Service
+  worker caches only the app shell (HTML/CSS/JS), explicitly
+  excludes /api/ from caching. Verified: service worker requires a
+  secure context and does NOT register on file:// pages (browser
+  platform restriction) -- frontend must be served over http://
+  (e.g. python3 -m http.server) for installability/offline shell
+  to work. Honest "backend unreachable" message added to app.js for
+  when the API server is down. Verified end-to-end in-browser.
 - M-COMPARE-UI: Browser UI for the existing two-sequence comparison
   engine function (upload two files, see percent identity visually).
   Uses only what the engine already computes.

@@ -1,0 +1,16 @@
+{ 
+  "name": "SUTRA - DNA Sequence Analysis",
+  "short_name": "SUTRA",
+  "description": "Interactive dashboard for the SUTRA computational biology engine. Requires a running SUTRA backend server for analysis.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f0f2f5",
+  "theme_color": "#1a2634",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

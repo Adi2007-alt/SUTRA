@@ -303,3 +303,76 @@ def test_compare_unknown_sequence_id_returns_404(tmp_path):
             data={"sequence_id_a": "seqA", "sequence_id_b": "NOT_REAL"},
         )
     assert response.status_code == 404
+
+
+def test_get_codons_list():
+    response = client.get("/api/v1/codons")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_codons"] == 64
+    assert len(data["codons"]) == 64
+    assert len(data["grid"]) == 16
+
+
+def test_get_single_codon_atg():
+    response = client.get("/api/v1/codons/ATG")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["dna_codon"] == "ATG"
+    assert data["rna_codon"] == "AUG"
+    assert data["amino_acid_code"] == "M"
+    assert data["is_start"] is True
+    assert data["is_stop"] is False
+
+
+def test_get_single_codon_rna_and_lowercase():
+    # RNA triplet
+    res_rna = client.get("/api/v1/codons/AUG")
+    assert res_rna.status_code == 200
+    assert res_rna.json()["dna_codon"] == "ATG"
+
+    # Lowercase DNA
+    res_lower = client.get("/api/v1/codons/taa")
+    assert res_lower.status_code == 200
+    assert res_lower.json()["is_stop"] is True
+    assert res_lower.json()["stop_name"] == "Ochre"
+
+
+def test_get_single_codon_invalid_returns_404():
+    response = client.get("/api/v1/codons/INVALID")
+    assert response.status_code == 404
+
+    res_short = client.get("/api/v1/codons/AT")
+    assert res_short.status_code == 404
+
+
+def test_get_amino_acids_list():
+    response = client.get("/api/v1/amino-acids")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_amino_acids"] == 20
+    assert len(data["amino_acids"]) == 20
+
+
+def test_get_single_amino_acid():
+    # By 1-letter
+    res_1 = client.get("/api/v1/amino-acids/M")
+    assert res_1.status_code == 200
+    assert res_1.json()["name"] == "Methionine"
+
+    # By 3-letter
+    res_3 = client.get("/api/v1/amino-acids/Met")
+    assert res_3.status_code == 200
+    assert res_3.json()["code_1"] == "M"
+
+    # By full name
+    res_name = client.get("/api/v1/amino-acids/Alanine")
+    assert res_name.status_code == 200
+    assert res_name.json()["code_1"] == "A"
+    assert res_name.json()["degeneracy"] == 4
+
+
+def test_get_single_amino_acid_invalid_returns_404():
+    response = client.get("/api/v1/amino-acids/UNKNOWN_AA")
+    assert response.status_code == 404
+

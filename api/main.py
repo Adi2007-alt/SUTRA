@@ -248,3 +248,67 @@ async def compare_sequences_endpoint(
         tmp_path_a.unlink(missing_ok=True)
         if tmp_path_b is not None:
             tmp_path_b.unlink(missing_ok=True)
+
+
+@app.get("/api/v1/codons")
+def list_codons_endpoint() -> dict:
+    """Return standard genetic code reference data for all 64 codons and 4x4 grid layout.
+
+    Delegates entirely to protein.codon_table. No biological logic is duplicated here.
+    """
+    from protein.codon_table import get_all_codons, get_genetic_code_grid
+
+    codons = get_all_codons()
+    grid = get_genetic_code_grid()
+    return {
+        "total_codons": len(codons),
+        "codons": codons,
+        "grid": grid,
+    }
+
+
+@app.get("/api/v1/codons/{codon}")
+def get_codon_endpoint(codon: str) -> dict:
+    """Look up biological and chemical properties for a single 3-base codon.
+
+    Supports both DNA ('ATG') and RNA ('AUG') notation, case-insensitively.
+    """
+    from protein.codon_table import get_codon_info
+
+    info = get_codon_info(codon)
+    if not info:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Invalid codon '{codon}'. Must be a 3-base nucleotide triplet (e.g. ATG or AUG).",
+        )
+    return info
+
+
+@app.get("/api/v1/amino-acids")
+def list_amino_acids_endpoint() -> dict:
+    """Return biochemical properties for all 20 standard proteinogenic amino acids.
+
+    Delegates entirely to protein.codon_table.
+    """
+    from protein.codon_table import get_all_amino_acids
+
+    aas = get_all_amino_acids()
+    return {
+        "total_amino_acids": len(aas),
+        "amino_acids": aas,
+    }
+
+
+@app.get("/api/v1/amino-acids/{identifier}")
+def get_amino_acid_endpoint(identifier: str) -> dict:
+    """Look up amino acid reference data by 1-letter code, 3-letter code, or name."""
+    from protein.codon_table import get_amino_acid_info
+
+    info = get_amino_acid_info(identifier)
+    if not info:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Amino acid '{identifier}' not found. Provide a 1-letter code (e.g. 'M'), 3-letter code (e.g. 'Met'), or name.",
+        )
+    return info
+

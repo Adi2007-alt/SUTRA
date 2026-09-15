@@ -441,6 +441,251 @@
     background: transparent;
   }
 
+  /* Codon Explorer Styles */
+  .codon-controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 16px;
+  }
+  .codon-search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 220px;
+    max-width: 380px;
+  }
+  .codon-search-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .codon-search-input:focus {
+    outline: none;
+    border-color: #2980b9;
+    box-shadow: 0 0 0 2px rgba(41, 128, 185, 0.15);
+  }
+  .notation-toggle {
+    display: flex;
+    background: #e2e8f0;
+    padding: 3px;
+    border-radius: 6px;
+    gap: 2px;
+  }
+  .toggle-btn {
+    background: none;
+    border: none;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .toggle-btn.active {
+    background: white;
+    color: #1a2634;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+  .codon-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .filter-pill {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-pill:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .filter-pill.active {
+    background: #2980b9;
+    color: white;
+    border-color: #2980b9;
+  }
+  .genetic-code-grid-wrapper {
+    overflow-x: auto;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .genetic-code-grid {
+    display: grid;
+    grid-template-columns: 48px repeat(4, 1fr) 48px;
+    gap: 8px;
+    min-width: 780px;
+  }
+  .grid-header-col {
+    text-align: center;
+    font-weight: 700;
+    font-size: 14px;
+    color: #1e293b;
+    padding: 6px 0;
+    background: #f1f5f9;
+    border-radius: 4px;
+  }
+  .grid-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    color: #1e293b;
+    background: #f1f5f9;
+    border-radius: 4px;
+  }
+  .grid-cell-block {
+    display: grid;
+    grid-template-rows: repeat(4, 1fr);
+    gap: 4px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 4px;
+  }
+  .codon-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.1s;
+    user-select: none;
+  }
+  .codon-card:hover {
+    border-color: #0f172a;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    z-index: 2;
+  }
+  .codon-card.selected {
+    border-color: #2980b9 !important;
+    box-shadow: 0 0 0 2px #38bdf8 !important;
+    background: #e0f2fe !important;
+    z-index: 3;
+  }
+  .codon-card.dimmed {
+    opacity: 0.25;
+  }
+  .codon-card-triplet {
+    font-family: "SF Mono", Consolas, monospace;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .codon-card-aa {
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .codon-badge-start {
+    background: #22c55e;
+    color: white;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 2px;
+    margin-left: 3px;
+  }
+  .codon-badge-stop {
+    background: #ef4444;
+    color: white;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 2px;
+    margin-left: 3px;
+  }
+  .chem-nonpolar_aliphatic { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+  .chem-aromatic { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+  .chem-polar_uncharged { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+  .chem-basic { background: #ede9fe; color: #6d28d9; border-color: #ddd6fe; }
+  .chem-acidic { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+  .chem-stop { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+
+  .codon-inspector-panel {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .codon-inspector-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 2px solid #eef1f4;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .codon-hero {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .codon-hero-triplet {
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 28px;
+    font-weight: 800;
+    color: #1a2634;
+  }
+  .codon-hero-arrow {
+    font-size: 20px;
+    color: #94a3b8;
+  }
+  .codon-hero-aa {
+    font-size: 22px;
+    font-weight: 700;
+    color: #2980b9;
+  }
+  .synonymous-pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .synonymous-pill {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .synonymous-pill:hover {
+    background: #2980b9;
+    color: white;
+    border-color: #2980b9;
+  }
+
   .upload-box {
     border: 2px dashed #9aa5b1;
     border-radius: 10px;
@@ -543,6 +788,7 @@
   <nav class="main-nav" aria-label="Main Navigation">
     <button class="nav-btn active" id="navAnalysisBtn" data-view="analysis">Sequence Analysis</button>
     <button class="nav-btn" id="navCompareBtn" data-view="compare">Sequence Comparison</button>
+    <button class="nav-btn" id="navCodonBtn" data-view="codons">Codon Explorer</button>
   </nav>
 
   <!-- Sequence Analysis View -->
@@ -770,6 +1016,154 @@
         </div>
 
         <div id="positionalTrackContainer" class="positional-container" style="margin-top: 14px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Codon Explorer View -->
+  <div class="view-panel" id="viewCodons" style="display:none;">
+    <div class="card" style="margin-bottom: 18px;">
+      <div class="results-header" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
+        <div>
+          <div class="results-kicker">Reference Platform</div>
+          <h2 style="margin: 4px 0 0; border: none; padding: 0;">Standard Genetic Code &amp; Codon Explorer</h2>
+          <p style="margin: 6px 0 0; color: #576574; font-size: 13px;">
+            Comprehensive biochemical reference for all 64 codons and 20 proteinogenic amino acids (NCBI Translation Table 1).
+          </p>
+        </div>
+      </div>
+
+      <div class="overview-grid" style="margin-top: 16px;">
+        <div class="stat-box">
+          <div class="label">Total Codons</div>
+          <div class="value">64</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Sense Codons</div>
+          <div class="value" style="color: #2980b9;">61</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Stop Signals</div>
+          <div class="value" style="color: #c0392b;">3</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Amino Acids</div>
+          <div class="value" style="color: #27ae60;">20</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Codon Inspector Panel -->
+    <div class="codon-inspector-panel" id="codonInspectorPanel">
+      <div class="codon-inspector-header">
+        <div class="codon-hero">
+          <span class="codon-hero-triplet" id="heroTriplet">ATG</span>
+          <span class="codon-hero-arrow">&rarr;</span>
+          <span class="codon-hero-aa" id="heroAaName">Methionine</span>
+          <span id="heroRoleBadge" class="codon-badge-start" style="font-size: 11px; padding: 2px 6px;">START</span>
+        </div>
+        <div id="heroChemPill" class="filter-pill active" style="cursor: default; pointer-events: none;">Non-polar Aliphatic</div>
+      </div>
+
+      <div class="overview-grid">
+        <div class="stat-box">
+          <div class="label">1-Letter Code</div>
+          <div class="value mono" id="heroCode1">M</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">3-Letter Code</div>
+          <div class="value mono" id="heroCode3">Met</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">RNA Triplet</div>
+          <div class="value mono" id="heroRna">AUG</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Degeneracy</div>
+          <div class="value" id="heroDegeneracy">1-fold</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Mol. Weight</div>
+          <div class="value" id="heroWeight">149.21 g/mol</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Hydropathy Index</div>
+          <div class="value" id="heroHydropathy">1.9</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px; font-size: 13px;">
+        <strong style="color: #334155;">Synonymous Codons:</strong>
+        <div class="synonymous-pill-list" id="heroSynonymousList"></div>
+      </div>
+
+      <div style="margin-top: 10px; font-size: 12px; color: #475569; line-height: 1.5;" id="heroNotes">
+        Non-polar thioether side chain; encoded by universal initiation/start codon (ATG).
+      </div>
+    </div>
+
+    <!-- Controls Bar -->
+    <div class="codon-controls-bar">
+      <div class="codon-search-box">
+        <input type="text" id="codonSearchInput" class="codon-search-input" placeholder="Search codon (e.g. ATG, AUG) or amino acid (e.g. Met, Leu)...">
+      </div>
+      <div class="notation-toggle">
+        <button class="toggle-btn active" id="toggleDnaBtn" data-notation="DNA">DNA (T)</button>
+        <button class="toggle-btn" id="toggleRnaBtn" data-notation="RNA">RNA (U)</button>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="codon-filter-pills" id="codonFilterPills">
+      <button class="filter-pill active" data-filter="all">All (64)</button>
+      <button class="filter-pill" data-filter="nonpolar_aliphatic">Non-polar Aliphatic</button>
+      <button class="filter-pill" data-filter="aromatic">Aromatic</button>
+      <button class="filter-pill" data-filter="polar_uncharged">Polar Uncharged</button>
+      <button class="filter-pill" data-filter="basic">Basic (+)</button>
+      <button class="filter-pill" data-filter="acidic">Acidic (-)</button>
+      <button class="filter-pill" data-filter="start">Start (1)</button>
+      <button class="filter-pill" data-filter="stop">Stop (3)</button>
+    </div>
+
+    <!-- 4x4 Genetic Code Grid Card -->
+    <div class="card" style="margin-bottom: 20px;">
+      <h3 style="margin-top: 0; font-size: 15px; color: #1a2634; border-bottom: 1px solid #eef1f4; padding-bottom: 8px;">
+        Standard 4&times;4 Genetic Code Matrix
+      </h3>
+      <p style="font-size: 12px; color: #64748b; margin: 6px 0 14px;">
+        Rows correspond to the <strong>1st base</strong> (5&prime;), columns to the <strong>2nd base</strong>, and inner rows to the <strong>3rd base</strong> (3&prime;). Click any codon to inspect its biochemical properties.
+      </p>
+
+      <div class="genetic-code-grid-wrapper">
+        <div class="genetic-code-grid" id="geneticCodeGrid">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 20 Amino Acids Reference Table -->
+    <div class="card">
+      <h3 style="margin-top: 0; font-size: 15px; color: #1a2634; border-bottom: 1px solid #eef1f4; padding-bottom: 8px;">
+        20 Standard Amino Acids Biochemical Reference
+      </h3>
+      <div style="overflow-x: auto;">
+        <table id="aminoAcidsTable">
+          <thead>
+            <tr>
+              <th>Amino Acid</th>
+              <th>1-Letter</th>
+              <th>3-Letter</th>
+              <th>Chemical Group</th>
+              <th>Mol. Weight (g/mol)</th>
+              <th>Hydropathy (Kyte-Doolittle)</th>
+              <th>Codons</th>
+              <th>Degeneracy</th>
+            </tr>
+          </thead>
+          <tbody id="aminoAcidsTableBody">
+            <!-- Populated by app.js -->
+          </tbody>
+        </table>
       </div>
     </div>
   </div>

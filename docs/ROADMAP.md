@@ -69,12 +69,12 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   endpoint (two-file and single-file/two-ID modes, identity meter,
   positional match/mismatch track with chunked wrapping, >2000 bp fallback,
   and scientific disclaimer).
+- [DONE] M-CODON-EXPLORER: Comprehensive standard genetic code and amino
+  acid reference platform (all 64 codons, 20 proteinogenic amino acids,
+  chemical properties, hydropathy, degeneracy, 4x4 interactive matrix,
+  DNA/RNA toggle, real-time search and filtering).
 - M-EXPORT: Download buttons for existing reports (text/JSON) and
   chart images directly from the browser. Uses only existing data.
-- M-CODON-EXPLORER: Static reference pages for all 64 codons and 20
-  amino acids (chemical properties, codon tables). Mostly reference
-  data + UI, minimal new engine logic (a codon/amino-acid property
-  lookup table).
 
 ### Tier 2 - depends on Tier 1 and/or new engine modules
 
@@ -148,6 +148,6 @@ strictly more expensive and riskier. Every other milestone in Tier 1
 being versioned, since they'll add new endpoints from day one under
 the correct convention rather than needing to be moved later.
 
-After M-COMPARE-UI, the natural next pick is M-CODON-EXPLORER or
-M-EXPORT -- both are small, user-visible, and build directly on
-existing capabilities without risking the validated foundation.
+After M-CODON-EXPLORER, the natural next pick is M-EXPORT (completing
+all Tier 1 foundational capabilities) or moving to Tier 2 with M-RNA
+(transcription and Central Dogma engine).

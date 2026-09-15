@@ -377,36 +377,45 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
 });
 
 // =========================================================================
-// SŪTRA Top-Level Navigation (Sequence Analysis vs Sequence Comparison)
+// SŪTRA Top-Level Navigation (Analysis vs Comparison vs Codon Explorer)
 // =========================================================================
 
 const navAnalysisBtn = document.getElementById("navAnalysisBtn");
 const navCompareBtn = document.getElementById("navCompareBtn");
+const navCodonBtn = document.getElementById("navCodonBtn");
 const viewAnalysis = document.getElementById("viewAnalysis");
 const viewCompare = document.getElementById("viewCompare");
+const viewCodons = document.getElementById("viewCodons");
 
 function switchView(viewName) {
-  if (viewName === "compare") {
-    navCompareBtn.classList.add("active");
-    navAnalysisBtn.classList.remove("active");
-    viewCompare.classList.add("active");
-    viewAnalysis.classList.remove("active");
-    viewCompare.style.display = "block";
-    viewAnalysis.style.display = "none";
-  } else {
-    navAnalysisBtn.classList.add("active");
-    navCompareBtn.classList.remove("active");
-    viewAnalysis.classList.add("active");
-    viewCompare.classList.remove("active");
-    viewAnalysis.style.display = "block";
-    viewCompare.style.display = "none";
+  const views = [
+    { name: "analysis", btn: navAnalysisBtn, panel: viewAnalysis },
+    { name: "compare", btn: navCompareBtn, panel: viewCompare },
+    { name: "codons", btn: navCodonBtn, panel: viewCodons },
+  ];
+
+  views.forEach((v) => {
+    if (v.btn && v.panel) {
+      if (v.name === viewName) {
+        v.btn.classList.add("active");
+        v.panel.classList.add("active");
+        v.panel.style.display = "block";
+      } else {
+        v.btn.classList.remove("active");
+        v.panel.classList.remove("active");
+        v.panel.style.display = "none";
+      }
+    }
+  });
+
+  if (viewName === "codons") {
+    initCodonExplorer();
   }
 }
 
-if (navAnalysisBtn && navCompareBtn) {
-  navAnalysisBtn.addEventListener("click", () => switchView("analysis"));
-  navCompareBtn.addEventListener("click", () => switchView("compare"));
-}
+if (navAnalysisBtn) navAnalysisBtn.addEventListener("click", () => switchView("analysis"));
+if (navCompareBtn) navCompareBtn.addEventListener("click", () => switchView("compare"));
+if (navCodonBtn) navCodonBtn.addEventListener("click", () => switchView("codons"));
 
 // =========================================================================
 // Comparison Sub-Modes & State Management
@@ -971,4 +980,353 @@ function updateInspector(index, isMatch, seqAStr, seqBStr, seqAId, seqBId, total
   } else {
     ntsDiv.textContent = "";
   }
+}
+
+// =========================================================================
+// M-CODON-EXPLORER: Standard Genetic Code Reference Platform
+// =========================================================================
+
+let allCodonsData = [];
+let allAminoAcidsData = [];
+let geneticGridData = [];
+let currentNotation = "DNA"; // "DNA" (T) | "RNA" (U)
+let currentCodonFilter = "all";
+let codonSearchTerm = "";
+let selectedCodonKey = "ATG";
+let codonExplorerInitialized = false;
+
+async function initCodonExplorer() {
+  if (codonExplorerInitialized) return;
+
+  try {
+    const [codonsRes, aasRes] = await Promise.all([
+      fetch(`${API_URL}/api/v1/codons`),
+      fetch(`${API_URL}/api/v1/amino-acids`),
+    ]);
+
+    if (!codonsRes.ok || !aasRes.ok) {
+      console.warn("Failed to fetch codon reference data from backend");
+      return;
+    }
+
+    const codonsData = await codonsRes.json();
+    const aasData = await aasRes.json();
+
+    allCodonsData = codonsData.codons;
+    geneticGridData = codonsData.grid;
+    allAminoAcidsData = aasData.amino_acids;
+
+    renderGeneticCodeGrid();
+    renderAminoAcidsTable();
+    inspectCodon(selectedCodonKey);
+
+    setupCodonExplorerEvents();
+    codonExplorerInitialized = true;
+  } catch (err) {
+    console.warn("Could not initialize Codon Explorer:", err.message);
+  }
+}
+
+function setupCodonExplorerEvents() {
+  const toggleDnaBtn = document.getElementById("toggleDnaBtn");
+  const toggleRnaBtn = document.getElementById("toggleRnaBtn");
+  const searchInput = document.getElementById("codonSearchInput");
+  const filterPillsContainer = document.getElementById("codonFilterPills");
+
+  if (toggleDnaBtn && toggleRnaBtn) {
+    toggleDnaBtn.addEventListener("click", () => {
+      currentNotation = "DNA";
+      toggleDnaBtn.classList.add("active");
+      toggleRnaBtn.classList.remove("active");
+      renderGeneticCodeGrid();
+      inspectCodon(selectedCodonKey);
+    });
+
+    toggleRnaBtn.addEventListener("click", () => {
+      currentNotation = "RNA";
+      toggleRnaBtn.classList.add("active");
+      toggleDnaBtn.classList.remove("active");
+      renderGeneticCodeGrid();
+      inspectCodon(selectedCodonKey);
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      codonSearchTerm = e.target.value.trim().toUpperCase();
+      applyCodonFilters();
+    });
+  }
+
+  if (filterPillsContainer) {
+    filterPillsContainer.querySelectorAll(".filter-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        filterPillsContainer.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        currentCodonFilter = pill.dataset.filter;
+        applyCodonFilters();
+      });
+    });
+  }
+}
+
+function renderGeneticCodeGrid() {
+  const gridContainer = document.getElementById("geneticCodeGrid");
+  if (!gridContainer || !geneticGridData.length) return;
+
+  gridContainer.innerHTML = "";
+  const bases = currentNotation === "RNA" ? ["U", "C", "A", "G"] : ["T", "C", "A", "G"];
+  const rawBases = ["T", "C", "A", "G"];
+
+  // Column Header row
+  const cornerHeader = document.createElement("div");
+  cornerHeader.className = "grid-header-col";
+  cornerHeader.textContent = "1st \\ 2nd";
+  gridContainer.appendChild(cornerHeader);
+
+  bases.forEach((b) => {
+    const colHeader = document.createElement("div");
+    colHeader.className = "grid-header-col";
+    colHeader.textContent = `2nd: ${b}`;
+    gridContainer.appendChild(colHeader);
+  });
+
+  const endColHeader = document.createElement("div");
+  endColHeader.className = "grid-header-col";
+  endColHeader.textContent = "3rd";
+  gridContainer.appendChild(endColHeader);
+
+  // Rows for 1st base
+  rawBases.forEach((b1, rowIdx) => {
+    const rowHeader = document.createElement("div");
+    rowHeader.className = "grid-header-row";
+    rowHeader.textContent = bases[rowIdx];
+    gridContainer.appendChild(rowHeader);
+
+    // 4 cell blocks
+    rawBases.forEach((b2) => {
+      const cellData = geneticGridData.find((c) => c.base_1 === b1 && c.base_2 === b2);
+      const cellBlock = document.createElement("div");
+      cellBlock.className = "grid-cell-block";
+
+      if (cellData && cellData.codons) {
+        cellData.codons.forEach((codon) => {
+          const card = document.createElement("div");
+          card.className = `codon-card chem-${codon.chemical_group}`;
+          card.dataset.dna = codon.dna_codon;
+          card.dataset.rna = codon.rna_codon;
+          card.dataset.aa = codon.amino_acid_code;
+          card.dataset.aaName = codon.amino_acid_name.toUpperCase();
+          card.dataset.chem = codon.chemical_group;
+          card.dataset.isStart = codon.is_start;
+          card.dataset.isStop = codon.is_stop;
+
+          if (codon.dna_codon === selectedCodonKey) {
+            card.classList.add("selected");
+          }
+
+          const tripletText = currentNotation === "RNA" ? codon.rna_codon : codon.dna_codon;
+          let badgeHtml = "";
+          if (codon.is_start) badgeHtml = '<span class="codon-badge-start">START</span>';
+          if (codon.is_stop) badgeHtml = '<span class="codon-badge-stop">STOP</span>';
+
+          card.innerHTML = `
+            <span class="codon-card-triplet">${tripletText}${badgeHtml}</span>
+            <span class="codon-card-aa">${codon.amino_acid_code3}</span>
+          `;
+
+          card.addEventListener("click", () => {
+            selectCodon(codon.dna_codon);
+          });
+
+          cellBlock.appendChild(card);
+        });
+      }
+
+      gridContainer.appendChild(cellBlock);
+    });
+
+    // 3rd base end label
+    const endRowLabel = document.createElement("div");
+    endRowLabel.className = "grid-header-row mono";
+    endRowLabel.style.fontSize = "11px";
+    endRowLabel.style.flexDirection = "column";
+    endRowLabel.style.gap = "8px";
+    bases.forEach((b) => {
+      const span = document.createElement("span");
+      span.textContent = b;
+      endRowLabel.appendChild(span);
+    });
+    gridContainer.appendChild(endRowLabel);
+  });
+
+  applyCodonFilters();
+}
+
+function applyCodonFilters() {
+  const cards = document.querySelectorAll("#geneticCodeGrid .codon-card");
+  if (!cards.length) return;
+
+  cards.forEach((card) => {
+    let matchesFilter = true;
+    let matchesSearch = true;
+
+    if (currentCodonFilter === "start") {
+      matchesFilter = card.dataset.isStart === "true";
+    } else if (currentCodonFilter === "stop") {
+      matchesFilter = card.dataset.isStop === "true";
+    } else if (currentCodonFilter !== "all") {
+      matchesFilter = card.dataset.chem === currentCodonFilter;
+    }
+
+    if (codonSearchTerm) {
+      const dna = card.dataset.dna;
+      const rna = card.dataset.rna;
+      const aaCode = card.dataset.aa;
+      const aaName = card.dataset.aaName;
+
+      matchesSearch = (
+        dna.includes(codonSearchTerm) ||
+        rna.includes(codonSearchTerm) ||
+        aaCode === codonSearchTerm ||
+        aaName.includes(codonSearchTerm)
+      );
+    }
+
+    if (matchesFilter && matchesSearch) {
+      card.classList.remove("dimmed");
+    } else {
+      card.classList.add("dimmed");
+    }
+  });
+}
+
+function selectCodon(dnaCodon) {
+  selectedCodonKey = dnaCodon;
+  document.querySelectorAll("#geneticCodeGrid .codon-card").forEach((c) => {
+    if (c.dataset.dna === dnaCodon) {
+      c.classList.add("selected");
+    } else {
+      c.classList.remove("selected");
+    }
+  });
+  inspectCodon(dnaCodon);
+}
+
+function inspectCodon(dnaCodon) {
+  const codon = allCodonsData.find((c) => c.dna_codon === dnaCodon);
+  if (!codon) return;
+
+  const aa = allAminoAcidsData.find((a) => a.code_1 === codon.amino_acid_code);
+
+  const heroTriplet = document.getElementById("heroTriplet");
+  const heroAaName = document.getElementById("heroAaName");
+  const heroRoleBadge = document.getElementById("heroRoleBadge");
+  const heroChemPill = document.getElementById("heroChemPill");
+  const heroCode1 = document.getElementById("heroCode1");
+  const heroCode3 = document.getElementById("heroCode3");
+  const heroRna = document.getElementById("heroRna");
+  const heroDegeneracy = document.getElementById("heroDegeneracy");
+  const heroWeight = document.getElementById("heroWeight");
+  const heroHydropathy = document.getElementById("heroHydropathy");
+  const heroSynonymousList = document.getElementById("heroSynonymousList");
+  const heroNotes = document.getElementById("heroNotes");
+
+  const displayTriplet = currentNotation === "RNA" ? codon.rna_codon : codon.dna_codon;
+  if (heroTriplet) heroTriplet.textContent = displayTriplet;
+  if (heroAaName) heroAaName.textContent = codon.amino_acid_name;
+
+  if (heroRoleBadge) {
+    if (codon.is_start) {
+      heroRoleBadge.style.display = "inline-block";
+      heroRoleBadge.className = "codon-badge-start";
+      heroRoleBadge.textContent = "INITIATION / START";
+    } else if (codon.is_stop) {
+      heroRoleBadge.style.display = "inline-block";
+      heroRoleBadge.className = "codon-badge-stop";
+      heroRoleBadge.textContent = `STOP (${codon.stop_name || "Termination"})`;
+    } else {
+      heroRoleBadge.style.display = "none";
+    }
+  }
+
+  if (heroChemPill) {
+    heroChemPill.textContent = codon.chemical_group_label;
+    heroChemPill.className = `filter-pill active chem-${codon.chemical_group}`;
+  }
+
+  if (heroCode1) heroCode1.textContent = codon.amino_acid_code;
+  if (heroCode3) heroCode3.textContent = codon.amino_acid_code3;
+  if (heroRna) heroRna.textContent = codon.rna_codon;
+  if (heroDegeneracy) heroDegeneracy.textContent = `${codon.degeneracy}-fold (${codon.synonymous_codons.length} synonymous)`;
+
+  if (heroWeight) {
+    heroWeight.textContent = aa ? `${aa.molecular_weight.toFixed(2)} g/mol` : "N/A";
+  }
+  if (heroHydropathy) {
+    heroHydropathy.textContent = aa ? `${aa.hydropathy > 0 ? "+" : ""}${aa.hydropathy.toFixed(1)}` : "N/A";
+  }
+
+  if (heroSynonymousList) {
+    heroSynonymousList.innerHTML = "";
+    codon.synonymous_codons.forEach((syn) => {
+      const pill = document.createElement("span");
+      pill.className = "synonymous-pill";
+      const synDisplay = currentNotation === "RNA" ? syn.replace("T", "U") : syn;
+      pill.textContent = synDisplay;
+      if (syn === dnaCodon) {
+        pill.style.background = "#2980b9";
+        pill.style.color = "white";
+        pill.style.borderColor = "#2980b9";
+      }
+      pill.addEventListener("click", () => {
+        selectCodon(syn);
+      });
+      heroSynonymousList.appendChild(pill);
+    });
+  }
+
+  if (heroNotes) {
+    if (codon.is_stop) {
+      heroNotes.innerHTML = `<strong>Stop Signal (${codon.stop_name}):</strong> Nonsense codon causing release-factor binding and termination of peptide synthesis.`;
+    } else if (aa) {
+      heroNotes.innerHTML = `<strong>Biochemical Notes:</strong> ${aa.notes}`;
+    }
+  }
+}
+
+function renderAminoAcidsTable() {
+  const tbody = document.getElementById("aminoAcidsTableBody");
+  if (!tbody || !allAminoAcidsData.length) return;
+
+  tbody.innerHTML = "";
+  allAminoAcidsData.forEach((aa) => {
+    const tr = document.createElement("tr");
+    tr.className = "clickable-row";
+    tr.style.cursor = "pointer";
+
+    const codonPills = aa.codons
+      .map((c) => `<span class="mono" style="background:#f1f5f9; padding:1px 5px; border-radius:3px; margin-right:3px; border:1px solid #e2e8f0;">${c}</span>`)
+      .join("");
+
+    tr.innerHTML = `
+      <td><strong>${aa.name}</strong></td>
+      <td class="mono"><strong>${aa.code_1}</strong></td>
+      <td class="mono">${aa.code_3}</td>
+      <td><span class="filter-pill chem-${aa.chemical_group}" style="font-size:11px; padding:2px 8px; pointer-events:none;">${aa.chemical_group_label}</span></td>
+      <td>${aa.molecular_weight.toFixed(2)}</td>
+      <td>${aa.hydropathy > 0 ? "+" : ""}${aa.hydropathy.toFixed(1)}</td>
+      <td>${codonPills}</td>
+      <td>${aa.degeneracy}-fold</td>
+    `;
+
+    tr.addEventListener("click", () => {
+      if (aa.codons.length > 0) {
+        selectCodon(aa.codons[0]);
+        document.getElementById("codonInspectorPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+
+    tbody.appendChild(tr);
+  });
 }

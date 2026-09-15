@@ -6,12 +6,13 @@
 // If the backend is unreachable, the app must show a clear message
 // (see app.js) rather than silently failing or pretending to work.
 
-const CACHE_NAME = "sutra-app-shell-v4";
+const CACHE_NAME = "sutra-app-shell-v5";
 const APP_SHELL_FILES = [
   "./index.html",
   "./app.js",
   "./manifest.json",
   "./icon.svg",
+  "./codon_data.json",
 ];
 
 self.addEventListener("install", (event) => {

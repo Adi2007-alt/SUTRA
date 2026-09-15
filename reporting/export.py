@@ -10,11 +10,15 @@ This module contains representation/serialization logic only. It NEVER
 recalculates biological analysis, reparses FASTA files, or duplicates engine logic.
 """
 
+import base64
 import csv
+import hashlib
 import io
+import json
 import re
+import zipfile
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Optional, Union
 
 from core.version import SUTRA_VERSION
 from reporting.report import ANALYSIS_ASSUMPTIONS
@@ -384,3 +388,101 @@ def export_comparison_text(compare_data: dict[str, Any]) -> str:
     lines.append("=" * 70)
 
     return "\n".join(lines)
+
+
+def generate_export_manifest(
+    files_info: list[dict[str, Any]],
+    analysis_type: str = "sutra_complete_bundle",
+) -> dict[str, Any]:
+    """Generate a reproducibility and provenance manifest for an export bundle."""
+    return {
+        "sutra_version": SUTRA_VERSION,
+        "export_format_version": EXPORT_FORMAT_VERSION,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "bundle_type": analysis_type,
+        "files": files_info,
+        "assumptions": list(ANALYSIS_ASSUMPTIONS),
+        "limitations": ANALYSIS_LIMITATIONS,
+    }
+
+
+def export_analysis_zip(
+    detail: Optional[dict[str, Any]] = None,
+    batch_results: Optional[Any] = None,
+    comparison: Optional[dict[str, Any]] = None,
+    client_images: Optional[dict[str, str]] = None,
+    extra_files: Optional[dict[str, Union[str, bytes]]] = None,
+) -> bytes:
+    """Package analysis detail, batch summary, comparison, and charts into a reproducible ZIP bundle.
+
+    Pure representation and serialization module. NEVER recalculates biological analysis.
+    Uses Python standard library zipfile.
+    """
+    if not detail and not batch_results and not comparison and not extra_files:
+        raise ValueError("Cannot create empty export bundle: supply detail, batch_results, comparison, or extra_files.")
+
+    zip_buffer = io.BytesIO()
+    files_record: list[dict[str, Any]] = []
+
+    with zipfile.ZipFile(zip_buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        def _add_file(arcname: str, content: Union[str, bytes], description: str) -> None:
+            raw = content.encode("utf-8") if isinstance(content, str) else content
+            zf.writestr(arcname, raw)
+            sha256 = hashlib.sha256(raw).hexdigest()
+            files_record.append({
+                "filename": arcname,
+                "description": description,
+                "size_bytes": len(raw),
+                "sha256": sha256,
+            })
+
+        if detail:
+            seq_id = sanitize_filename(detail.get("sequence_id", "sequence"))
+            json_data = export_sequence_detail_json(detail)
+            _add_file(f"analysis_{seq_id}.json", json.dumps(json_data, indent=2), "Structured JSON sequence analysis result")
+            txt_data = export_sequence_detail_text(detail)
+            _add_file(f"report_{seq_id}.txt", txt_data, "Human-readable sequence analysis report")
+
+        if batch_results:
+            csv_data = export_batch_summary_csv(batch_results)
+            _add_file("batch_summary.csv", csv_data, "Tabular CSV batch analysis summary")
+
+        if comparison:
+            seq_a = sanitize_filename(comparison.get("sequence_a_id", "A"))
+            seq_b = sanitize_filename(comparison.get("sequence_b_id", "B"))
+            comp_json = export_comparison_json(comparison)
+            _add_file(f"comparison_{seq_a}_vs_{seq_b}.json", json.dumps(comp_json, indent=2), "Structured JSON comparison result")
+            comp_txt = export_comparison_text(comparison)
+            _add_file(f"comparison_{seq_a}_vs_{seq_b}.txt", comp_txt, "Human-readable comparison report")
+
+        if client_images:
+            for name, img_val in client_images.items():
+                safe_name = sanitize_filename(name, default="chart", extension=".png")
+                try:
+                    if isinstance(img_val, str) and "," in img_val and "base64" in img_val:
+                        # Data URI format: data:image/png;base64,...
+                        b64_part = img_val.split(",", 1)[1]
+                        raw_bytes = base64.b64decode(b64_part)
+                    elif isinstance(img_val, str):
+                        raw_bytes = base64.b64decode(img_val)
+                    elif isinstance(img_val, bytes):
+                        raw_bytes = img_val
+                    else:
+                        continue
+                    _add_file(f"charts/{safe_name}", raw_bytes, f"Generated visualization chart ({safe_name})")
+                except Exception:
+                    # Ignore invalid image payloads without failing the rest of the export
+                    pass
+
+        if extra_files:
+            for fname, fcontent in extra_files.items():
+                safe_fname = sanitize_filename(fname, default="file")
+                _add_file(safe_fname, fcontent, f"Supplementary file ({safe_fname})")
+
+        # Finally, generate and write MANIFEST.json
+        manifest = generate_export_manifest(files_record)
+        manifest_raw = json.dumps(manifest, indent=2).encode("utf-8")
+        zf.writestr("MANIFEST.json", manifest_raw)
+
+    return zip_buffer.getvalue()
+

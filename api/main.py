@@ -13,6 +13,7 @@ from typing import Any
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from file_io.fasta import read_fasta, FastaParseError
 from file_io.validation import validate_sequences
@@ -446,4 +447,51 @@ def export_compare_text_endpoint(payload: dict = Body(...)) -> Response:
         media_type="text/plain; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.post("/api/v1/export/analysis/zip")
+def export_analysis_zip_endpoint(payload: dict = Body(...)) -> Response:
+    """Export sequence analysis, batch summary, comparison, and charts as a single ZIP bundle."""
+    from reporting.export import export_analysis_zip, sanitize_filename
+
+    if not payload or not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
+
+    detail = payload.get("detail")
+    batch_results = payload.get("batch_results")
+    comparison = payload.get("comparison")
+    images = payload.get("images")
+
+    try:
+        zip_bytes = export_analysis_zip(
+            detail=detail,
+            batch_results=batch_results,
+            comparison=comparison,
+            client_images=images,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if detail and isinstance(detail, dict) and "sequence_id" in detail:
+        seq_id = detail["sequence_id"]
+        filename = sanitize_filename(f"sutra_{seq_id}_bundle", default="sutra_bundle", extension=".zip")
+    elif comparison and isinstance(comparison, dict) and "sequence_a_id" in comparison:
+        seq_a = comparison["sequence_a_id"]
+        seq_b = comparison.get("sequence_b_id", "B")
+        filename = sanitize_filename(f"sutra_compare_{seq_a}_vs_{seq_b}_bundle", default="sutra_bundle", extension=".zip")
+    else:
+        filename = sanitize_filename("sutra_analysis_bundle", default="sutra_bundle", extension=".zip")
+
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+# Mount static frontend files at root (index.html, app.js, sw.js, etc.)
+frontend_path = Path(__file__).resolve().parent.parent / "frontend"
+if frontend_path.is_dir():
+    app.mount("/", StaticFiles(directory=str(frontend_path), html=True), name="frontend")
+
 

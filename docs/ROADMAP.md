@@ -24,10 +24,14 @@ that vision into ordered, dependency-aware, testable milestones.
 
 - Engine: complete Phase 1 DNA toolkit, 109 engine/CLI tests passing,
   verified against real NCBI data (human + mouse insulin).
-- API: FastAPI, routes /health, /analyze, /analyze/detail (unversioned).
-- Frontend: v0.2 dashboard -- overview, GC/composition charts, ORF
-  Explorer, Translation Explorer, codon usage, reverse complement.
-- Tests: 117 total, all passing.
+- Platform Foundation: Dataset, Workspace, provenance auditing, and ZIP export foundation.
+- API: FastAPI versioned routes (/api/v1/health, /analyze, /analyze/detail, /compare,
+  /codons, /amino-acids, /export/analysis/json, /export/analysis/text, /export/batch/csv,
+  /export/compare/json, /export/compare/text, /export/analysis/zip).
+- Frontend: full interactive dashboard with keyboard accessibility, ARIA roles,
+  instant Codon Explorer with embedded reference dataset, multi-mode comparison,
+  and ZIP bundle export. App shell PWA service worker v5.
+- Tests: 188 total, all passing (0 errors, 1 known Starlette deprecation warning deferred).
 - Git: clean history, one commit per verified unit of work.
 
 ## Architecture decisions locked in now
@@ -75,6 +79,20 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   DNA/RNA toggle, real-time search and filtering).
 - [DONE] M-EXPORT: Download buttons for existing reports (text/JSON) and
   chart images directly from the browser. Uses only existing data.
+- [DONE] M-FOUNDATION-UX: Foundation + UI Reliability Consolidation.
+  Resolved interactive UI issues across top navigation tabs, sequence
+  overview row interactions, codon explorer controls/matrix, comparison
+  modes, analysis sub-tabs, and export buttons. Established Core Platform
+  Foundation modules (`core/dataset.py`, `core/workspace.py`) providing
+  `Dataset` and `Workspace` structures for multi-sequence data, session
+  state, and provenance audit trails. Implemented complete reproducible
+  ZIP export bundle (`POST /api/v1/export/analysis/zip`) packaging structured
+  JSON, formatted text reports, batch CSV, comparison metrics, chart PNGs,
+  and cryptographic `MANIFEST.json`. Added full keyboard accessibility
+  (`tabindex="0"`, `role="tab"`, `role="button"`, Arrow/Enter/Space navigation),
+  ARIA attributes, and native static frontend hosting directly from FastAPI.
+  Upgraded Service Worker to cache v5 with embedded codon reference dataset.
+  188 tests passing.
 
 ### Tier 2 - depends on Tier 1 and/or new engine modules
 
@@ -136,18 +154,8 @@ Every new engine module needs, before merge:
 
 ## Recommended next milestone
 
-**M-API-V1 (route versioning), immediately followed by M-PWA.**
+**M-RNA: Transcription (DNA -> RNA) and Central Dogma Engine.**
 
-Reasoning: both are architecture-layer work, not features -- they
-touch the "shape" of the application rather than adding biology.
-Doing them now, while there are only 3 routes and one frontend page,
-costs very little. Deferring them means doing the same refactor
-later across many more routes and a larger frontend, which is
-strictly more expensive and riskier. Every other milestone in Tier 1
-(comparison UI, export, codon explorer) benefits from routes already
-being versioned, since they'll add new endpoints from day one under
-the correct convention rather than needing to be moved later.
-
-After M-CODON-EXPLORER, the natural next pick is M-EXPORT (completing
-all Tier 1 foundational capabilities) or moving to Tier 2 with M-RNA
-(transcription and Central Dogma engine).
+With Tier 1 platform foundations and UI reliability fully consolidated,
+the application is now rock-solid and prepared for Tier 2 biological
+engine expansion starting with transcription and RNA sequence analysis.

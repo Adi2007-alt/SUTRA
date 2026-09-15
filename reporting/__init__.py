@@ -7,6 +7,8 @@ from reporting.export import (
     export_batch_summary_csv,
     export_comparison_json,
     export_comparison_text,
+    export_analysis_zip,
+    generate_export_manifest,
     sanitize_filename,
 )
 
@@ -18,5 +20,7 @@ __all__ = [
     "export_batch_summary_csv",
     "export_comparison_json",
     "export_comparison_text",
+    "export_analysis_zip",
+    "generate_export_manifest",
     "sanitize_filename",
 ]

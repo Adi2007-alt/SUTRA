@@ -515,3 +515,67 @@ def test_api_export_special_characters_filename():
     assert "\r" not in disp
     assert "\n" not in disp
     assert 'filename="sutra_malicious_seq_id_analysis.json"' in disp
+
+
+def test_api_export_zip_bundle():
+    import io
+    import zipfile
+
+    payload = {
+        "detail": sample_detail_payload(),
+        "batch_results": [
+            {
+                "sequence_id": "SEQ_1",
+                "length": 100,
+                "gc_percent": 50.0,
+                "at_percent": 50.0,
+                "ambiguous_bases": 0,
+                "orf_count": 1,
+                "longest_orf_length": 90,
+            }
+        ],
+        "comparison": sample_compare_payload(),
+        "images": {
+            "chart.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        },
+    }
+
+    res = client.post("/api/v1/export/analysis/zip", json=payload)
+    assert res.status_code == 200
+    assert "application/zip" in res.headers["content-type"]
+    assert "sutra_NM_000207.3_bundle.zip" in res.headers["content-disposition"]
+
+    # Verify valid zip in memory
+    zf = zipfile.ZipFile(io.BytesIO(res.content), "r")
+    namelist = zf.namelist()
+    assert "MANIFEST.json" in namelist
+    assert "analysis_NM_000207.3.json" in namelist
+    assert "report_NM_000207.3.txt" in namelist
+    assert "batch_summary.csv" in namelist
+    assert "comparison_NM_000207.3_vs_NM_008387.5.json" in namelist
+    assert "charts/chart.png" in namelist
+
+
+def test_api_export_zip_empty_payload_returns_400():
+    res = client.post("/api/v1/export/analysis/zip", json={})
+    assert res.status_code == 400
+
+
+def test_static_files_served_at_root():
+    # Root HTML dashboard
+    res_root = client.get("/")
+    assert res_root.status_code == 200
+    assert "SŪTRA" in res_root.text
+
+    # Service Worker
+    res_sw = client.get("/sw.js")
+    assert res_sw.status_code == 200
+    assert "sutra-app-shell" in res_sw.text
+
+    # Codon reference JSON data
+    res_data = client.get("/codon_data.json")
+    assert res_data.status_code == 200
+    data = res_data.json()
+    assert "codons" in data
+    assert len(data["codons"]) == 64
+

@@ -317,3 +317,50 @@ def test_export_comparison_with_warnings():
     txt_out = export_comparison_text(compare)
     assert "-- WARNINGS --" in txt_out
     assert "Warning: Sequences have differing lengths." in txt_out
+
+
+# 18. ZIP Export: manifest and bundle creation
+def test_export_analysis_zip_bundle():
+    import io
+    import zipfile
+    from reporting.export import export_analysis_zip
+
+    detail = sample_detail_data()
+    compare = sample_compare_data()
+    batch = [{"sequence_id": "SEQ_1", "length": 100, "gc_percent": 50.0, "at_percent": 50.0, "ambiguous_bases": 0, "orf_count": 1, "longest_orf_length": 90}]
+
+    fake_png_b64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+
+    zip_bytes = export_analysis_zip(
+        detail=detail,
+        batch_results=batch,
+        comparison=compare,
+        client_images={"gc_content.png": fake_png_b64},
+    )
+
+    assert isinstance(zip_bytes, bytes)
+    assert len(zip_bytes) > 0
+
+    with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
+        namelist = zf.namelist()
+        assert "MANIFEST.json" in namelist
+        assert "analysis_NM_000207.3.json" in namelist
+        assert "report_NM_000207.3.txt" in namelist
+        assert "batch_summary.csv" in namelist
+        assert "comparison_NM_000207.3_vs_NM_008387.5.json" in namelist
+        assert "comparison_NM_000207.3_vs_NM_008387.5.txt" in namelist
+        assert "charts/gc_content.png" in namelist
+
+        manifest = json.loads(zf.read("MANIFEST.json").decode("utf-8"))
+        assert manifest["sutra_version"] == SUTRA_VERSION
+        assert len(manifest["files"]) == 6  # 5 data reports + charts/gc_content.png
+
+
+# 19. ZIP Export: empty bundle error
+def test_export_analysis_zip_empty_error():
+    import pytest
+    from reporting.export import export_analysis_zip
+
+    with pytest.raises(ValueError, match="Cannot create empty export bundle"):
+        export_analysis_zip()
+

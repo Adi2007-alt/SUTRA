@@ -69,3 +69,25 @@ def compare_sequences(seq_a: str, seq_b: str) -> ComparisonResult:
         mismatches=mismatches,
         percent_identity=percent_identity,
     )
+
+def compare_sequences_positional(seq_a: str, seq_b: str) -> list[bool]:
+    """Return a per-position match/mismatch list for the compared region.
+
+    Uses the same comparison logic as compare_sequences() (case-insensitive,
+    limited to the overlapping region for sequences of unequal length) --
+    this function exists purely to expose per-position detail for
+    visualization; it does not change or duplicate the comparison policy.
+
+    Args:
+        seq_a: First sequence (nucleotide or protein).
+        seq_b: Second sequence (nucleotide or protein).
+
+    Returns:
+        A list of booleans, one per compared position (True = match,
+        False = mismatch), length equal to min(len(seq_a), len(seq_b)).
+    """
+    seq_a = seq_a.upper()
+    seq_b = seq_b.upper()
+    compared_length = min(len(seq_a), len(seq_b))
+    return [seq_a[i] == seq_b[i] for i in range(compared_length)]
+

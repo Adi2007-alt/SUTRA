@@ -6,10 +6,12 @@ engine (core/, dna/, protein/, comparison/, visualization/, reporting/).
 No biological algorithm is implemented here.
 """
 
+import json
 import tempfile
 from pathlib import Path
+from typing import Any
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from file_io.fasta import read_fasta, FastaParseError
@@ -311,4 +313,137 @@ def get_amino_acid_endpoint(identifier: str) -> dict:
             detail=f"Amino acid '{identifier}' not found. Provide a 1-letter code (e.g. 'M'), 3-letter code (e.g. 'Met'), or name.",
         )
     return info
+
+
+# =========================================================================
+# M-EXPORT: Reproducible Result Export Endpoints
+# =========================================================================
+
+
+@app.post("/api/v1/export/analysis/json")
+def export_analysis_json_endpoint(payload: dict = Body(...)) -> Response:
+    """Export already-computed sequence analysis detail as structured JSON."""
+    from reporting.export import export_sequence_detail_json, sanitize_filename
+
+    if not payload or not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
+
+    try:
+        exported = export_sequence_detail_json(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    seq_id = payload.get("sequence_id", "sequence")
+    filename = sanitize_filename(f"sutra_{seq_id}_analysis", default="sutra_analysis", extension=".json")
+    content = json.dumps(exported, indent=2)
+
+    return Response(
+        content=content,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/v1/export/analysis/text")
+def export_analysis_text_endpoint(payload: dict = Body(...)) -> Response:
+    """Export already-computed sequence analysis detail as human-readable text report."""
+    from reporting.export import export_sequence_detail_text, sanitize_filename
+
+    if not payload or not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
+
+    try:
+        content = export_sequence_detail_text(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    seq_id = payload.get("sequence_id", "sequence")
+    filename = sanitize_filename(f"sutra_{seq_id}_report", default="sutra_report", extension=".txt")
+
+    return Response(
+        content=content,
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/v1/export/batch/csv")
+def export_batch_csv_endpoint(payload: Any = Body(...)) -> Response:
+    """Export already-computed batch summary table as tabular CSV."""
+    from reporting.export import export_batch_summary_csv, sanitize_filename
+
+    if isinstance(payload, dict) and "results" in payload:
+        records = payload["results"]
+    elif isinstance(payload, list):
+        records = payload
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Payload must be a list of sequence summary objects or an object containing 'results'.",
+        )
+
+    if not isinstance(records, list):
+        raise HTTPException(status_code=400, detail="Batch records must be a list.")
+
+    try:
+        content = export_batch_summary_csv(records)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    filename = sanitize_filename("sutra_batch_summary", default="sutra_batch_summary", extension=".csv")
+
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/v1/export/compare/json")
+def export_compare_json_endpoint(payload: dict = Body(...)) -> Response:
+    """Export already-computed sequence comparison result as structured JSON."""
+    from reporting.export import export_comparison_json, sanitize_filename
+
+    if not payload or not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
+
+    try:
+        exported = export_comparison_json(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    seq_a = payload.get("sequence_a_id", "A")
+    seq_b = payload.get("sequence_b_id", "B")
+    filename = sanitize_filename(f"sutra_compare_{seq_a}_vs_{seq_b}", default="sutra_compare", extension=".json")
+    content = json.dumps(exported, indent=2)
+
+    return Response(
+        content=content,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/v1/export/compare/text")
+def export_compare_text_endpoint(payload: dict = Body(...)) -> Response:
+    """Export already-computed sequence comparison result as human-readable text report."""
+    from reporting.export import export_comparison_text, sanitize_filename
+
+    if not payload or not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
+
+    try:
+        content = export_comparison_text(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    seq_a = payload.get("sequence_a_id", "A")
+    seq_b = payload.get("sequence_b_id", "B")
+    filename = sanitize_filename(f"sutra_compare_{seq_a}_vs_{seq_b}", default="sutra_compare", extension=".txt")
+
+    return Response(
+        content=content,
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 

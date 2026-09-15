@@ -714,6 +714,36 @@
   .card h2 { margin-top: 0; font-size: 17px; color: #1a2634; border-bottom: 2px solid #eef1f4; padding-bottom: 8px; }
   .card h3 { font-size: 14px; color: #34495e; margin-top: 18px; }
 
+  /* Export Controls */
+  .export-btn-group {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .export-btn {
+    background: #f1f5f9;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    user-select: none;
+  }
+  .export-btn:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #0f172a;
+  }
+  .export-btn:active {
+    transform: translateY(1px);
+  }
+
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { border: 1px solid #e3e7eb; padding: 7px 10px; text-align: left; }
   th { background: #f5f7f9; font-weight: 600; }
@@ -805,19 +835,33 @@
     <div id="warnings" class="warnings"></div>
 
     <div id="overviewCard" class="card" style="display:none;">
-      <h2>Sequence Overview</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:2px solid #eef1f4; padding-bottom:8px; margin-bottom:12px;">
+        <h2 style="margin:0; border:none; padding:0;">Sequence Overview</h2>
+        <button class="export-btn" id="exportBatchCsvBtn" title="Export batch summary table as CSV">Export CSV</button>
+      </div>
       <table id="overviewTable"></table>
       <p style="font-size:12px; color:#7f8c9a; margin-top:8px;">Click a row to explore that sequence below.</p>
     </div>
 
     <div id="chartCard" class="card" style="display:none;">
-      <h2>GC Content by Sequence</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:2px solid #eef1f4; padding-bottom:8px; margin-bottom:12px;">
+        <h2 style="margin:0; border:none; padding:0;">GC Content by Sequence</h2>
+        <button class="export-btn" id="exportGcChartPngBtn" title="Download GC Content chart as PNG image">Download Chart (PNG)</button>
+      </div>
       <canvas id="gcChart" width="1020" height="260"></canvas>
     </div>
 
     <div id="detailCard" class="card" style="display:none;">
-      <h2 id="detailTitle"></h2>
-      <p id="detailDescription" style="color:#555;"></p>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; border-bottom:2px solid #eef1f4; padding-bottom:8px;">
+        <div>
+          <h2 id="detailTitle" style="margin:0; border:none; padding:0;"></h2>
+          <p id="detailDescription" style="color:#555; margin:4px 0 0;"></p>
+        </div>
+        <div class="export-btn-group" id="detailExportGroup">
+          <button class="export-btn" id="exportDetailJsonBtn" title="Export sequence analysis detail as structured JSON">Export JSON</button>
+          <button class="export-btn" id="exportDetailTxtBtn" title="Export sequence analysis as human-readable text report">Export Report (TXT)</button>
+        </div>
+      </div>
       <div class="overview-grid" id="detailStats"></div>
 
       <div class="tabs">
@@ -829,6 +873,9 @@
       </div>
 
       <div class="tab-panel active" id="panel-composition">
+        <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+          <button class="export-btn" id="exportCompChartPngBtn" title="Download Nucleotide Composition chart as PNG image">Download Chart (PNG)</button>
+        </div>
         <canvas id="compositionChart" width="1020" height="220"></canvas>
       </div>
 
@@ -933,7 +980,13 @@
           <div class="results-kicker">Positional Sequence Comparison</div>
           <h2 id="compareResultTitle" style="margin: 4px 0 0; border: none; padding: 0;"></h2>
         </div>
-        <div class="identity-badge-large" id="compareResultBadge">--%</div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div class="export-btn-group" id="compareExportGroup">
+            <button class="export-btn" id="exportCompareJsonBtn" title="Export comparison metrics as structured JSON">Export JSON</button>
+            <button class="export-btn" id="exportCompareTxtBtn" title="Export comparison as human-readable text report">Export Summary (TXT)</button>
+          </div>
+          <div class="identity-badge-large" id="compareResultBadge">--%</div>
+        </div>
       </div>
 
       <div class="scientific-disclaimer" id="compareDisclaimer">

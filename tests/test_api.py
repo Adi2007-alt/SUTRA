@@ -376,3 +376,142 @@ def test_get_single_amino_acid_invalid_returns_404():
     response = client.get("/api/v1/amino-acids/UNKNOWN_AA")
     assert response.status_code == 404
 
+
+# =========================================================================
+# M-EXPORT: Result Export Endpoint Tests
+# =========================================================================
+
+
+def sample_detail_payload():
+    return {
+        "sequence_id": "NM_000207.3",
+        "description": "Homo sapiens insulin (INS), mRNA",
+        "length": 465,
+        "gc_percent": 63.8710,
+        "at_percent": 36.1290,
+        "base_counts": {"A": 89, "C": 149, "G": 148, "T": 79},
+        "ambiguous_base_count": 0,
+        "melting_temp_estimate": "Wallace rule estimate: 1522.0°C",
+        "reverse_complement": "GCAGTTGTTTTCCAGCTGTAGCGGAGGTCGGGGCCGCACAGACAGATAGAGCTCCAGG",
+        "orf_count": 1,
+        "orfs": [
+            {
+                "frame": 1,
+                "strand": "+",
+                "start": 60,
+                "end": 392,
+                "length": 333,
+                "nt_sequence": "ATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGGGGACCTGACCCAGCCGCAGCCTTTGTGAACCAACACCTGTGCGGCTCACACCTGGTGGAAGCTCTCTACCTAGTGTGCGGGGAACGAGGCTTCTTCTACACACCCAAGACCCGCCGGGAGGCAGAGGACCTGCAGGTGGGGCAGGTGGAGCTGGGCGGTGGCCCTGGTGCAGGCAGCCTGCAGCCCTTGGCCCTGGAGGGGTCCCTGCAGAAGCGTGGCATTGTGGAACAATGCTGTACCAGCATCTGCTCCCTCTACCAGCTGGAGAACTACTGCAACTAG",
+                "translation": "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN*",
+            }
+        ],
+        "codon_usage": [
+            {"codon": "CTG", "amino_acid": "Leu", "count": 12, "percent": 10.81}
+        ],
+    }
+
+
+def sample_compare_payload():
+    return {
+        "sequence_a_id": "NM_000207.3",
+        "sequence_b_id": "NM_008387.5",
+        "length_a": 465,
+        "length_b": 485,
+        "compared_length": 465,
+        "matches": 122,
+        "mismatches": 343,
+        "percent_identity": 26.236559139784948,
+        "positional_detail_included": True,
+        "positional_matches": [True, False, True],
+    }
+
+
+def test_api_export_analysis_json():
+    res = client.post("/api/v1/export/analysis/json", json=sample_detail_payload())
+    assert res.status_code == 200
+    assert "application/json" in res.headers["content-type"]
+    assert 'filename="sutra_NM_000207.3_analysis.json"' in res.headers["content-disposition"]
+
+    data = res.json()
+    assert data["sutra_version"] == "0.1.0"
+    assert data["analysis_type"] == "sequence_analysis_detail"
+    assert data["data"]["sequence_id"] == "NM_000207.3"
+    assert data["data"]["length"] == 465
+
+
+def test_api_export_analysis_text():
+    res = client.post("/api/v1/export/analysis/text", json=sample_detail_payload())
+    assert res.status_code == 200
+    assert "text/plain" in res.headers["content-type"]
+    assert 'filename="sutra_NM_000207.3_report.txt"' in res.headers["content-disposition"]
+    assert "SUTRA DNA SEQUENCE ANALYSIS REPORT" in res.text
+    assert "Sequence ID: NM_000207.3" in res.text
+
+
+def test_api_export_batch_csv_from_list():
+    batch = [
+        {"sequence_id": "SEQ1", "length": 100, "gc_percent": 50.0, "at_percent": 50.0, "ambiguous_bases": 0, "orf_count": 1, "longest_orf_length": 90}
+    ]
+    res = client.post("/api/v1/export/batch/csv", json=batch)
+    assert res.status_code == 200
+    assert "text/csv" in res.headers["content-type"]
+    assert 'filename="sutra_batch_summary.csv"' in res.headers["content-disposition"]
+    assert "sequence_id,length,gc_percent" in res.text
+    assert "SEQ1,100,50.0,50.0,0,1,90" in res.text
+
+
+def test_api_export_batch_csv_from_dict():
+    payload = {
+        "results": [
+            {"sequence_id": "SEQ2", "length": 200, "gc_percent": 45.0, "at_percent": 55.0, "ambiguous_bases": 0, "orf_count": 2, "longest_orf_length": 120}
+        ]
+    }
+    res = client.post("/api/v1/export/batch/csv", json=payload)
+    assert res.status_code == 200
+    assert "SEQ2,200,45.0,55.0,0,2,120" in res.text
+
+
+def test_api_export_compare_json():
+    res = client.post("/api/v1/export/compare/json", json=sample_compare_payload())
+    assert res.status_code == 200
+    assert "application/json" in res.headers["content-type"]
+    assert 'filename="sutra_compare_NM_000207.3_vs_NM_008387.5.json"' in res.headers["content-disposition"]
+
+    data = res.json()
+    assert data["analysis_type"] == "sequence_comparison"
+    assert data["method"] == "basic positional comparison"
+    assert "Basic positional comparison only" in data["scientific_disclaimer"]
+    assert data["data"]["matches"] == 122
+    assert data["data"]["mismatches"] == 343
+
+
+def test_api_export_compare_text():
+    res = client.post("/api/v1/export/compare/text", json=sample_compare_payload())
+    assert res.status_code == 200
+    assert "text/plain" in res.headers["content-type"]
+    assert 'filename="sutra_compare_NM_000207.3_vs_NM_008387.5.txt"' in res.headers["content-disposition"]
+    assert "SUTRA SEQUENCE COMPARISON REPORT" in res.text
+    assert "Matches: 122" in res.text
+    assert "Mismatches: 343" in res.text
+
+
+def test_api_export_invalid_payload_returns_400():
+    res = client.post("/api/v1/export/analysis/json", json={})
+    assert res.status_code == 400
+
+    res_batch = client.post("/api/v1/export/batch/csv", json="invalid_string")
+    assert res_batch.status_code == 400
+
+
+def test_api_export_special_characters_filename():
+    payload = sample_detail_payload()
+    payload["sequence_id"] = "../../malicious/seq\r\nid"
+    res = client.post("/api/v1/export/analysis/json", json=payload)
+    assert res.status_code == 200
+    disp = res.headers["content-disposition"]
+    # Verify no path traversal or raw CRLF leaked into Content-Disposition
+    assert "../" not in disp
+    assert "/" not in disp
+    assert "\r" not in disp
+    assert "\n" not in disp
+    assert 'filename="sutra_malicious_seq_id_analysis.json"' in disp

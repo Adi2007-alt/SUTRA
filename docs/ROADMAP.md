@@ -73,7 +73,7 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   acid reference platform (all 64 codons, 20 proteinogenic amino acids,
   chemical properties, hydropathy, degeneracy, 4x4 interactive matrix,
   DNA/RNA toggle, real-time search and filtering).
-- M-EXPORT: Download buttons for existing reports (text/JSON) and
+- [DONE] M-EXPORT: Download buttons for existing reports (text/JSON) and
   chart images directly from the browser. Uses only existing data.
 
 ### Tier 2 - depends on Tier 1 and/or new engine modules

@@ -15,6 +15,8 @@ const detailCard = document.getElementById("detailCard");
 let selectedFile = null;
 let lastResults = null;
 let lastSelectedOrf = null;
+let currentSequenceDetail = null;
+let lastCompareResult = null;
 
 // ---------- File selection ----------
 
@@ -221,6 +223,7 @@ function renderSequenceDetail(data) {
   }
 
   lastSelectedOrf = data;
+  currentSequenceDetail = data;
 }
 
 // ---------- Composition chart ----------
@@ -888,6 +891,8 @@ function renderComparisonResults(data, seqAStr, seqBStr) {
     data.sequence_a_id,
     data.sequence_b_id
   );
+
+  lastCompareResult = data;
 }
 
 function renderPositionalTrack(positionalMatches, seqAStr, seqBStr, seqAId, seqBId) {
@@ -1328,5 +1333,147 @@ function renderAminoAcidsTable() {
     });
 
     tbody.appendChild(tr);
+  });
+}
+
+// =========================================================================
+// M-EXPORT: File Download Helpers & Event Listeners
+// =========================================================================
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function downloadExportFile(endpoint, payload, fallbackFilename) {
+  try {
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      alert(`Export failed: ${errData.detail || response.statusText}`);
+      return;
+    }
+
+    const blob = await response.blob();
+    let filename = fallbackFilename;
+    const disposition = response.headers.get("Content-Disposition");
+    if (disposition && disposition.includes("filename=")) {
+      const match = disposition.match(/filename="?([^";]+)"?/);
+      if (match && match[1]) filename = match[1];
+    }
+    downloadBlob(blob, filename);
+  } catch (err) {
+    alert(`Export request error: ${err.message}`);
+  }
+}
+
+function downloadCanvasImage(canvasId, fallbackFilename) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) {
+    alert("Canvas element not found.");
+    return;
+  }
+  canvas.toBlob((blob) => {
+    if (blob) {
+      downloadBlob(blob, fallbackFilename);
+    } else {
+      alert("Could not generate image from chart.");
+    }
+  }, "image/png");
+}
+
+// Export button event listeners
+const exportBatchCsvBtn = document.getElementById("exportBatchCsvBtn");
+if (exportBatchCsvBtn) {
+  exportBatchCsvBtn.addEventListener("click", () => {
+    if (!lastResults || !lastResults.length) {
+      alert("No batch analysis results to export.");
+      return;
+    }
+    downloadExportFile("/api/v1/export/batch/csv", lastResults, "sutra_batch_summary.csv");
+  });
+}
+
+const exportGcChartPngBtn = document.getElementById("exportGcChartPngBtn");
+if (exportGcChartPngBtn) {
+  exportGcChartPngBtn.addEventListener("click", () => {
+    if (!lastResults || !lastResults.length) {
+      alert("No GC chart to export.");
+      return;
+    }
+    downloadCanvasImage("gcChart", "sutra_gc_content.png");
+  });
+}
+
+const exportCompChartPngBtn = document.getElementById("exportCompChartPngBtn");
+if (exportCompChartPngBtn) {
+  exportCompChartPngBtn.addEventListener("click", () => {
+    if (!currentSequenceDetail) {
+      alert("No nucleotide composition chart to export.");
+      return;
+    }
+    const seqId = currentSequenceDetail.sequence_id || "sequence";
+    downloadCanvasImage("compositionChart", `sutra_${seqId}_composition.png`);
+  });
+}
+
+const exportDetailJsonBtn = document.getElementById("exportDetailJsonBtn");
+if (exportDetailJsonBtn) {
+  exportDetailJsonBtn.addEventListener("click", () => {
+    if (!currentSequenceDetail) {
+      alert("No sequence analysis detail to export.");
+      return;
+    }
+    const seqId = currentSequenceDetail.sequence_id || "sequence";
+    downloadExportFile("/api/v1/export/analysis/json", currentSequenceDetail, `sutra_${seqId}_analysis.json`);
+  });
+}
+
+const exportDetailTxtBtn = document.getElementById("exportDetailTxtBtn");
+if (exportDetailTxtBtn) {
+  exportDetailTxtBtn.addEventListener("click", () => {
+    if (!currentSequenceDetail) {
+      alert("No sequence analysis detail to export.");
+      return;
+    }
+    const seqId = currentSequenceDetail.sequence_id || "sequence";
+    downloadExportFile("/api/v1/export/analysis/text", currentSequenceDetail, `sutra_${seqId}_report.txt`);
+  });
+}
+
+const exportCompareJsonBtn = document.getElementById("exportCompareJsonBtn");
+if (exportCompareJsonBtn) {
+  exportCompareJsonBtn.addEventListener("click", () => {
+    if (!lastCompareResult) {
+      alert("No comparison results to export.");
+      return;
+    }
+    const seqA = lastCompareResult.sequence_a_id || "A";
+    const seqB = lastCompareResult.sequence_b_id || "B";
+    downloadExportFile("/api/v1/export/compare/json", lastCompareResult, `sutra_compare_${seqA}_vs_${seqB}.json`);
+  });
+}
+
+const exportCompareTxtBtn = document.getElementById("exportCompareTxtBtn");
+if (exportCompareTxtBtn) {
+  exportCompareTxtBtn.addEventListener("click", () => {
+    if (!lastCompareResult) {
+      alert("No comparison results to export.");
+      return;
+    }
+    const seqA = lastCompareResult.sequence_a_id || "A";
+    const seqB = lastCompareResult.sequence_b_id || "B";
+    downloadExportFile("/api/v1/export/compare/text", lastCompareResult, `sutra_compare_${seqA}_vs_${seqB}.txt`);
   });
 }

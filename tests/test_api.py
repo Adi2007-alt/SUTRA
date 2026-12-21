@@ -579,3 +579,122 @@ def test_static_files_served_at_root():
     assert "codons" in data
     assert len(data["codons"]) == 64
 
+
+# =========================================================================
+# M-RNA: Central Dogma / Transcription Endpoint Tests
+# =========================================================================
+
+
+def test_rna_transcribe_direct_coding_and_template():
+    res_coding = client.post(
+        "/api/v1/rna/transcribe",
+        data={"sequence": "atgccctag", "sequence_id": "DEMO1", "strand": "coding"},
+    )
+    assert res_coding.status_code == 200
+    data_c = res_coding.json()
+    assert data_c["sequence_id"] == "DEMO1"
+    assert data_c["mrna_sequence"] == "AUGCCCUAG"
+    assert data_c["protein_sequence"] == "MP"
+    assert data_c["translation"]["stop_codon"] == "UAG"
+    assert data_c["provenance"]["origin_tag"] == "computed-by-SUTRA"
+    assert data_c["provenance"]["source"] == "direct-input"
+    assert data_c["codon_track_included"] is True
+    assert len(data_c["codon_track"]) == 3
+
+    # Template strand (standard FASTA 5'->3'): reverse complement of TTAGGGCAT -> ATGCCCTAA
+    res_tpl = client.post(
+        "/api/v1/rna/transcribe",
+        data={"sequence": "TTAGGGCAT", "strand": "template"},
+    )
+    assert res_tpl.status_code == 200
+    data_t = res_tpl.json()
+    assert data_t["strand"] == "template"
+    assert data_t["coding_dna_sequence"] == "ATGCCCTAA"
+    assert data_t["mrna_sequence"] == "AUGCCCUAA"
+    assert data_t["protein_sequence"] == "MP"
+
+
+def test_rna_transcribe_human_insulin_fasta_cds():
+    expected_protein = (
+        "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCG"
+        "ERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSL"
+        "YQLENYCN"
+    )
+    with open("sample_data/insulin_NM_000207.fasta", "rb") as f:
+        res = client.post(
+            "/api/v1/rna/transcribe",
+            files={"file": ("insulin_NM_000207.fasta", f, "text/plain")},
+            data={"strand": "coding", "reading_frame": "1", "region_start": "60", "region_end": "392"},
+        )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["sequence_id"] == "NM_000207.3"
+    assert data["region"]["start"] == 60
+    assert data["region"]["end"] == 392
+    assert data["region"]["length"] == 333
+    assert data["protein_sequence"] == expected_protein
+    assert data["translation"]["amino_acid_length"] == 110
+    assert data["provenance"]["source"] == "insulin_NM_000207.fasta"
+
+
+def test_rna_transcribe_mouse_insulin_from_batch_fasta():
+    expected_protein = (
+        "MALWMRFLPLLALLFLWESHPTQAFVKQHLCGSHLVEALYLVCG"
+        "ERGFFYTPMSRREVEDPQVAQLELGGGPGAGDLQTLALEVAQQKRGIVDQCCTSICSL"
+        "YQLENYCN"
+    )
+    with open("sample_data/batch_insulin_human_mouse.fasta", "rb") as f:
+        res = client.post(
+            "/api/v1/rna/transcribe",
+            files={"file": ("batch.fasta", f, "text/plain")},
+            data={"sequence_id": "NM_008387.5", "region_start": "92", "region_end": "424"},
+        )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["sequence_id"] == "NM_008387.5"
+    assert data["protein_sequence"] == expected_protein
+
+
+def test_rna_transcribe_ambiguous_partial_and_include_stop():
+    res = client.post(
+        "/api/v1/rna/transcribe",
+        data={
+            "sequence": "atgnnntaaat",
+            "include_stop": "true",
+            "stop_at_first_stop": "true",
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["mrna_sequence"] == "AUGNNNUAAAU"
+    assert data["protein_sequence"] == "MX*"
+    assert data["translation"]["partial_codon"] == "AU"
+    assert data["rna_stats"]["ambiguous_base_count"] == 3
+    assert len(data["rna_validation"]["warnings"]) >= 1
+
+
+def test_rna_transcribe_error_cases(tmp_path):
+    # Neither file nor sequence
+    assert client.post("/api/v1/rna/transcribe").status_code == 400
+    # Invalid DNA character ('U' in DNA input)
+    assert client.post("/api/v1/rna/transcribe", data={"sequence": "AUGC"}).status_code == 400
+    # Invalid strand
+    assert client.post("/api/v1/rna/transcribe", data={"sequence": "ATGC", "strand": "wrong"}).status_code == 400
+    # Invalid reading frame
+    assert client.post("/api/v1/rna/transcribe", data={"sequence": "ATGC", "reading_frame": "5"}).status_code == 400
+    # Non-integer region start
+    assert client.post("/api/v1/rna/transcribe", data={"sequence": "ATGC", "region_start": "abc"}).status_code == 400
+    # Invalid FASTA
+    bad_file = tmp_path / "bad.fasta"
+    bad_file.write_text("not fasta")
+    with open(bad_file, "rb") as f:
+        assert client.post("/api/v1/rna/transcribe", files={"file": ("bad.fasta", f, "text/plain")}).status_code == 400
+    # Unknown sequence_id
+    with open("sample_data/insulin_NM_000207.fasta", "rb") as f:
+        res_404 = client.post(
+            "/api/v1/rna/transcribe",
+            files={"file": ("insulin.fasta", f, "text/plain")},
+            data={"sequence_id": "NO_SUCH_ID"},
+        )
+        assert res_404.status_code == 404
+

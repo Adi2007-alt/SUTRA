@@ -24,6 +24,18 @@ from databases.clients import (
     validate_uniprot_accession,
 )
 
+from databases.registry import (
+    EXCLUDED_PROVIDERS,
+    DataFacet,
+    ProviderRegistry,
+    ProviderSpec,
+    default_registry,
+    fetch_from_provider,
+    get_provider,
+    get_provider_catalog,
+    list_providers,
+)
+
 __all__ = [
     "DatabaseCache",
     "get_default_cache",
@@ -40,4 +52,13 @@ __all__ = [
     "fetch_uniprot_entry",
     "fetch_rcsb_entry",
     "fetch_rcsb_structure",
+    "DataFacet",
+    "ProviderSpec",
+    "ProviderRegistry",
+    "default_registry",
+    "list_providers",
+    "get_provider",
+    "get_provider_catalog",
+    "fetch_from_provider",
+    "EXCLUDED_PROVIDERS",
 ]

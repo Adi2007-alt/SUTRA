@@ -159,6 +159,14 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   badges and one-click Trace handoffs to RNA, Mutation Lab, Protein Explorer,
   and Structure 3D (SW v13). Updated `.gitignore` to ignore SQLite caches.
   295 tests passing.
+- [DONE] M-DATAHUB-PROVIDERS: Refactored `databases/` with extensible
+  `ProviderRegistry` (`databases/registry.py`, `databases/providers/`) and
+  12 enabled adapters: NCBI (w/ genbank & clinvar facets), UniProt, RCSB PDB
+  (`experimental`), ENA, AlphaFold DB (`predicted`), Ensembl, Reactome, Rhea,
+  ChEBI 2.0 (OLS4 REST fallback, no SOAP), PubChem, InterPro, and Europe PMC.
+  KEGG explicitly documented as academic-only and NOT enabled by default. Added
+  `GET /api/v1/db/providers` and `POST /api/v1/db/fetch` while preserving all
+  existing `/api/v1/db/*` routes.
 - [DONE] M-STRUCTURE-UX: Auto-select `stick`/`sphere` representation for
   structures missing complete peptide backbone atoms (`N`, `CA`, `C`, `O`) via
   `has_full_backbone` and `render_hint` metadata + inline notice; pinned

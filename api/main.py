@@ -17,6 +17,7 @@ from typing import Any, Optional
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from file_io.fasta import read_fasta, FastaParseError
 from file_io.validation import validate_sequences
@@ -1180,6 +1181,42 @@ def _db_error_to_http(exc: Exception) -> HTTPException:
 def _get_db_transport():
     """Hook for deterministic offline HTTP testing via monkeypatching."""
     return None
+
+
+class DatabaseFetchRequest(BaseModel):
+    provider: str
+    query_or_accession: str
+    facets: Optional[list[str]] = None
+    force_refresh: bool = False
+    save_to_library: bool = True
+
+
+@app.get("/api/v1/db/providers")
+def db_providers_endpoint() -> dict:
+    """Return full catalog of enabled database providers, selectable facets, and examples."""
+    from databases.registry import get_provider_catalog
+
+    return get_provider_catalog()
+
+
+@app.post("/api/v1/db/fetch")
+def db_fetch_endpoint(req: DatabaseFetchRequest) -> dict:
+    """Fetch selected facets from any registered biological database provider."""
+    from databases.cache import get_default_cache
+    from databases.clients import DatabaseError
+    from databases.registry import fetch_from_provider
+
+    try:
+        return fetch_from_provider(
+            provider_id=req.provider,
+            query_or_accession=req.query_or_accession,
+            facets=req.facets,
+            force_refresh=req.force_refresh,
+            cache=get_default_cache(),
+            transport=_get_db_transport(),
+        )
+    except DatabaseError as exc:
+        raise _db_error_to_http(exc)
 
 
 @app.get("/api/v1/db/ncbi/{accession}")

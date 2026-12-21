@@ -84,6 +84,60 @@ p <- ggplot(df, aes(x = position, y = conservation)) +
 ggsave("sutra_conservation.png", p, width = 7, height = 3.8, dpi = 150)
 """,
     },
+    "omics_deseq2_pca": {
+        "title": "RNA-seq PCA, Volcano & Heatmap (DESeq2 / ggplot2 Template)",
+        "code": """# SŪTRA External R Script: RNA-seq DE, PCA, Volcano & Heatmap (DESeq2 + ggplot2)
+# NOTE: Run locally in R where DESeq2 & ggplot2 are installed.
+#       SŪTRA's built-in Python Omics Lab is exploratory only — NOT DESeq2.
+# Usage: Rscript omics_deseq2_pca.R counts.csv metadata.csv
+
+if (!requireNamespace("DESeq2", quietly = TRUE) || !requireNamespace("ggplot2", quietly = TRUE)) {
+  stop("Install DESeq2 (BiocManager::install('DESeq2')) and ggplot2 to run this publication template.")
+}
+library(DESeq2)
+library(ggplot2)
+
+counts <- read.csv("counts.csv", row.names = 1, check.names = FALSE)
+meta   <- read.csv("metadata.csv", row.names = 1)
+stopifnot(all(colnames(counts) == rownames(meta)))
+
+dds <- DESeqDataSetFromMatrix(countData = round(as.matrix(counts)), colData = meta, design = ~ condition)
+dds <- DESeq(dds)
+res <- results(dds)
+res_df <- as.data.frame(res)
+res_df$gene <- rownames(res_df)
+write.csv(res_df, "deseq2_results.csv", row.names = FALSE)
+
+# PCA on VST-normalized counts
+vsd <- vst(dds, blind = TRUE)
+p_pca <- plotPCA(vsd, intgroup = "condition") + theme_minimal() + ggtitle("DESeq2 VST PCA")
+ggsave("sutra_deseq2_pca.png", p_pca, width = 6.5, height = 4.5, dpi = 150)
+
+# Volcano plot
+res_df$neg_log10_padj <- -log10(pmax(res_df$padj, 1e-12))
+p_vol <- ggplot(res_df, aes(x = log2FoldChange, y = neg_log10_padj)) +
+  geom_point(alpha = 0.7, size = 1.6, color = "#2563eb") +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "#dc2626") +
+  theme_minimal() +
+  labs(title = "DESeq2 Volcano Plot", x = "log2 Fold Change", y = "-log10(padj)")
+ggsave("sutra_deseq2_volcano.png", p_vol, width = 6.5, height = 4.5, dpi = 150)
+""",
+    },
+    "descriptive_stats": {
+        "title": "Descriptive Stats, Correlation & Welch t-test (Base R / ggplot2)",
+        "code": """# SŪTRA External R Script: Descriptive Stats & Two-Group Comparison
+# Usage: Rscript descriptive_stats.R data.csv
+df <- read.csv("data.csv", check.names = FALSE)
+print(summary(df))
+if (ncol(df) >= 2) {
+  num_cols <- df[sapply(df, is.numeric)]
+  print(round(cor(num_cols, use = "pairwise.complete.obs", method = "pearson"), 4))
+  print(round(cor(num_cols, use = "pairwise.complete.obs", method = "spearman"), 4))
+}
+# Example exact Welch t-test:
+# t.test(value ~ group, data = df)
+""",
+    },
 }
 
 

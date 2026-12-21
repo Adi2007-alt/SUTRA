@@ -4846,6 +4846,7 @@
         <button type="button" class="sub-nav-btn" data-rep-sub="msa">Multi-Seq Conservation</button>
         <button type="button" class="sub-nav-btn" data-rep-sub="assistant">Ask SŪTRA</button>
         <button type="button" class="sub-nav-btn" data-rep-sub="benchmark">Benchmark &amp; R</button>
+        <button type="button" class="sub-nav-btn" data-rep-sub="stats">Stats &amp; Omics</button>
       </div>
 
       <div id="repSubCenter">
@@ -5020,6 +5021,48 @@
             <pre id="rScriptOutput" class="mono" style="display:none;max-height:200px;overflow:auto;font-size:11px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:8px;"></pre>
           </div>
         </div>
+      </div>
+      <div id="repSubStats" style="display:none;">
+        <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#78350f;">
+          <strong>EXPLORATORY STATISTICS — NOT DESeq2 / edgeR / limma.</strong>
+          Built-in Python SVD PCA, deterministic k-means, Welch t-test (normal approx, SciPy absent), and exact Benjamini-Hochberg FDR are for exploratory inspection only. Export the runnable <strong>DESeq2/ggplot2 .R template</strong> below for publication RNA-seq.
+        </div>
+        <div id="systemCapabilitiesBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:11px;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
+          <button type="button" id="omicsLoadDemoBtn" class="export-btn">Load SYNTHETIC DEMO Matrix</button>
+          <label class="export-btn" style="cursor:pointer;">Upload CSV/TSV<input id="omicsFileInput" type="file" accept=".csv,.tsv,.txt" style="display:none;"></label>
+          <select id="omicsNormSelect" class="form-select" style="font-size:12px;">
+            <option value="log2_cpm" selected>log2(CPM + 1)</option>
+            <option value="log2">log2(x + 1)</option>
+            <option value="cpm">CPM</option>
+            <option value="none">None (raw)</option>
+          </select>
+          <label style="font-size:12px;">k <input id="omicsKInput" type="number" min="1" max="8" value="2" style="width:52px;padding:4px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+          <button type="button" id="omicsRunBtn" class="btn-primary" style="padding:6px 14px;font-size:12px;">Explore Matrix</button>
+          <button type="button" id="omicsDownloadRBtn" class="export-btn">Download DESeq2 .R Template</button>
+          <button type="button" id="omicsExportJsonBtn" class="export-btn" disabled>Export JSON</button>
+          <button type="button" id="clearOmicsBtn" class="btn-clear-soft">Clear</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:8px;">
+          <textarea id="omicsCsvInput" rows="5" class="mono" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder="gene,ctrl_1,ctrl_2,ctrl_3,treat_1,treat_2,treat_3&#10;GENE1,100,110,95,400,420,390"></textarea>
+          <div>
+            <label style="font-size:11.5px;color:#334155;display:block;margin-bottom:4px;">Sample Groups (JSON, optional)</label>
+            <textarea id="omicsGroupsInput" rows="3" class="mono" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder='{"ctrl_1":"ctrl","ctrl_2":"ctrl","ctrl_3":"ctrl","treat_1":"treat","treat_2":"treat","treat_3":"treat"}'></textarea>
+            <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <input id="statsRegXInput" type="text" class="mono" placeholder="Reg X: 1,2,3,4,5" style="flex:1;min-width:120px;padding:4px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;">
+              <input id="statsRegYInput" type="text" class="mono" placeholder="Reg Y: 2,4,5,8,10" style="flex:1;min-width:120px;padding:4px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;">
+              <button type="button" id="statsRegRunBtn" class="export-btn" style="font-size:11px;padding:4px 8px;">OLS Fit</button>
+            </div>
+          </div>
+        </div>
+        <div id="omicsStatus" style="font-size:12px;color:#475569;margin-bottom:8px;"></div>
+        <div id="omicsPlotsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;">
+          <div id="omicsPcaSvgWrap"></div>
+          <div id="omicsVolcanoSvgWrap"></div>
+          <div id="omicsHeatmapSvgWrap"></div>
+          <div id="statsRegSvgWrap"></div>
+        </div>
+        <div id="omicsTableWrap" style="margin-top:10px;overflow-x:auto;"></div>
       </div>
     </div>
   </div>

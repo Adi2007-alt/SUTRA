@@ -6,10 +6,12 @@ engine (core/, dna/, protein/, comparison/, visualization/, reporting/).
 No biological algorithm is implemented here.
 """
 
+import importlib.util
 import json
 import math
 import os
 import re
+import shutil
 import tempfile
 import time
 from functools import lru_cache
@@ -129,6 +131,14 @@ from rna.ncrna import analyze_ncrna, list_ncrna_catalog
 from rna.pipeline import central_dogma_analysis
 from rna.splicing import analyze_splicing
 from rna.transcription import normalize_dna_string
+from stats.engine import (
+    chi_square_contingency,
+    compare_two_groups,
+    correlation_matrix,
+    describe_values,
+    simple_linear_regression,
+)
+from stats.omics import explore_expression_matrix
 from structure.bio_explain import explain_structure_part
 from structure.contacts import compute_structure_contacts
 from structure.editor import (
@@ -3551,6 +3561,105 @@ def compare_dotplot_endpoint(payload: dict[str, Any] = Body(...)):
             include_reverse_complement=bool(payload.get("include_reverse_complement", True)),
             max_dim=int(payload.get("max_dim", 400)),
             max_dots=int(payload.get("max_dots", 6000)),
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# =========================================================================
+# M-STATS-OMICS-BRIDGES (v1.3.0): Capabilities, Stats & Exploratory Omics
+# =========================================================================
+
+@app.get("/api/v1/system/capabilities")
+def system_capabilities_endpoint():
+    """Honestly report installed core vs optional Python/external bioinformatics engines."""
+    def _has_mod(name: str) -> bool:
+        return importlib.util.find_spec(name) is not None
+
+    python_packages = {
+        "numpy": _has_mod("numpy"),
+        "pandas": _has_mod("pandas"),
+        "biopython": _has_mod("Bio"),
+        "pillow": _has_mod("PIL"),
+        "matplotlib": _has_mod("matplotlib"),
+        "openpyxl": _has_mod("openpyxl"),
+        "pyyaml": _has_mod("yaml"),
+        "pysam": _has_mod("pysam"),
+        "scipy": _has_mod("scipy"),
+        "rdkit": _has_mod("rdkit"),
+        "reportlab": _has_mod("reportlab"),
+        "networkx": _has_mod("networkx"),
+    }
+    external_tools = {
+        "Rscript": shutil.which("Rscript") is not None,
+        "node": shutil.which("node") is not None,
+        "ffmpeg": shutil.which("ffmpeg") is not None,
+    }
+    r_status = get_r_status()
+    return {
+        "sutra_version": SUTRA_VERSION,
+        "python_packages": python_packages,
+        "external_tools": external_tools,
+        "r_bridge": {
+            "available": r_status["available"],
+            "templates": r_status["templates"],
+            "note": r_status["note"],
+        },
+        "note": "Exact runtime probe via importlib.util.find_spec and shutil.which. Absent optional tools are never simulated as executed.",
+    }
+
+
+@app.post("/api/v1/stats/describe")
+def stats_describe_endpoint(payload: dict[str, Any] = Body(...)):
+    """Compute descriptive statistics (or Pearson/Spearman correlation matrix if columns provided)."""
+    try:
+        if isinstance(payload.get("columns"), dict):
+            return correlation_matrix(payload["columns"], method=str(payload.get("method") or "pearson"))
+        return describe_values(payload.get("values") or [], label=str(payload.get("label") or "series"))
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/stats/compare")
+def stats_compare_endpoint(payload: dict[str, Any] = Body(...)):
+    """Two-group Welch t-test + Cohen's d (or chi-square contingency test if table provided)."""
+    try:
+        if isinstance(payload.get("table"), list):
+            return chi_square_contingency(payload["table"])
+        return compare_two_groups(
+            payload.get("group_a") or [],
+            payload.get("group_b") or [],
+            label_a=str(payload.get("label_a") or "group_a"),
+            label_b=str(payload.get("label_b") or "group_b"),
+            permutation_iters=int(payload.get("permutation_iters", 0)),
+            seed=int(payload.get("seed", 42)),
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/stats/regression")
+def stats_regression_endpoint(payload: dict[str, Any] = Body(...)):
+    """OLS simple linear regression with slope, intercept, R², residuals & approximate p-value."""
+    try:
+        return simple_linear_regression(payload.get("x") or [], payload.get("y") or [])
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/omics/explore")
+def omics_explore_endpoint(payload: dict[str, Any] = Body(...)):
+    """Exploratory expression-matrix analysis: normalization, SVD PCA, clustering, BH-FDR DE, heatmap."""
+    try:
+        return explore_expression_matrix(
+            csv_text=str(payload.get("csv_text") or ""),
+            groups=payload.get("groups") if isinstance(payload.get("groups"), dict) else None,
+            group_a=payload.get("group_a"),
+            group_b=payload.get("group_b"),
+            normalization=str(payload.get("normalization") or "log2_cpm"),
+            k_clusters=int(payload.get("k_clusters", 2)),
+            top_heatmap_n=int(payload.get("top_heatmap_n", 25)),
+            delimiter=payload.get("delimiter"),
         )
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

@@ -9395,6 +9395,7 @@
       msa: document.getElementById("repSubMsa"),
       assistant: document.getElementById("repSubAssistant"),
       benchmark: document.getElementById("repSubBenchmark"),
+      stats: document.getElementById("repSubStats"),
     };
     const bundleEl = document.getElementById("repBundleJson");
     const statusEl = document.getElementById("repStatus");
@@ -11137,6 +11138,298 @@
       });
     }
     initV120Features();
+
+    // =====================================================================
+    // v1.3.0: Stats, Exploratory Omics (PCA/Volcano/Heatmap) & Capabilities
+    // =====================================================================
+    function initV130Features() {
+      let capsLoaded = false;
+      let lastOmicsData = null;
+
+      async function loadCapabilities() {
+        if (capsLoaded) return;
+        const bar = document.getElementById("systemCapabilitiesBadges");
+        if (!bar) return;
+        try {
+          const data = await fetchJsonCached(`${API_URL}/api/v1/system/capabilities`);
+          capsLoaded = true;
+          const items = [];
+          Object.entries(data.python_packages || {}).forEach(([k, ok]) => {
+            items.push(`<span class="prov-badge ${ok ? "prov-parsed" : "prov-inferred"}" style="opacity:${ok ? "1" : "0.65"};">${escHtml(k)}: ${ok ? "installed" : "absent"}</span>`);
+          });
+          Object.entries(data.external_tools || {}).forEach(([k, ok]) => {
+            items.push(`<span class="prov-badge ${ok ? "prov-parsed" : "prov-inferred"}" style="opacity:${ok ? "1" : "0.65"};">${escHtml(k)}: ${ok ? "installed" : "absent"}</span>`);
+          });
+          bar.innerHTML = items.join("");
+        } catch (_) {}
+      }
+      document.querySelector('[data-rep-sub="stats"]')?.addEventListener("click", loadCapabilities);
+
+      document.getElementById("omicsLoadDemoBtn")?.addEventListener("click", () => {
+        const csvEl = document.getElementById("omicsCsvInput");
+        const grpEl = document.getElementById("omicsGroupsInput");
+        if (csvEl) {
+          csvEl.value = [
+            "gene,ctrl_1,ctrl_2,ctrl_3,treat_1,treat_2,treat_3",
+            "INS_DEMO,120,130,115,980,1050,940",
+            "GCK_DEMO,300,290,310,320,305,295",
+            "PDX1_DEMO,80,85,78,420,410,435",
+            "MAFA_DEMO,40,42,38,260,255,270",
+            "SLC2A2_DEMO,500,480,515,495,505,490",
+            "GCG_DEMO,600,590,610,120,110,130",
+            "SST_DEMO,450,440,460,95,88,102",
+            "GAPDH_DEMO,1000,1020,990,1010,995,1005",
+            "ACTB_DEMO,950,940,960,945,955,950",
+            "IRS2_DEMO,210,200,220,215,205,212",
+          ].join("\n");
+        }
+        if (grpEl) {
+          grpEl.value = JSON.stringify({
+            ctrl_1: "ctrl", ctrl_2: "ctrl", ctrl_3: "ctrl",
+            treat_1: "treat", treat_2: "treat", treat_3: "treat",
+          });
+        }
+        const st = document.getElementById("omicsStatus");
+        if (st) st.textContent = "Loaded SYNTHETIC DEMO expression matrix (not real RNA-seq data).";
+      });
+
+      document.getElementById("omicsFileInput")?.addEventListener("change", (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const el = document.getElementById("omicsCsvInput");
+          if (el) el.value = String(r.result || "");
+        };
+        r.readAsText(f);
+      });
+
+      function renderPcaSvg(pca) {
+        const wrap = document.getElementById("omicsPcaSvgWrap");
+        if (!wrap || !pca || !(pca.scores || []).length) return;
+        const scores = pca.scores;
+        const ev = pca.explained_variance_ratio || [];
+        const xs = scores.map((s) => s.pc1 || 0);
+        const ys = scores.map((s) => s.pc2 || 0);
+        const xMin = Math.min(...xs), xMax = Math.max(...xs);
+        const yMin = Math.min(...ys), yMax = Math.max(...ys);
+        const xSpan = Math.max(1e-6, xMax - xMin);
+        const ySpan = Math.max(1e-6, yMax - yMin);
+        const w = 330, h = 230, pad = 34;
+        const xOf = (v) => pad + ((v - xMin) / xSpan) * (w - pad * 2);
+        const yOf = (v) => h - pad - ((v - yMin) / ySpan) * (h - pad * 2);
+        const palette = ["#2563eb", "#ea580c", "#16a34a", "#7c3aed", "#dc2626"];
+        const grps = Array.from(new Set(scores.map((s) => s.group || "unassigned")));
+        const dots = scores.map((s) => {
+          const col = palette[grps.indexOf(s.group || "unassigned") % palette.length];
+          return `<circle cx="${xOf(s.pc1 || 0).toFixed(1)}" cy="${yOf(s.pc2 || 0).toFixed(1)}" r="5" fill="${col}" opacity="0.9"><title>${escHtml(s.sample)} (${escHtml(s.group)}): PC1=${s.pc1}, PC2=${s.pc2 || 0}</title></circle><text x="${(xOf(s.pc1 || 0) + 7).toFixed(1)}" y="${(yOf(s.pc2 || 0) + 3).toFixed(1)}" font-size="9" fill="#334155">${escHtml(s.sample)}</text>`;
+        }).join("");
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
+          <rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="${w / 2}" y="18" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">PCA (SVD)</text>
+          ${dots}
+          <text x="${w / 2}" y="${h - 10}" font-size="9.5" text-anchor="middle" fill="#475569">PC1 (${((ev[0] || 0) * 100).toFixed(1)}%)</text>
+          <text x="12" y="${h / 2}" font-size="9.5" text-anchor="middle" fill="#475569" transform="rotate(-90 12 ${h / 2})">PC2 (${((ev[1] || 0) * 100).toFixed(1)}%)</text>
+        </svg>`;
+      }
+
+      function renderVolcanoSvg(de) {
+        const wrap = document.getElementById("omicsVolcanoSvgWrap");
+        if (!wrap) return;
+        const pts = (de && de.volcano_points) || [];
+        if (!pts.length) {
+          wrap.innerHTML = `<div style="font-size:11.5px;color:#64748b;padding:12px;border:1px dashed #cbd5e1;border-radius:8px;">Provide 2 sample groups (≥2 replicates each) to compute exploratory DE volcano plot.</div>`;
+          return;
+        }
+        const xs = pts.map((p) => p.log2_fold_change);
+        const ys = pts.map((p) => p.neg_log10_fdr);
+        const maxAbsX = Math.max(1.5, ...xs.map((v) => Math.abs(v)));
+        const maxY = Math.max(2.0, ...ys);
+        const w = 330, h = 230, pad = 34;
+        const xOf = (v) => pad + ((v + maxAbsX) / (2 * maxAbsX)) * (w - pad * 2);
+        const yOf = (v) => h - pad - (v / maxY) * (h - pad * 2);
+        const fdrLineY = yOf(-Math.log10(0.05));
+        const dots = pts.map((p, idx) => {
+          const sig = p.fdr_q_value < 0.05 && Math.abs(p.log2_fold_change) >= 1.0;
+          const col = sig ? (p.log2_fold_change > 0 ? "#dc2626" : "#2563eb") : "#64748b";
+          return `<circle class="volcano-pt" data-vidx="${idx}" cx="${xOf(p.log2_fold_change).toFixed(1)}" cy="${yOf(p.neg_log10_fdr).toFixed(1)}" r="${sig ? 4.5 : 3}" fill="${col}" style="cursor:pointer;"><title>${escHtml(p.feature)}: log2FC=${p.log2_fold_change}, FDR=${p.fdr_q_value}</title></circle>`;
+        }).join("");
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
+          <rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="#f8fafc" stroke="#cbd5e1"/>
+          <line x1="${pad}" y1="${fdrLineY.toFixed(1)}" x2="${w - pad}" y2="${fdrLineY.toFixed(1)}" stroke="#dc2626" stroke-dasharray="3,3"/>
+          <text x="${w / 2}" y="18" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">Volcano Plot (Exploratory BH-FDR)</text>
+          ${dots}
+          <text x="${w / 2}" y="${h - 10}" font-size="9.5" text-anchor="middle" fill="#475569">log2 Fold Change (${escHtml(de.group_b)} vs ${escHtml(de.group_a)})</text>
+          <text x="12" y="${h / 2}" font-size="9.5" text-anchor="middle" fill="#475569" transform="rotate(-90 12 ${h / 2})">−log10(FDR q)</text>
+        </svg>`;
+        wrap.querySelectorAll(".volcano-pt").forEach((el) => {
+          el.addEventListener("click", () => {
+            const pt = pts[Number(el.getAttribute("data-vidx"))];
+            if (pt && typeof window.__sutraOpenInspector === "function") {
+              window.__sutraOpenInspector({
+                type: "omics_feature",
+                identity: pt.feature,
+                values: { log2FC: pt.log2_fold_change, "FDR q": pt.fdr_q_value, "t-stat": pt.t_statistic, "p approx": pt.p_value_approx },
+                provenance: "exploratory_statistics",
+                actions: [],
+              });
+            }
+          });
+        });
+      }
+
+      function renderHeatmapSvg(hm) {
+        const wrap = document.getElementById("omicsHeatmapSvgWrap");
+        if (!wrap || !hm || !(hm.features || []).length) return;
+        const rows = hm.features.length, cols = hm.samples.length;
+        const cw = Math.max(18, Math.min(34, Math.floor(200 / Math.max(1, cols))));
+        const ch = 16, padL = 86, padT = 28, padB = 34;
+        const w = padL + cols * cw + 12;
+        const h = padT + rows * ch + padB;
+        function zColor(z) {
+          const t = Math.max(-2, Math.min(2, z)) / 2;
+          if (t >= 0) {
+            const g = Math.round(255 * (1 - t * 0.72));
+            return `rgb(239,${g},${g})`;
+          }
+          const r = Math.round(255 * (1 + t * 0.75));
+          return `rgb(${r},${r},246)`;
+        }
+        let cells = "";
+        for (let r = 0; r < rows; r++) {
+          cells += `<text x="${padL - 4}" y="${padT + r * ch + 11}" font-size="9" text-anchor="end" fill="#334155">${escHtml(hm.features[r].slice(0, 12))}</text>`;
+          for (let c = 0; c < cols; c++) {
+            const val = hm.values[r][c];
+            cells += `<rect x="${padL + c * cw}" y="${padT + r * ch}" width="${cw - 1}" height="${ch - 1}" fill="${zColor(val)}"><title>${escHtml(hm.features[r])} / ${escHtml(hm.samples[c])}: z=${val}</title></rect>`;
+          }
+        }
+        const sLabels = hm.samples.map((s, c) =>
+          `<text x="${padL + c * cw + cw / 2}" y="${padT + rows * ch + 12}" font-size="8" text-anchor="middle" fill="#475569">${escHtml(s.slice(0, 7))}</text>`
+        ).join("");
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:340px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
+          <text x="${w / 2}" y="16" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">Top-${rows} Heatmap (Row Z-Score)</text>
+          ${cells}${sLabels}
+        </svg>`;
+      }
+
+      document.getElementById("omicsRunBtn")?.addEventListener("click", async () => {
+        loadCapabilities();
+        const stEl = document.getElementById("omicsStatus");
+        const csv_text = (document.getElementById("omicsCsvInput")?.value || "").trim();
+        if (!csv_text) {
+          if (stEl) stEl.textContent = "Paste/upload a CSV/TSV matrix or click 'Load SYNTHETIC DEMO Matrix'.";
+          return;
+        }
+        let groups = null;
+        const gRaw = (document.getElementById("omicsGroupsInput")?.value || "").trim();
+        if (gRaw) {
+          try { groups = JSON.parse(gRaw); } catch (_) {
+            if (stEl) stEl.textContent = "Sample Groups must be valid JSON object.";
+            return;
+          }
+        }
+        const normalization = document.getElementById("omicsNormSelect")?.value || "log2_cpm";
+        const k_clusters = Number(document.getElementById("omicsKInput")?.value || 2);
+        if (stEl) stEl.innerHTML = `<span class="sutra-inline-spinner"></span> Running PCA, clustering &amp; exploratory DE...`;
+        try {
+          const res = await fetch(`${API_URL}/api/v1/omics/explore`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ csv_text, groups, normalization, k_clusters }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          lastOmicsData = data;
+          const expBtn = document.getElementById("omicsExportJsonBtn"); if (expBtn) expBtn.disabled = false;
+          if (stEl) {
+            stEl.textContent = `${data.n_features} features × ${data.n_samples} samples • Missing imputed=0: ${data.missing_values_imputed_zero} • ` +
+              `DE sig (FDR < 0.05): ${data.differential_expression?.significant_fdr_0_05 ?? 0} [exploratory_statistics]`;
+          }
+          renderPcaSvg(data.pca);
+          renderVolcanoSvg(data.differential_expression);
+          renderHeatmapSvg(data.heatmap);
+          const tblWrap = document.getElementById("omicsTableWrap");
+          const rows = (data.differential_expression?.results || []).slice(0, 40).map((r) =>
+            `<tr><td class="mono">${escHtml(r.feature)}</td><td>${r.log2_fold_change}</td><td>${r.t_statistic}</td><td>${r.p_value_approx}</td><td><strong>${r.fdr_q_value}</strong></td></tr>`
+          ).join("");
+          if (tblWrap) {
+            tblWrap.innerHTML = rows
+              ? `<table style="width:100%;font-size:12px;"><thead><tr><th>Feature</th><th>log2FC</th><th>t-stat</th><th>p (approx)</th><th>FDR q (BH)</th></tr></thead><tbody>${rows}</tbody></table>`
+              : "";
+          }
+        } catch (e) {
+          if (stEl) stEl.textContent = "Error: " + (e.message || e);
+        }
+      });
+
+      document.getElementById("statsRegRunBtn")?.addEventListener("click", async () => {
+        const parseNums = (s) => s.split(/[\s,]+/).filter(Boolean).map(Number);
+        const x = parseNums(document.getElementById("statsRegXInput")?.value || "1,2,3,4,5");
+        const y = parseNums(document.getElementById("statsRegYInput")?.value || "2.1,3.9,6.2,7.8,10.1");
+        const wrap = document.getElementById("statsRegSvgWrap");
+        try {
+          const res = await fetch(`${API_URL}/api/v1/stats/regression`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ x, y }),
+          });
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.detail || `HTTP ${res.status}`);
+          const pts = d.points || [];
+          const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+          const xMin = Math.min(...xs), xMax = Math.max(...xs);
+          const yMin = Math.min(...ys, d.slope * xMin + d.intercept);
+          const yMax = Math.max(...ys, d.slope * xMax + d.intercept);
+          const w = 330, h = 230, pad = 34;
+          const xOf = (v) => pad + ((v - xMin) / Math.max(1e-6, xMax - xMin)) * (w - pad * 2);
+          const yOf = (v) => h - pad - ((v - yMin) / Math.max(1e-6, yMax - yMin)) * (h - pad * 2);
+          const dots = pts.map(([px, py]) => `<circle cx="${xOf(px).toFixed(1)}" cy="${yOf(py).toFixed(1)}" r="3.5" fill="#0f172a"/>`).join("");
+          if (wrap) {
+            wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
+              <rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="#f8fafc" stroke="#cbd5e1"/>
+              <line x1="${xOf(xMin).toFixed(1)}" y1="${yOf(d.slope * xMin + d.intercept).toFixed(1)}" x2="${xOf(xMax).toFixed(1)}" y2="${yOf(d.slope * xMax + d.intercept).toFixed(1)}" stroke="#2563eb" stroke-width="2"/>
+              ${dots}
+              <text x="${w / 2}" y="18" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">OLS Fit: R²=${d.r_squared} (p≈${d.p_value_approx})</text>
+              <text x="${w / 2}" y="${h - 10}" font-size="9" text-anchor="middle" fill="#475569">y = ${d.slope}x + ${d.intercept}</text>
+            </svg>`;
+          }
+        } catch (e) {
+          if (wrap) wrap.innerHTML = `<div class="error-msg">${escHtml(e.message || e)}</div>`;
+        }
+      });
+
+      document.getElementById("omicsDownloadRBtn")?.addEventListener("click", async () => {
+        const res = await fetch(`${API_URL}/api/v1/r/script`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ template_id: "omics_deseq2_pca" }),
+        });
+        const data = await res.json();
+        if (!res.ok) return;
+        const blob = new Blob([data.script || ""], { type: "text/plain" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = data.filename || "omics_deseq2_pca.R";
+        a.click();
+      });
+
+      document.getElementById("omicsExportJsonBtn")?.addEventListener("click", () => {
+        if (!lastOmicsData) return;
+        const blob = new Blob([JSON.stringify(lastOmicsData, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "sutra_omics_explore.json";
+        a.click();
+      });
+
+      document.getElementById("clearOmicsBtn")?.addEventListener("click", () => {
+        lastOmicsData = null;
+        const expBtn = document.getElementById("omicsExportJsonBtn"); if (expBtn) expBtn.disabled = true;
+        ["omicsCsvInput", "omicsGroupsInput", "statsRegXInput", "statsRegYInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+        ["omicsStatus", "omicsPcaSvgWrap", "omicsVolcanoSvgWrap", "omicsHeatmapSvgWrap", "statsRegSvgWrap", "omicsTableWrap"].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+      });
+    }
+    initV130Features();
 
     // 2. Reference catalogs are lazy-loaded & cached on demand when tabs open
     // (Codons, Biology, Pathways, Databases, ncRNA).

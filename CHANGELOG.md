@@ -3,6 +3,19 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.3.0] — 2026-12-22 (M-STATS-OMICS-BRIDGES)
+
+### Added & Changed
+- **M-STATS-OMICS-BRIDGES**:
+  - Added pure-Python `stats/` package (now **16** pure-Python engine packages verified by `tests/test_architecture.py` & `scripts/audit_sutra.py`):
+    - `stats/engine.py`: descriptive stats (`n`, `mean`, `median`, `std`, `q1/q3`, `iqr`, `min/max`, `skewness`), Pearson & Spearman correlation matrices, OLS simple linear regression (`slope`, `intercept`, `r_squared`, `residuals`, approximate two-sided p-value with explicit `normal_approximation_no_scipy` note), two-group Welch's t-test + Cohen's d + deterministic permutation p-value, and chi-square contingency test with Fisher note.
+    - `stats/omics.py`: bounded CSV/TSV exploratory expression-matrix lab (`log2_cpm`, `log2`, `cpm`, `none`), exact SVD PCA (`numpy.linalg.svd`), deterministic k-means + average-linkage dendrogram JSON, exploratory differential expression with exact Benjamini–Hochberg FDR (`q`-value), volcano points, and row Z-score heatmap. Explicitly labeled `exploratory_statistics — NOT DESeq2/edgeR/limma`.
+  - Extended `core/r_bridge.py` with `omics_deseq2_pca` and `descriptive_stats` runnable `.R` templates (fixed `data.script` key in frontend download handler).
+  - Added FastAPI routes (top-level imports, ahead of `/`): `GET /api/v1/system/capabilities`, `POST /api/v1/stats/describe`, `POST /api/v1/stats/compare`, `POST /api/v1/stats/regression`, and `POST /api/v1/omics/explore`.
+  - Added **Stats & Omics** sub-tab under `Reports & Workflows` (`sw.js` -> `sutra-app-shell-v33`) with `SYNTHETIC DEMO` loader, System Capabilities badges, inline-SVG PCA / Volcano (clickable to Universal Inspector!) / Heatmap / OLS Regression charts, JSON export, DESeq2 `.R` template download, and Clear button.
+  - Added `tests/test_stats_omics.py` and updated `tests/test_architecture.py` & `scripts/audit_sutra.py` to enforce 16 pure-Python packages.
+  - Bumped `SUTRA_VERSION` to `1.3.0` and Service Worker to `sutra-app-shell-v33` (`518 passed, 1 warning`).
+
 ## [1.2.0] — 2026-12-22 (M-VERSIONING-DOTPLOT-COMP)
 
 ### Added & Changed

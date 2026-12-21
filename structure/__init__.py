@@ -16,6 +16,18 @@ from structure.parser import (
     parse_structure_file,
 )
 from structure.mapping import map_sequence_to_chain
+from structure.small_molecule import (
+    SmallMoleculeParseError,
+    detect_structure_format,
+    parse_small_molecule,
+)
+from structure.editor import (
+    LOCAL_EDIT_NOTICE,
+    StructureEditError,
+    apply_structure_edits,
+    calculate_angle,
+    calculate_distance,
+)
 
 __all__ = [
     "ChainInfo",
@@ -27,4 +39,12 @@ __all__ = [
     "parse_structure",
     "parse_structure_file",
     "map_sequence_to_chain",
+    "SmallMoleculeParseError",
+    "detect_structure_format",
+    "parse_small_molecule",
+    "LOCAL_EDIT_NOTICE",
+    "StructureEditError",
+    "apply_structure_edits",
+    "calculate_angle",
+    "calculate_distance",
 ]

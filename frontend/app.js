@@ -3675,47 +3675,184 @@
     return struct3dmolPromise;
   }
 
+  const structColorSelect = document.getElementById("structColorSelect");
+  const structMeasureToggleBtn = document.getElementById("structMeasureToggleBtn");
+  const structAtomInspectorBar = document.getElementById("structAtomInspectorBar");
+  const structEditedBadge = document.getElementById("structEditedBadge");
+  const structToRnaBtn = document.getElementById("structToRnaBtn");
+  const structApplyEditBtn = document.getElementById("structApplyEditBtn");
+  const structUndoEditBtn = document.getElementById("structUndoEditBtn");
+  const structEditStatus = document.getElementById("structEditStatus");
+  const structChainVisContainer = document.getElementById("structChainVisContainer");
+  let structOriginalText = "";
+  let structOriginalFormat = "pdb";
+  let structMeasureMode = false;
+  let structMeasurePicked = [];
+  let structHiddenChains = new Set();
+
   const CHAIN_COLORS = ["#38bdf8", "#4ade80", "#f59e0b", "#c084fc", "#f87171", "#2dd4bf", "#facc15"];
+  const BASE_COLORS = { A: "#22c55e", DA: "#22c55e", ADE: "#22c55e", T: "#ef4444", DT: "#ef4444", THY: "#ef4444", U: "#f97316", DU: "#f97316", URA: "#f97316", PSU: "#f97316", G: "#eab308", DG: "#eab308", GUA: "#eab308", C: "#3b82f6", DC: "#3b82f6", CYT: "#3b82f6" };
+
+  function handleAtomPick(atom) {
+    if (!atom) return;
+    const label = `${atom.chain || "A"}:${atom.resn || atom.resname || ""}${atom.resi ?? atom.resseq ?? ""} ${atom.atom || atom.name || ""} (${atom.elem || atom.element || "?"})`;
+    const coordStr = `(${Number(atom.x).toFixed(2)}, ${Number(atom.y).toFixed(2)}, ${Number(atom.z).toFixed(2)})`;
+    const bf = atom.b != null ? atom.b : (atom.b_factor != null ? atom.b_factor : null);
+    if (structMeasureMode) {
+      structMeasurePicked.push({ label, x: Number(atom.x), y: Number(atom.y), z: Number(atom.z) });
+      if (structMeasurePicked.length === 1) {
+        if (structAtomInspectorBar) {
+          structAtomInspectorBar.style.display = "block";
+          structAtomInspectorBar.textContent = `Ruler A: ${label} ${coordStr} — click a 2nd atom to measure Å distance.`;
+        }
+      } else if (structMeasurePicked.length >= 2) {
+        const a = structMeasurePicked[0];
+        const b = structMeasurePicked[1];
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz).toFixed(3);
+        if (structAtomInspectorBar) {
+          structAtomInspectorBar.style.display = "block";
+          structAtomInspectorBar.innerHTML = `<strong>Distance:</strong> ${escHtml(dist)} &Aring; &nbsp;|&nbsp; ${escHtml(a.label)} &harr; ${escHtml(b.label)}`;
+        }
+        if (structViewer) {
+          try {
+            structViewer.removeAllShapes();
+            structViewer.removeAllLabels();
+            structViewer.addLine({ start: { x: a.x, y: a.y, z: a.z }, end: { x: b.x, y: b.y, z: b.z }, dashed: true, color: "#facc15", linewidth: 3 });
+            structViewer.addLabel(`${dist} Å`, { position: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }, backgroundColor: "#0f172a", fontColor: "#facc15", fontSize: 12 });
+            structViewer.render();
+          } catch (_) {}
+        }
+        structMeasurePicked = [];
+      }
+      return;
+    }
+    if (structAtomInspectorBar) {
+      structAtomInspectorBar.style.display = "block";
+      structAtomInspectorBar.innerHTML = `<strong>Atom:</strong> ${escHtml(label)} &nbsp;|&nbsp; <strong>XYZ:</strong> ${escHtml(coordStr)}${bf != null ? ` &nbsp;|&nbsp; <strong>B-factor/pLDDT:</strong> ${escHtml(Number(bf).toFixed(2))}` : ""}`;
+    }
+  }
+
+  function resolveEffectiveStyle() {
+    const raw = (structStyleSelect && structStyleSelect.value) || "auto";
+    if (raw !== "auto") return raw;
+    if (!lastStructData) return "cartoon";
+    if (lastStructData.has_small_molecule && !(lastStructData.chains || []).length) return "ball_and_stick";
+    if (lastStructData.render_hint === "sphere") return "sphere";
+    if (lastStructData.render_hint === "stick") return "stick";
+    return "cartoon";
+  }
+
+  function _visChecked(id) {
+    const el = document.getElementById(id);
+    return el ? el.checked : true;
+  }
 
   function applyStructStyle(highlightChain, highlightResseq) {
     if (!structViewer || !lastStructData) return;
-    const style = (structStyleSelect && structStyleSelect.value) || "cartoon";
+    const style = resolveEffectiveStyle();
+    const colorMode = (structColorSelect && structColorSelect.value) || "chain";
     structViewer.removeAllSurfaces();
     structViewer.setStyle({}, {});
+
+    const showProt = _visChecked("structVisProtein");
+    const showDna = _visChecked("structVisDna");
+    const showRna = _visChecked("structVisRna");
+    const showLig = _visChecked("structVisLigands");
+    const showIon = _visChecked("structVisIons");
+    const showWat = _visChecked("structVisWaters");
+
     const chains = lastStructData.chains || [];
-    chains.forEach((ch, idx) => {
-      const color = CHAIN_COLORS[idx % CHAIN_COLORS.length];
-      const spec = style === "stick"
-        ? { stick: { color } }
-        : style === "sphere"
-          ? { sphere: { color, scale: 0.5 } }
-          : { cartoon: { color } };
-      structViewer.setStyle({ chain: ch.chain_id }, spec);
-    });
-    structViewer.setStyle({ hetflag: true }, { stick: { colorscheme: "Jmol", radius: 0.2 }, sphere: { colorscheme: "Jmol", scale: 0.35 } });
+    if (!chains.length && lastStructData.has_small_molecule) {
+      if (showLig) {
+        const smSpec = style === "sphere"
+          ? { sphere: { colorscheme: "Jmol", scale: 0.45 } }
+          : style === "stick"
+            ? { stick: { colorscheme: "Jmol", radius: 0.18 } }
+            : { stick: { colorscheme: "Jmol", radius: 0.14 }, sphere: { colorscheme: "Jmol", scale: 0.28 } };
+        structViewer.setStyle({}, smSpec);
+      }
+    } else {
+      chains.forEach((ch, idx) => {
+        if (structHiddenChains.has(ch.chain_id)) return;
+        const mtype = ch.molecule_type;
+        if (mtype === "protein" && !showProt) return;
+        if (mtype === "dna" && !showDna) return;
+        if (mtype === "rna" && !showRna) return;
+        const chainColor = CHAIN_COLORS[idx % CHAIN_COLORS.length];
+
+        if (mtype === "dna" || mtype === "rna") {
+          const naColorOpt = colorMode === "element" ? { colorscheme: "Jmol" } : (colorMode === "ss" ? { colorscheme: "ssJmol" } : { color: chainColor });
+          if (ch.has_full_backbone && (style === "cartoon" || style === "auto")) {
+            structViewer.setStyle({ chain: ch.chain_id }, { cartoon: { ...naColorOpt, thickness: 0.45 }, stick: { radius: 0.15, color: chainColor } });
+          } else {
+            structViewer.setStyle({ chain: ch.chain_id }, { stick: { ...naColorOpt, radius: 0.18 } });
+          }
+          if (colorMode === "base" || colorMode === "chain") {
+            Object.entries(BASE_COLORS).forEach(([rn, hex]) => {
+              structViewer.addStyle({ chain: ch.chain_id, resn: rn }, { stick: { color: hex, radius: 0.2 } });
+            });
+          }
+        } else {
+          let styleObj;
+          if (colorMode === "element") styleObj = { colorscheme: "Jmol" };
+          else if (colorMode === "ss") styleObj = { colorscheme: "ssJmol" };
+          else if (colorMode === "bfactor") styleObj = { colorscheme: { prop: "b", gradient: "roygb", min: 0, max: 100 } };
+          else styleObj = { color: chainColor };
+
+          const spec = style === "ball_and_stick"
+            ? { stick: { ...styleObj, radius: 0.14 }, sphere: { ...styleObj, scale: 0.26 } }
+            : style === "stick"
+              ? { stick: styleObj }
+              : style === "sphere"
+                ? { sphere: { ...styleObj, scale: 0.45 } }
+                : (ch.has_full_backbone ? { cartoon: styleObj } : { stick: styleObj });
+          structViewer.setStyle({ chain: ch.chain_id }, spec);
+        }
+      });
+
+      if (showLig) {
+        structViewer.setStyle({ hetflag: true, not: { resn: ["HOH", "WAT", "DOD", "H2O", "ZN", "MG", "CA", "NA", "CL", "K", "FE", "MN", "CU"] } }, { stick: { colorscheme: "Jmol", radius: 0.18 }, sphere: { colorscheme: "Jmol", scale: 0.3 } });
+      }
+      if (showIon) {
+        structViewer.setStyle({ resn: ["ZN", "MG", "CA", "NA", "CL", "K", "FE", "MN", "CU"] }, { sphere: { colorscheme: "Jmol", scale: 0.5 } });
+      }
+      if (showWat) {
+        structViewer.setStyle({ resn: ["HOH", "WAT", "DOD", "H2O"] }, { sphere: { color: "#60a5fa", scale: 0.22 } });
+      }
+    }
+
     if (highlightChain && highlightResseq != null) {
       structViewer.addStyle({ chain: highlightChain, resi: highlightResseq }, { stick: { color: "#facc15", radius: 0.3 }, sphere: { color: "#facc15", scale: 0.5 } });
     }
     if (structSurfaceChk && structSurfaceChk.checked) {
       try {
-        structViewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.45, color: "#94a3b8" }, { hetflag: false });
+        structViewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.4, color: "#94a3b8" }, { hetflag: false });
       } catch (_) {}
     }
+    try {
+      structViewer.setClickable({}, true, (atom) => handleAtomPick(atom));
+    } catch (_) {}
     structViewer.render();
   }
 
   function updateBackboneNotice() {
     if (!structViewerNotice || !lastStructData) return;
+    if (lastStructData.has_small_molecule && !(lastStructData.chains || []).length) {
+      structViewerNotice.style.display = "block";
+      structViewerNotice.textContent = `Small molecule (${(lastStructData.format || "").toUpperCase()}, formula ${lastStructData.molecular_formula || "N/A"}) — rendered in Ball-and-Stick / CPK element colors.`;
+      return;
+    }
     if (lastStructData.has_full_backbone === false) {
       const hint = lastStructData.render_hint === "sphere" ? "Sphere" : "Stick";
-      const curStyle = (structStyleSelect && structStyleSelect.value) || "cartoon";
+      const curStyle = (structStyleSelect && structStyleSelect.value) || "auto";
       structViewerNotice.style.display = "block";
       if (curStyle === "cartoon") {
         structViewerNotice.textContent =
-          `Cartoon ribbon is unavailable for skeleton / CA-only structures missing full peptide backbone atoms (N, CA, C, O). Switch Style to ${hint} or Sphere to inspect atoms.`;
+          `Cartoon ribbon is unavailable for skeleton / CA-only structures missing full backbone atoms. Switch Style to ${hint} or Smart Auto.`;
       } else {
         structViewerNotice.textContent =
-          `Incomplete peptide backbone detected (missing N/CA/C/O atoms) — auto-selected ${hint} style because Cartoon ribbon rendering is unavailable for skeleton/CA-only fixtures.`;
+          `Incomplete backbone detected — auto-selected ${hint} style so atoms remain clearly visible.`;
       }
     } else if (structViewer) {
       structViewerNotice.style.display = "none";
@@ -3732,7 +3869,8 @@
       const $3Dmol = await load3DmolScript();
       structViewerBox.innerHTML = "";
       structViewer = $3Dmol.createViewer(structViewerBox, { backgroundColor: "#0f172a" });
-      const molFmt = (fmt || "pdb").toLowerCase() === "mmcif" ? "cif" : "pdb";
+      const rawFmt = (fmt || "pdb").toLowerCase();
+      const molFmt = rawFmt === "mmcif" ? "cif" : (["sdf", "mol", "mol2", "xyz"].includes(rawFmt) ? rawFmt : "pdb");
       structViewer.addModel(rawText, molFmt);
       applyStructStyle(null, null);
       structViewer.zoomTo();
@@ -3742,9 +3880,9 @@
       structViewer = null;
       if (structViewerNotice) {
         structViewerNotice.style.display = "block";
-        structViewerNotice.textContent = "3D WebGL viewer unavailable offline — showing parsed structure data below.";
+        structViewerNotice.textContent = "3D WebGL viewer unavailable offline — showing parsed structure data & clickable atom table below.";
       }
-      structViewerBox.innerHTML = `<div class="struct-viewer-fallback">3D WebGL viewer unavailable offline (${escHtml(err.message)}).<br>All parsed chains, residues, ligands, disulfides, and sequence mappings remain available below.</div>`;
+      structViewerBox.innerHTML = `<div class="struct-viewer-fallback">3D WebGL viewer unavailable offline (${escHtml(err.message)}).<br>All parsed chains, residues, DNA/RNA sequences, small-molecule formulas, atom coordinates, and editing remain available below.</div>`;
     }
   }
 
@@ -3815,14 +3953,71 @@
     const stats = document.getElementById("structStatsGrid");
     if (stats) {
       const totalRes = (data.chains || []).reduce((acc, c) => acc + c.length, 0);
-      stats.innerHTML = `
-        <div class="stat-box"><div class="label">Chains</div><div class="value">${(data.chains || []).length}</div></div>
-        <div class="stat-box"><div class="label">Residues</div><div class="value">${totalRes}</div></div>
-        <div class="stat-box"><div class="label">ATOMs</div><div class="value">${data.atom_count}</div></div>
-        <div class="stat-box"><div class="label">Resolution</div><div class="value">${data.resolution_angstrom != null ? data.resolution_angstrom.toFixed(2) + " Å" : "N/A"}</div></div>
-        <div class="stat-box"><div class="label">Disulfides</div><div class="value">${(data.disulfide_bonds || []).length}</div></div>
-        <div class="stat-box"><div class="label">Ligands / Waters</div><div class="value">${(data.ligands || []).length} / ${data.water_count}</div></div>
-      `;
+      const isSmallMol = data.has_small_molecule && !(data.chains || []).length;
+      if (isSmallMol) {
+        stats.innerHTML = `
+          <div class="stat-box"><div class="label">Format</div><div class="value">${escHtml((data.format || "").toUpperCase())}</div></div>
+          <div class="stat-box"><div class="label">Formula</div><div class="value mono">${escHtml(data.molecular_formula || "—")}</div></div>
+          <div class="stat-box"><div class="label">Atoms</div><div class="value">${escHtml(data.atom_count)}</div></div>
+          <div class="stat-box"><div class="label">Bonds</div><div class="value">${escHtml(data.bond_count || 0)}</div></div>
+          <div class="stat-box"><div class="label">Records</div><div class="value">${escHtml(data.record_count || 1)}</div></div>
+          <div class="stat-box"><div class="label">Style Hint</div><div class="value">Ball &amp; Stick</div></div>
+        `;
+      } else {
+        const typesLabel = (data.molecule_types || []).join(", ") || "—";
+        stats.innerHTML = `
+          <div class="stat-box"><div class="label">Chains</div><div class="value">${(data.chains || []).length}</div></div>
+          <div class="stat-box"><div class="label">Residues / Bases</div><div class="value">${totalRes}</div></div>
+          <div class="stat-box"><div class="label">ATOMs</div><div class="value">${escHtml(data.atom_count)}</div></div>
+          <div class="stat-box"><div class="label">Types</div><div class="value" style="font-size:13px;">${escHtml(typesLabel)}</div></div>
+          <div class="stat-box"><div class="label">Resolution</div><div class="value">${data.resolution_angstrom != null ? data.resolution_angstrom.toFixed(2) + " Å" : "N/A"}</div></div>
+          <div class="stat-box"><div class="label">Ligands / Waters</div><div class="value">${(data.ligands || []).length} / ${escHtml(data.water_count)}</div></div>
+        `;
+      }
+    }
+
+    const isEdited = data.provenance && data.provenance.source_type === "locally_edited";
+    if (structEditedBadge) structEditedBadge.style.display = isEdited ? "inline-flex" : "none";
+    if (structToRnaBtn) {
+      const hasNA = (data.chains || []).some((c) => c.molecule_type === "dna" || c.molecule_type === "rna");
+      structToRnaBtn.style.display = hasNA ? "inline-flex" : "none";
+    }
+    if (structChainVisContainer) {
+      structChainVisContainer.innerHTML = "";
+      (data.chains || []).forEach((ch) => {
+        const lbl = document.createElement("label");
+        lbl.style.cssText = "display:inline-flex; align-items:center; gap:3px; background:#e2e8f0; padding:1px 6px; border-radius:999px;";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !structHiddenChains.has(ch.chain_id);
+        cb.addEventListener("change", () => {
+          if (cb.checked) structHiddenChains.delete(ch.chain_id);
+          else structHiddenChains.add(ch.chain_id);
+          applyStructStyle(null, null);
+        });
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(`${ch.chain_id} (${ch.molecule_type})`));
+        structChainVisContainer.appendChild(lbl);
+      });
+    }
+
+    const atomTable = document.getElementById("structAtomTable");
+    if (atomTable) {
+      const atoms = (data.atoms || []).slice(0, 200);
+      if (!atoms.length) {
+        atomTable.innerHTML = "<tbody><tr><td>No atom records available.</td></tr></tbody>";
+      } else {
+        atomTable.innerHTML =
+          "<thead><tr><th>#</th><th>Atom</th><th>El</th><th>Chain</th><th>Res</th><th>X</th><th>Y</th><th>Z</th><th>B</th></tr></thead><tbody>" +
+          atoms.map((a, idx) => `<tr class="struct-atom-row" data-aidx="${idx}" style="cursor:pointer;"><td>${escHtml(a.serial)}</td><td class="mono">${escHtml(a.name)}</td><td>${escHtml(a.element)}</td><td>${escHtml(a.chain)}</td><td class="mono">${escHtml(a.resname)} ${escHtml(a.resseq)}${escHtml(a.icode || "")}</td><td>${escHtml(a.x)}</td><td>${escHtml(a.y)}</td><td>${escHtml(a.z)}</td><td>${escHtml(a.b_factor)}</td></tr>`).join("") +
+          "</tbody>";
+        atomTable.querySelectorAll(".struct-atom-row").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            const a = atoms[Number(tr.dataset.aidx)];
+            handleAtomPick(a);
+          });
+        });
+      }
     }
 
     if (structChainSelect) {
@@ -3918,15 +4113,14 @@
         return;
       }
       lastStructFormat = data.format || "pdb";
+      structOriginalText = lastStructText;
+      structOriginalFormat = lastStructFormat;
+      structHiddenChains = new Set();
+      structMeasurePicked = [];
       lastStructMap = null;
       structStyleUserForced = false;
-      if (structStyleSelect) {
-        if (data.has_full_backbone === false) {
-          structStyleSelect.value = data.render_hint === "sphere" ? "sphere" : "stick";
-        } else {
-          structStyleSelect.value = "cartoon";
-        }
-      }
+      if (structStyleSelect) structStyleSelect.value = "auto";
+      if (structEditStatus) structEditStatus.textContent = "";
       if (structMapSummary) structMapSummary.textContent = "";
       renderStructureData(data);
       updateBackboneNotice();
@@ -3987,7 +4181,116 @@
     });
   }
   if (structSurfaceChk) structSurfaceChk.addEventListener("change", () => applyStructStyle(null, null));
-  if (structResetViewBtn) structResetViewBtn.addEventListener("click", () => { if (structViewer) { structViewer.zoomTo(); structViewer.render(); } });
+  if (structColorSelect) structColorSelect.addEventListener("change", () => applyStructStyle(null, null));
+  ["structVisProtein", "structVisDna", "structVisRna", "structVisLigands", "structVisIons", "structVisWaters"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", () => applyStructStyle(null, null));
+  });
+  if (structMeasureToggleBtn) {
+    structMeasureToggleBtn.addEventListener("click", () => {
+      structMeasureMode = !structMeasureMode;
+      structMeasurePicked = [];
+      structMeasureToggleBtn.textContent = structMeasureMode ? "Ruler ON (click 2 atoms)" : "Measure Distance (2 clicks)";
+      structMeasureToggleBtn.style.background = structMeasureMode ? "#fef08a" : "";
+      if (structAtomInspectorBar) {
+        structAtomInspectorBar.style.display = structMeasureMode ? "block" : "none";
+        structAtomInspectorBar.textContent = structMeasureMode ? "Ruler active: click any 2 atoms in 3D or the Atom Coordinate Table." : "";
+      }
+    });
+  }
+  document.querySelectorAll(".struct-sample-chip").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const sampleId = btn.dataset.sampleId;
+      try {
+        const resp = await fetch(`${API_URL}/api/v1/structure/samples`);
+        const data = await safeParseJson(resp);
+        if (!resp.ok) return;
+        const found = (data.samples || []).find((s) => s.id === sampleId);
+        if (!found) return;
+        if (structFileInput) structFileInput.value = "";
+        if (structRawInput) structRawInput.value = found.content || "";
+        if (structFormatSelect) structFormatSelect.value = found.format || "auto";
+        if (structFileStatus) {
+          structFileStatus.textContent = `Loaded synthetic fixture: ${found.label}`;
+          structFileStatus.classList.add("ready");
+        }
+        await runStructureParse();
+      } catch (err) {
+        if (structError) structError.textContent = `Backend unreachable: ${err.message}`;
+      }
+    });
+  });
+  document.querySelectorAll(".struct-live-hint").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pdbId = btn.dataset.pdb;
+      switchView("databases");
+      const pdbIn = document.getElementById("dbPdbInput");
+      if (pdbIn && pdbId) pdbIn.value = pdbId;
+    });
+  });
+  if (structApplyEditBtn) {
+    structApplyEditBtn.addEventListener("click", async () => {
+      if (!lastStructText) return;
+      const rmWaters = Boolean(document.getElementById("structEditRemoveWaters")?.checked);
+      const rmLigStr = (document.getElementById("structEditRemoveLigand")?.value || "").trim();
+      const rmLigs = rmLigStr ? rmLigStr.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean) : [];
+      const keepStr = (document.getElementById("structEditKeepChains")?.value || "").trim();
+      const keepChains = keepStr ? keepStr.split(",").map((s) => s.trim()).filter(Boolean) : null;
+      const noteText = (document.getElementById("structEditNote")?.value || "").trim();
+      const annotations = noteText ? [{ label: noteText }] : [];
+      try {
+        const resp = await fetch(`${API_URL}/api/v1/structure/edit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: lastStructText,
+            format: lastStructFormat,
+            remove_waters: rmWaters,
+            remove_ligands: rmLigs,
+            keep_chains: keepChains,
+            annotations,
+          }),
+        });
+        const data = await safeParseJson(resp);
+        if (!resp.ok) {
+          if (structEditStatus) structEditStatus.textContent = `Edit error: ${data.detail || "Failed."}`;
+          return;
+        }
+        lastStructText = data.edited_text;
+        lastStructFormat = data.format;
+        renderStructureData(data.parsed_structure);
+        if (structEditStatus) structEditStatus.textContent = `Applied locally (${data.removed_atoms} atom(s) removed, ${data.kept_atoms} kept). Original preserved.`;
+        await render3DStructure(lastStructText, lastStructFormat);
+      } catch (err) {
+        if (structEditStatus) structEditStatus.textContent = `Edit failed: ${err.message}`;
+      }
+    });
+  }
+  if (structUndoEditBtn) {
+    structUndoEditBtn.addEventListener("click", async () => {
+      if (!structOriginalText) return;
+      lastStructText = structOriginalText;
+      lastStructFormat = structOriginalFormat;
+      if (structRawInput) structRawInput.value = structOriginalText;
+      if (structEditStatus) structEditStatus.textContent = "Reset to original coordinates.";
+      await runStructureParse();
+    });
+  }
+  if (structToRnaBtn) {
+    structToRnaBtn.addEventListener("click", () => {
+      if (!lastStructData) return;
+      const naChain = (lastStructData.chains || []).find((c) => c.molecule_type === "dna" || c.molecule_type === "rna");
+      if (!naChain) return;
+      const rnaSeqEl = document.getElementById("rnaSeqInput");
+      if (rnaSeqEl) rnaSeqEl.value = naChain.sequence;
+      setActiveTrace([
+        { label: `Structure:${naChain.chain_id} (${naChain.molecule_type.toUpperCase()})`, view: "structure" },
+        { label: `Central Dogma / RNA (${naChain.length} nt)`, view: "rna" },
+      ]);
+      switchView("rna");
+    });
+  }
+  if (structResetViewBtn) structResetViewBtn.addEventListener("click", () => { if (structViewer) { structViewer.removeAllShapes(); structViewer.removeAllLabels(); structViewer.zoomTo(); structViewer.render(); } });
   if (structChainSelect) structChainSelect.addEventListener("change", () => renderStructResidues(structChainSelect.value));
 
   if (structMapBtn) {

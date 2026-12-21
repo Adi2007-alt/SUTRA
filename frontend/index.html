@@ -2597,37 +2597,57 @@
       <div class="mode-switcher-header">
         <div>
           <h2 style="margin:0; border:none; padding:0;">Structure &amp; 3D Synchronization</h2>
-          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Parse local PDB/mmCIF files, inspect chains/ligands/disulfide bonds, align protein sequences onto 3D residue numbers, and view via 3Dmol.js (lazy CDN with honest offline fallback).</p>
+          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Parse proteins, DNA, RNA, complexes, and small molecules (<code>PDB</code>, <code>mmCIF</code>, <code>SDF</code>, <code>MOL</code>, <code>MOL2</code>, <code>XYZ</code>). Inspect atoms, measure distances, and apply non-destructive local edits via 3Dmol.js.</p>
         </div>
-        <span class="prov-badge prov-parsed">Parsed from File</span>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="prov-badge prov-parsed" id="structOriginBadge">Parsed from File</span>
+          <span class="prov-badge" id="structEditedBadge" style="display:none; background:#fef3c7; color:#92400e; border:1px solid #f59e0b;">LOCALLY EDITED</span>
+        </div>
       </div>
 
       <div class="two-file-grid">
         <div class="form-group">
-          <label class="form-label" for="structFileInput">Upload PDB / mmCIF File</label>
-          <input type="file" id="structFileInput" accept=".pdb,.ent,.cif,.mmcif,.txt">
-          <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="export-btn" id="structLoadSampleBtn">Load Sample Fixture (Synthetic)</button>
+          <label class="form-label" for="structFileInput">Upload Structure / Molecule File</label>
+          <input type="file" id="structFileInput" accept=".pdb,.ent,.cif,.mmcif,.sdf,.sd,.mol,.mol2,.xyz,.txt">
+          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="export-btn" id="structLoadSampleBtn" title="Synthetic protein/ligand fixture (offline)">Protein Fixture</button>
+            <button type="button" class="export-btn struct-sample-chip" data-sample-id="dna_mini" title="Synthetic minimal DNA duplex (offline)">DNA Fixture</button>
+            <button type="button" class="export-btn struct-sample-chip" data-sample-id="rna_mini" title="Synthetic minimal RNA snippet (offline)">RNA Fixture</button>
+            <button type="button" class="export-btn struct-sample-chip" data-sample-id="small_mol_sdf" title="Synthetic aspirin-like heavy-atom SDF (offline)">Small Molecule SDF</button>
+          </div>
+          <div style="margin-top:6px; font-size:11px; color:#64748b;">
+            Live RCSB PDB examples (in Databases tab):
+            <button type="button" class="link-btn struct-live-hint" data-pdb="4INS">4INS</button> ·
+            <button type="button" class="link-btn struct-live-hint" data-pdb="1BNA">1BNA (DNA)</button> ·
+            <button type="button" class="link-btn struct-live-hint" data-pdb="1EHZ">1EHZ (tRNA)</button> ·
+            <button type="button" class="link-btn struct-live-hint" data-pdb="1TUP">1TUP (p53–DNA)</button>
           </div>
           <div id="structFileStatus" class="file-summary-badge">No structure file loaded.</div>
         </div>
         <div class="form-group">
           <label class="form-label" for="structFormatSelect">Format</label>
           <select id="structFormatSelect" class="form-select">
-            <option value="auto" selected>Auto-detect (PDB / mmCIF)</option>
+            <option value="auto" selected>Auto-detect (PDB / mmCIF / SDF / MOL / MOL2 / XYZ)</option>
             <option value="pdb">PDB</option>
             <option value="mmcif">mmCIF</option>
+            <option value="sdf">SDF</option>
+            <option value="mol">MOL (V2000/V3000)</option>
+            <option value="mol2">MOL2 (Tripos)</option>
+            <option value="xyz">XYZ</option>
           </select>
-          <label style="font-size:12px; color:#334155; margin-top:8px; display:flex; align-items:center; gap:6px;">
-            <input type="checkbox" id="structInferDisulfidesChk" checked>
-            Infer CYS SG–SG disulfides (&le; 2.3 &Aring;, tagged <code>geometry_inferred</code>)
-          </label>
+          <details style="margin-top:8px;">
+            <summary style="font-size:12px; color:#475569; cursor:pointer; font-weight:600;">Advanced Options</summary>
+            <label style="font-size:12px; color:#334155; margin-top:6px; display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" id="structInferDisulfidesChk" checked>
+              Infer CYS SG–SG disulfides (&le; 2.3 &Aring;, tagged <code>geometry_inferred</code>)
+            </label>
+          </details>
         </div>
       </div>
 
       <div class="form-group" style="margin-bottom:12px;">
-        <label class="form-label" for="structRawInput">Or Paste PDB / mmCIF Text</label>
-        <textarea id="structRawInput" rows="5" class="form-select mono" style="font-size:11px;" placeholder="HEADER ... / ATOM ... or data_... / _atom_site..."></textarea>
+        <label class="form-label" for="structRawInput">Or Paste PDB / mmCIF / SDF / MOL / MOL2 / XYZ Text</label>
+        <textarea id="structRawInput" rows="5" class="form-select mono" style="font-size:11px;" placeholder="HEADER ... / ATOM ... or data_... or V2000/V3000 SDF or @<TRIPOS>MOLECULE or XYZ"></textarea>
       </div>
 
       <div class="action-bar" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
@@ -2645,9 +2665,10 @@
         </div>
         <div class="export-btn-group">
           <button type="button" class="export-btn" id="structExportJsonBtn">Export JSON</button>
-          <button type="button" class="export-btn" id="structDownloadRawBtn" title="Download raw PDB or mmCIF structure text">Download Raw PDB/mmCIF</button>
+          <button type="button" class="export-btn" id="structDownloadRawBtn" title="Download raw PDB/mmCIF/SDF structure text (edited or original)">Download Raw File</button>
           <button type="button" class="export-btn" id="structExportPngBtn" title="Save current 3D viewer snapshot as PNG">Save 3D Snapshot (PNG)</button>
-          <button type="button" class="export-btn" id="structToProtBtn">Inspect Chain in Protein Explorer</button>
+          <button type="button" class="export-btn" id="structToProtBtn">Open Protein Chain</button>
+          <button type="button" class="export-btn" id="structToRnaBtn" style="display:none;">Open DNA/RNA Chain</button>
         </div>
       </div>
 
@@ -2659,13 +2680,24 @@
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <label class="form-label" for="structStyleSelect" style="margin:0;">Style:</label>
           <select id="structStyleSelect" class="form-select" style="padding:5px 10px;">
-            <option value="cartoon" selected>Cartoon</option>
+            <option value="auto" selected>Smart Auto</option>
+            <option value="cartoon">Cartoon</option>
+            <option value="ball_and_stick">Ball &amp; Stick</option>
             <option value="stick">Stick</option>
             <option value="sphere">Sphere</option>
+          </select>
+          <label class="form-label" for="structColorSelect" style="margin:0;">Color:</label>
+          <select id="structColorSelect" class="form-select" style="padding:5px 10px;">
+            <option value="chain" selected>By Chain</option>
+            <option value="element">Element (CPK)</option>
+            <option value="ss">Secondary Structure</option>
+            <option value="bfactor">B-factor / pLDDT</option>
+            <option value="base">Nucleotide Base (A/T/U/G/C)</option>
           </select>
           <label style="font-size:12px; color:#334155; display:inline-flex; align-items:center; gap:4px;">
             <input type="checkbox" id="structSurfaceChk"> Surface
           </label>
+          <button type="button" class="export-btn" id="structMeasureToggleBtn" title="Click 2 atoms in 3D or the atom table to measure Å distance">Measure Distance (2 clicks)</button>
           <button type="button" class="export-btn" id="structResetViewBtn">Reset View</button>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
@@ -2674,12 +2706,57 @@
         </div>
       </div>
 
+      <!-- Per-Group & Chain Visibility Controls -->
+      <div id="structVisibilityPanel" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:8px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:8px; font-size:12px;">
+        <strong>Show:</strong>
+        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisProtein" checked> Protein</label>
+        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisDna" checked> DNA</label>
+        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisRna" checked> RNA</label>
+        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisLigands" checked> Ligands</label>
+        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisIons" checked> Ions</label>
+        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisWaters" checked> Waters</label>
+        <span id="structChainVisContainer" style="display:inline-flex; gap:8px; flex-wrap:wrap; margin-left:8px;"></span>
+      </div>
+
       <div id="structViewerNotice" class="info-callout" style="display:none; margin-bottom:8px;"></div>
+      <div id="structAtomInspectorBar" style="display:none; padding:8px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; margin-bottom:8px; font-size:12px; color:#1e3a8a;"></div>
       <div id="structViewerBox" class="struct-viewer-box">
         <div id="structViewerFallback" class="struct-viewer-fallback">
           Click "Parse &amp; Visualize Structure" to load parsed coordinates and initialize 3Dmol.js.
         </div>
       </div>
+
+      <!-- Non-Destructive Structure Editor Panel -->
+      <details style="margin-top:14px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:10px 14px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:700; color:#92400e;">Non-Destructive Structure Editor (creates a new LOCALLY EDITED copy)</summary>
+        <p style="margin:6px 0 10px; font-size:11px; color:#78350f;">Original coordinates are never overwritten. Every edited output carries <code>source_type = "locally_edited"</code>.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+          <label style="font-size:12px; display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structEditRemoveWaters"> Remove waters (HOH)</label>
+          <div class="form-group" style="margin:0; width:150px;">
+            <label class="form-label" for="structEditRemoveLigand" style="font-size:11px;">Remove Ligand (e.g. ZN)</label>
+            <input type="text" id="structEditRemoveLigand" class="form-select" placeholder="e.g. ZN, LIG">
+          </div>
+          <div class="form-group" style="margin:0; width:140px;">
+            <label class="form-label" for="structEditKeepChains" style="font-size:11px;">Keep Chains (e.g. A,B)</label>
+            <input type="text" id="structEditKeepChains" class="form-select" placeholder="all chains">
+          </div>
+          <div class="form-group" style="margin:0; flex:1; min-width:180px;">
+            <label class="form-label" for="structEditNote" style="font-size:11px;">Custom Annotation / Note</label>
+            <input type="text" id="structEditNote" class="form-select" placeholder="e.g. Active site pocket">
+          </div>
+          <button type="button" class="export-btn" id="structApplyEditBtn">Apply Edit</button>
+          <button type="button" class="export-btn" id="structUndoEditBtn">Reset to Original</button>
+        </div>
+        <div id="structEditStatus" style="margin-top:6px; font-size:12px; color:#92400e;"></div>
+      </details>
+
+      <!-- Atom Inspector Table (for offline & precision clicking) -->
+      <details style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:#334155;">Atom Coordinate Table (click rows to inspect or measure distance)</summary>
+        <div id="structAtomTableWrap" style="max-height:220px; overflow:auto; margin-top:8px;">
+          <table id="structAtomTable" style="font-size:11px;"></table>
+        </div>
+      </details>
 
       <!-- Sequence-to-Structure Mapper -->
       <div style="margin-top:18px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">

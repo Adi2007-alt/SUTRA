@@ -39,7 +39,24 @@ NUCLEIC_3_TO_1: dict[str, str] = {
     "A": "A", "C": "C", "G": "G", "T": "T", "U": "U",
     "DA": "A", "DC": "C", "DG": "G", "DT": "T", "DU": "U",
     "ADE": "A", "CYT": "C", "GUA": "G", "THY": "T", "URA": "U",
+    # Common modified DNA/RNA nucleotides (honestly tracked in modified_residues)
+    "DI": "I", "I": "I", "BRU": "U", "5MC": "C", "6MA": "A",
+    "PSU": "U", "M2G": "G", "5MU": "U", "H2U": "U", "1MA": "A",
+    "OMG": "G", "OMC": "C", "OMU": "U", "7MG": "G", "YG": "G",
+    "2MG": "G", "M7G": "G", "MIA": "A", "T6A": "A", "1MG": "G",
 }
+
+DNA_RESNAMES = frozenset({"DA", "DC", "DG", "DT", "DI", "THY", "5MC", "6MA"})
+RNA_RESNAMES = frozenset({
+    "U", "DU", "URA", "PSU", "M2G", "5MU", "H2U", "1MA",
+    "OMG", "OMC", "OMU", "7MG", "YG", "2MG", "M7G", "MIA", "T6A", "1MG", "BRU",
+})
+MODIFIED_NUCLEOTIDES = frozenset({
+    "DI", "I", "BRU", "5MC", "6MA", "PSU", "M2G", "5MU", "H2U", "1MA",
+    "OMG", "OMC", "OMU", "7MG", "YG", "2MG", "M7G", "MIA", "T6A", "1MG",
+})
+# Ambiguous single-letter residues resolved using O2' sugar oxygen or chain context
+AMBIGUOUS_NUCLEIC = frozenset({"A", "C", "G", "ADE", "CYT", "GUA"})
 
 WATER_RESNAMES = frozenset({"HOH", "WAT", "H2O", "DOD", "TIP", "SOL"})
 COMMON_IONS = frozenset({
@@ -48,7 +65,9 @@ COMMON_IONS = frozenset({
 })
 
 BACKBONE_ATOMS = frozenset({"N", "CA", "C", "O"})
-FULL_BACKBONE_THRESHOLD = 0.8  # >= 80% of protein residues have N, CA, C, O
+NUCLEIC_BACKBONE_ATOMS = frozenset({"P", "O5'", "C3'", "C4'"})
+FULL_BACKBONE_THRESHOLD = 0.8  # >= 80% of residues have backbone atoms
+MAX_INSPECT_ATOMS = 5000
 
 STRUCTURE_ASSUMPTIONS = [
     "Only the first MODEL is parsed when a multi-model file (e.g., NMR ensemble) is provided.",
@@ -86,7 +105,7 @@ class ResidueInfo:
 @dataclass
 class ChainInfo:
     chain_id: str
-    molecule_type: str
+    molecule_type: str  # protein | dna | rna | hybrid | ligand | solvent
     sequence: str
     length: int
     residues: list[ResidueInfo] = field(default_factory=list)
@@ -94,6 +113,7 @@ class ChainInfo:
     has_full_backbone: bool = False
     render_hint: str = "stick"
     backbone_coverage_fraction: float = 0.0
+    modified_residues: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -138,6 +158,14 @@ class StructureInfo:
     provenance: dict = field(default_factory=dict)
     has_full_backbone: bool = False
     render_hint: str = "stick"
+    atoms: list[dict] = field(default_factory=list)
+    atoms_truncated: bool = False
+    molecule_types: list[str] = field(default_factory=list)
+    has_protein: bool = False
+    has_dna: bool = False
+    has_rna: bool = False
+    has_hybrid: bool = False
+    has_small_molecule: bool = False
 
     def to_dict(self) -> dict:
         data = asdict(self)
@@ -170,13 +198,34 @@ def _detect_format(text: str) -> str:
     return "pdb"
 
 
-def _classify_residue(resname: str) -> tuple[str, str]:
+def _classify_residue(resname: str, backbone_atoms: Optional[set[str]] = None) -> tuple[str, str]:
     rn = resname.upper()
+    if rn in WATER_RESNAMES:
+        return "X", "solvent"
     if rn in AA_3_TO_1:
         return AA_3_TO_1[rn], "protein"
-    if rn in NUCLEIC_3_TO_1:
+    if rn in DNA_RESNAMES or rn == "T":
+        return NUCLEIC_3_TO_1.get(rn, "T"), "dna"
+    if rn in RNA_RESNAMES:
+        return NUCLEIC_3_TO_1.get(rn, "U"), "rna"
+    if rn in AMBIGUOUS_NUCLEIC:
+        # Presence of 2'-OH oxygen strongly indicates RNA
+        if backbone_atoms and ("O2'" in backbone_atoms or "O2*" in backbone_atoms):
+            return NUCLEIC_3_TO_1[rn], "rna"
         return NUCLEIC_3_TO_1[rn], "nucleic"
-    return "X", "other"
+    return "X", "ligand"
+
+
+def _infer_element(atom_name: str, explicit_element: str = "") -> str:
+    el = re.sub(r"[^A-Za-z]", "", (explicit_element or "").strip())
+    if el:
+        return el[0].upper() + el[1:].lower() if len(el) > 1 else el.upper()
+    nm = re.sub(r"[^A-Za-z]", "", (atom_name or "").strip())
+    if not nm:
+        return "C"
+    if nm.startswith(("FE", "ZN", "MG", "CA", "CL", "NA", "MN", "CU", "BR", "SE")):
+        return nm[0].upper() + nm[1].lower()
+    return nm[0].upper()
 
 
 def _finalize_structure(
@@ -195,6 +244,8 @@ def _finalize_structure(
     warnings: list[str],
     source_label: str,
     infer_disulfides: bool,
+    atoms: Optional[list[dict]] = None,
+    atoms_truncated: bool = False,
 ) -> StructureInfo:
     if atom_count == 0:
         raise StructureParseError(
@@ -208,13 +259,42 @@ def _finalize_structure(
     for chain_id, res_map in residue_buckets.items():
         residues: list[ResidueInfo] = []
         gaps: list[dict] = []
-        type_counts = {"protein": 0, "nucleic": 0, "other": 0}
+        modified_res: list[dict] = []
+        type_counts = {"protein": 0, "dna": 0, "rna": 0, "nucleic": 0, "ligand": 0, "solvent": 0}
         prev_res: Optional[ResidueInfo] = None
 
-        for seq_idx, ((resseq, icode), info) in enumerate(res_map.items(), start=1):
-            code_1, mol_type = _classify_residue(info["resname"])
+        # First pass: inspect residues to resolve ambiguous A/C/G nucleic acids
+        raw_classifications: list[tuple[tuple[int, str], dict, str, str]] = []
+        has_o2_prime = False
+        has_dt_or_t = False
+        has_u = False
+        for key, info in res_map.items():
+            rn_up = info["resname"].upper()
+            bb = info.get("backbone_atoms", set())
+            if "O2'" in bb or "O2*" in bb:
+                has_o2_prime = True
+            if rn_up in DNA_RESNAMES or rn_up == "T":
+                has_dt_or_t = True
+            if rn_up in RNA_RESNAMES:
+                has_u = True
+            c1, mtype = _classify_residue(rn_up, bb)
+            raw_classifications.append((key, info, c1, mtype))
+
+        default_na_type = "rna" if (has_u or (has_o2_prime and not has_dt_or_t)) else "dna"
+
+        for seq_idx, ((resseq, icode), info, code_1, mol_type) in enumerate(raw_classifications, start=1):
+            if mol_type == "nucleic":
+                mol_type = default_na_type
             type_counts[mol_type] += 1
             res_label = _format_res_label(resseq, icode)
+            rn_up = info["resname"].upper()
+            if rn_up in MODIFIED_NUCLEOTIDES:
+                modified_res.append({
+                    "res_label": res_label,
+                    "resname": rn_up,
+                    "mapped_code": code_1,
+                    "note": "Modified nucleotide mapped to closest base symbol.",
+                })
             res = ResidueInfo(
                 chain_id=chain_id,
                 seq_index=seq_idx,
@@ -231,7 +311,7 @@ def _finalize_structure(
             )
             residues.append(res)
 
-            if info["resname"].upper() == "CYS" and info["sg_coords"] is not None:
+            if rn_up == "CYS" and info["sg_coords"] is not None:
                 cys_sg_lookup[(chain_id, resseq, icode)] = info["sg_coords"]
 
             if prev_res is not None and resseq > prev_res.pdb_resseq + 1:
@@ -244,11 +324,27 @@ def _finalize_structure(
                 })
             prev_res = res
 
-        # Majority chain molecule type
-        chain_mol_type = max(type_counts.items(), key=lambda kv: kv[1])[0]
+        # Classify chain accurately: protein, dna, rna, hybrid, ligand, solvent
+        has_p = type_counts["protein"] > 0
+        has_d = type_counts["dna"] > 0
+        has_r = type_counts["rna"] > 0
+        polymer_kinds = sum([has_p, has_d, has_r])
+        if polymer_kinds >= 2:
+            chain_mol_type = "hybrid"
+        elif has_p:
+            chain_mol_type = "protein"
+        elif has_r:
+            chain_mol_type = "rna"
+        elif has_d:
+            chain_mol_type = "dna"
+        elif type_counts["solvent"] > 0 and type_counts["ligand"] == 0:
+            chain_mol_type = "solvent"
+        else:
+            chain_mol_type = "ligand"
+
         seq_str = "".join(r.code_1 for r in residues)
 
-        # Detect peptide backbone completeness (N, CA, C, O)
+        # Detect backbone completeness separately for proteins (N,CA,C,O) and nucleic acids (P/O5'/C3'/C4')
         chain_has_full_bb = False
         chain_bb_fraction = 0.0
         if chain_mol_type == "protein" and residues:
@@ -268,6 +364,20 @@ def _finalize_structure(
             else:
                 max_atoms = max((r.atom_count for r in residues), default=0)
                 chain_render_hint = "sphere" if max_atoms <= 1 else "stick"
+        elif chain_mol_type in ("dna", "rna") and residues:
+            na_entries = list(res_map.values())
+            if na_entries:
+                full_cnt = sum(
+                    1 for info in na_entries
+                    if len(NUCLEIC_BACKBONE_ATOMS.intersection(info.get("backbone_atoms", ()))) >= 2
+                )
+                chain_bb_fraction = round(full_cnt / len(na_entries), 3)
+                chain_has_full_bb = chain_bb_fraction >= FULL_BACKBONE_THRESHOLD
+            chain_render_hint = "nucleic_cartoon" if chain_has_full_bb else "stick"
+        elif chain_mol_type == "hybrid":
+            chain_has_full_bb = True
+            chain_bb_fraction = 1.0
+            chain_render_hint = "cartoon"
         else:
             max_atoms = max((r.atom_count for r in residues), default=0)
             chain_render_hint = "stick" if max_atoms > 1 else "sphere"
@@ -283,6 +393,7 @@ def _finalize_structure(
                 has_full_backbone=chain_has_full_bb,
                 render_hint=chain_render_hint,
                 backbone_coverage_fraction=chain_bb_fraction,
+                modified_residues=modified_res,
             )
         )
 
@@ -355,6 +466,13 @@ def _finalize_structure(
                     )
 
     protein_chains = [ch for ch in chains if ch.molecule_type == "protein"]
+    dna_chains = [ch for ch in chains if ch.molecule_type == "dna"]
+    rna_chains = [ch for ch in chains if ch.molecule_type == "rna"]
+    hybrid_chains = [ch for ch in chains if ch.molecule_type == "hybrid"]
+    mol_types_present = sorted({ch.molecule_type for ch in chains})
+    if any(not l.is_ion for l in ligands):
+        mol_types_present.append("small_molecule")
+
     if protein_chains:
         struct_has_full_backbone = all(ch.has_full_backbone for ch in protein_chains)
         if struct_has_full_backbone:
@@ -371,11 +489,24 @@ def _finalize_structure(
                 f"{', '.join(incomplete_ids)}; Cartoon ribbon rendering is unavailable — "
                 f"defaulting to '{struct_render_hint}' representation."
             )
+    elif dna_chains or rna_chains:
+        na_chains = dna_chains + rna_chains
+        struct_has_full_backbone = all(ch.has_full_backbone for ch in na_chains)
+        struct_render_hint = "nucleic_cartoon" if struct_has_full_backbone else "stick"
+    elif hybrid_chains:
+        struct_has_full_backbone = True
+        struct_render_hint = "cartoon"
     else:
         struct_has_full_backbone = False
         struct_render_hint = "stick" if any(
             r.atom_count > 1 for ch in chains for r in ch.residues
         ) else "sphere"
+
+    if any(ch.modified_residues for ch in chains):
+        mod_cnt = sum(len(ch.modified_residues) for ch in chains)
+        warnings.append(
+            f"Found {mod_cnt} modified nucleotide residue(s); mapped honestly to closest standard base symbol."
+        )
 
     if any(ch.gaps for ch in chains):
         total_gaps = sum(len(ch.gaps) for ch in chains)
@@ -418,6 +549,14 @@ def _finalize_structure(
         provenance=provenance,
         has_full_backbone=struct_has_full_backbone,
         render_hint=struct_render_hint,
+        atoms=atoms or [],
+        atoms_truncated=atoms_truncated,
+        molecule_types=mol_types_present,
+        has_protein=bool(protein_chains or hybrid_chains),
+        has_dna=bool(dna_chains or hybrid_chains),
+        has_rna=bool(rna_chains),
+        has_hybrid=bool(hybrid_chains),
+        has_small_molecule=any(not l.is_ion for l in ligands),
     )
 
 
@@ -433,6 +572,8 @@ def _parse_pdb(text: str, source_label: str, infer_disulfides: bool) -> Structur
     ligand_buckets: dict[tuple[str, str, int, str], int] = {}
     water_keys: set[tuple[str, int, str]] = set()
     ssbond_records: list[DisulfideBond] = []
+    inspect_atoms: list[dict] = []
+    atoms_truncated = False
 
     atom_count = 0
     hetatm_count = 0
@@ -506,6 +647,34 @@ def _parse_pdb(text: str, source_label: str, infer_disulfides: bool) -> Structur
             resname = line[17:20].strip().upper() or "UNK"
             chain_id = line[21:22].strip() or "A"
             icode = line[26:27].strip()
+            try:
+                serial = int(line[6:11].strip())
+            except ValueError:
+                serial = atom_count + hetatm_count + 1
+            try:
+                b_factor = float(line[60:66].strip()) if len(line) >= 66 and line[60:66].strip() else 0.0
+            except ValueError:
+                b_factor = 0.0
+            explicit_el = line[76:78].strip() if len(line) >= 78 else ""
+            element = _infer_element(atom_name, explicit_el)
+
+            if len(inspect_atoms) < MAX_INSPECT_ATOMS:
+                inspect_atoms.append({
+                    "serial": serial,
+                    "name": atom_name,
+                    "element": element,
+                    "chain": chain_id,
+                    "resname": resname,
+                    "resseq": resseq,
+                    "icode": icode,
+                    "x": round(x, 3),
+                    "y": round(y, 3),
+                    "z": round(z, 3),
+                    "b_factor": round(b_factor, 2),
+                    "record_type": rec.strip(),
+                })
+            else:
+                atoms_truncated = True
 
             if rec == "ATOM  ":
                 atom_count += 1
@@ -525,8 +694,8 @@ def _parse_pdb(text: str, source_label: str, infer_disulfides: bool) -> Structur
                     },
                 )
                 res_entry["atom_count"] += 1
-                if atom_name in BACKBONE_ATOMS:
-                    res_entry["backbone_atoms"].add(atom_name)
+                if atom_name in BACKBONE_ATOMS or atom_name in NUCLEIC_BACKBONE_ATOMS or atom_name in ("O2'", "O2*"):
+                    res_entry["backbone_atoms"].add(atom_name.replace("*", "'"))
                 if atom_name == "CA" and res_entry["ca_coords"] is None:
                     res_entry["ca_coords"] = (x, y, z)
                 elif atom_name == "SG" and res_entry["sg_coords"] is None:
@@ -560,6 +729,8 @@ def _parse_pdb(text: str, source_label: str, infer_disulfides: bool) -> Structur
         warnings=warnings,
         source_label=source_label,
         infer_disulfides=infer_disulfides,
+        atoms=inspect_atoms,
+        atoms_truncated=atoms_truncated,
     )
 
 
@@ -668,6 +839,8 @@ def _parse_mmcif(text: str, source_label: str, infer_disulfides: bool) -> Struct
     water_keys: set[tuple[str, int, str]] = set()
     ssbond_records: list[DisulfideBond] = []
     warnings: list[str] = []
+    inspect_atoms: list[dict] = []
+    atoms_truncated = False
     atom_count = 0
     hetatm_count = 0
     first_model: Optional[str] = None
@@ -740,6 +913,36 @@ def _parse_mmcif(text: str, source_label: str, infer_disulfides: bool) -> Struct
                 resname = (_col(row, "_atom_site.auth_comp_id", "_atom_site.label_comp_id") or "UNK").upper()
                 chain_id = _col(row, "_atom_site.auth_asym_id", "_atom_site.label_asym_id") or "A"
                 icode = _col(row, "_atom_site.pdbx_PDB_ins_code") or ""
+                serial_raw = _col(row, "_atom_site.id")
+                try:
+                    serial = int(serial_raw) if serial_raw else (atom_count + hetatm_count + 1)
+                except ValueError:
+                    serial = atom_count + hetatm_count + 1
+                bf_raw = _col(row, "_atom_site.B_iso_or_equiv")
+                try:
+                    b_factor = float(bf_raw) if bf_raw else 0.0
+                except ValueError:
+                    b_factor = 0.0
+                el_raw = _col(row, "_atom_site.type_symbol") or ""
+                element = _infer_element(atom_name, el_raw)
+
+                if len(inspect_atoms) < MAX_INSPECT_ATOMS:
+                    inspect_atoms.append({
+                        "serial": serial,
+                        "name": atom_name,
+                        "element": element,
+                        "chain": chain_id,
+                        "resname": resname,
+                        "resseq": resseq,
+                        "icode": icode,
+                        "x": round(x, 3),
+                        "y": round(y, 3),
+                        "z": round(z, 3),
+                        "b_factor": round(b_factor, 2),
+                        "record_type": group,
+                    })
+                else:
+                    atoms_truncated = True
 
                 if group == "ATOM":
                     atom_count += 1
@@ -759,8 +962,8 @@ def _parse_mmcif(text: str, source_label: str, infer_disulfides: bool) -> Struct
                         },
                     )
                     res_entry["atom_count"] += 1
-                    if atom_name in BACKBONE_ATOMS:
-                        res_entry["backbone_atoms"].add(atom_name)
+                    if atom_name in BACKBONE_ATOMS or atom_name in NUCLEIC_BACKBONE_ATOMS or atom_name in ("O2'", "O2*"):
+                        res_entry["backbone_atoms"].add(atom_name.replace("*", "'"))
                     if atom_name == "CA" and res_entry["ca_coords"] is None:
                         res_entry["ca_coords"] = (x, y, z)
                     elif atom_name == "SG" and res_entry["sg_coords"] is None:
@@ -792,6 +995,8 @@ def _parse_mmcif(text: str, source_label: str, infer_disulfides: bool) -> Struct
         warnings=warnings,
         source_label=source_label,
         infer_disulfides=infer_disulfides,
+        atoms=inspect_atoms,
+        atoms_truncated=atoms_truncated,
     )
 
 

@@ -1039,6 +1039,129 @@ def list_genetic_codes_endpoint() -> dict:
 # =========================================================================
 
 
+_SYNTHETIC_DNA_SAMPLE_PDB = """HEADER    SYNTHETIC DNA TEST FIXTURE              01-JAN-26   SDNA
+TITLE     SYNTHETIC MINIMAL DNA DUPLEX SNIPPET (NON-EXPERIMENTAL TEST FIXTURE)
+REMARK   1 Synthetic coordinates generated solely for offline SŪTRA UI/test demos.
+ATOM      1  P    DA A   1       0.000   0.000   0.000  1.00 10.00           P
+ATOM      2  O5'  DA A   1       1.400   0.200   0.400  1.00 10.00           O
+ATOM      3  C4'  DA A   1       2.500   0.800   0.900  1.00 10.00           C
+ATOM      4  C3'  DA A   1       3.600   0.100   1.600  1.00 10.00           C
+ATOM      5  P    DT A   2       4.800   0.800   2.500  1.00 10.00           P
+ATOM      6  O5'  DT A   2       5.600   1.500   3.400  1.00 10.00           O
+ATOM      7  C4'  DT A   2       6.500   2.100   4.100  1.00 10.00           C
+ATOM      8  C3'  DT A   2       7.400   1.400   5.000  1.00 10.00           C
+ATOM      9  P    DG A   3       8.400   2.200   5.900  1.00 10.00           P
+ATOM     10  O5'  DG A   3       9.200   2.800   6.700  1.00 10.00           O
+ATOM     11  C4'  DG A   3      10.100   3.400   7.500  1.00 10.00           C
+ATOM     12  C3'  DG A   3      10.900   2.700   8.400  1.00 10.00           C
+ATOM     13  P    DC A   4      11.800   3.400   9.300  1.00 10.00           P
+ATOM     14  O5'  DC A   4      12.600   4.100  10.100  1.00 10.00           O
+ATOM     15  C4'  DC A   4      13.400   4.700  10.900  1.00 10.00           C
+ATOM     16  C3'  DC A   4      14.300   4.000  11.800  1.00 10.00           C
+ATOM     17  P    DG B   1      13.400   0.500  11.200  1.00 10.00           P
+ATOM     18  O5'  DG B   1      12.500   0.000  10.200  1.00 10.00           O
+ATOM     19  C4'  DG B   1      11.600  -0.600   9.400  1.00 10.00           C
+ATOM     20  C3'  DG B   1      10.700   0.100   8.500  1.00 10.00           C
+ATOM     21  P    DC B   2       9.700  -0.500   7.600  1.00 10.00           P
+ATOM     22  O5'  DC B   2       8.800  -1.100   6.700  1.00 10.00           O
+ATOM     23  C4'  DC B   2       7.900  -1.700   5.800  1.00 10.00           C
+ATOM     24  C3'  DC B   2       7.000  -1.000   4.900  1.00 10.00           C
+ATOM     25  P    DA B   3       6.000  -1.600   4.000  1.00 10.00           P
+ATOM     26  O5'  DA B   3       5.100  -2.200   3.100  1.00 10.00           O
+ATOM     27  C4'  DA B   3       4.200  -2.800   2.200  1.00 10.00           C
+ATOM     28  C3'  DA B   3       3.300  -2.100   1.300  1.00 10.00           C
+ATOM     29  P    DT B   4       2.300  -2.700   0.400  1.00 10.00           P
+ATOM     30  O5'  DT B   4       1.400  -3.300  -0.400  1.00 10.00           O
+ATOM     31  C4'  DT B   4       0.500  -3.900  -1.200  1.00 10.00           C
+ATOM     32  C3'  DT B   4      -0.400  -3.200  -2.100  1.00 10.00           C
+HETATM   33  MG   MG A 101       6.200   0.200   4.500  1.00 15.00          MG
+HETATM   34  O   HOH A 201       2.100   2.500   1.200  1.00 20.00           O
+END
+"""
+
+_SYNTHETIC_RNA_SAMPLE_PDB = """HEADER    SYNTHETIC RNA TEST FIXTURE              01-JAN-26   SRNA
+TITLE     SYNTHETIC MINIMAL RNA SNIPPET (NON-EXPERIMENTAL TEST FIXTURE)
+REMARK   1 Synthetic coordinates generated solely for offline SŪTRA UI/test demos.
+ATOM      1  P     A A   1       0.000   0.000   0.000  1.00 12.00           P
+ATOM      2  O5'   A A   1       1.300   0.300   0.500  1.00 12.00           O
+ATOM      3  C4'   A A   1       2.400   0.900   1.100  1.00 12.00           C
+ATOM      4  C3'   A A   1       3.500   0.200   1.800  1.00 12.00           C
+ATOM      5  O2'   A A   1       4.100  -0.800   1.000  1.00 12.00           O
+ATOM      6  P     U A   2       4.700   1.100   2.700  1.00 12.00           P
+ATOM      7  O5'   U A   2       5.600   1.800   3.600  1.00 12.00           O
+ATOM      8  C4'   U A   2       6.500   2.400   4.400  1.00 12.00           C
+ATOM      9  C3'   U A   2       7.400   1.700   5.300  1.00 12.00           C
+ATOM     10  O2'   U A   2       8.000   0.700   4.500  1.00 12.00           O
+ATOM     11  P     G A   3       8.500   2.500   6.200  1.00 12.00           P
+ATOM     12  O5'   G A   3       9.300   3.200   7.000  1.00 12.00           O
+ATOM     13  C4'   G A   3      10.200   3.800   7.800  1.00 12.00           C
+ATOM     14  C3'   G A   3      11.000   3.100   8.700  1.00 12.00           C
+ATOM     15  O2'   G A   3      11.600   2.100   7.900  1.00 12.00           O
+ATOM     16  P     C A   4      12.100   3.800   9.600  1.00 12.00           P
+ATOM     17  O5'   C A   4      12.900   4.500  10.400  1.00 12.00           O
+ATOM     18  C4'   C A   4      13.700   5.100  11.200  1.00 12.00           C
+ATOM     19  C3'   C A   4      14.600   4.400  12.100  1.00 12.00           C
+ATOM     20  O2'   C A   4      15.200   3.400  11.300  1.00 12.00           O
+HETATM   21  O   HOH A 201       3.200   2.600   2.100  1.00 22.00           O
+END
+"""
+
+_SYNTHETIC_SMALL_MOL_SDF = """Aspirin-Synthetic-Fixture
+  SUTRA   3D Synthetic Test Fixture (non-experimental)
+
+ 13 13  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3900    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0850    1.2040    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3900    2.4080    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    2.4080    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6950    1.2040    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.1300   -1.2800    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5300   -2.3400    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    3.4700   -1.2200    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.7200   -1.1800    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.0800   -1.1500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.6800   -0.0900    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.7500   -2.4900    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  2  0  0  0  0
+  2  3  1  0  0  0  0
+  3  4  2  0  0  0  0
+  4  5  1  0  0  0  0
+  5  6  2  0  0  0  0
+  6  1  1  0  0  0  0
+  2  7  1  0  0  0  0
+  7  8  2  0  0  0  0
+  7  9  1  0  0  0  0
+  1 10  1  0  0  0  0
+ 10 11  1  0  0  0  0
+ 11 12  2  0  0  0  0
+ 11 13  1  0  0  0  0
+M  END
+> <NOTE>
+Synthetic minimal aspirin-like heavy-atom test fixture (not experimentally solved).
+
+$$$$
+"""
+
+
+class StructureEditRequest(BaseModel):
+    content: str
+    format: str = "auto"
+    source_label: str = "direct-input"
+    remove_waters: bool = False
+    remove_ligands: Optional[list[str]] = None
+    remove_all_hetatm: bool = False
+    keep_chains: Optional[list[str]] = None
+    rename_chains: Optional[dict[str, str]] = None
+    annotations: Optional[list[dict[str, Any]]] = None
+
+
+class StructureMeasureRequest(BaseModel):
+    atom_a: dict[str, Any]
+    atom_b: dict[str, Any]
+    atom_c: Optional[dict[str, Any]] = None
+
+
 @app.get("/api/v1/structure/sample")
 def get_sample_structure_endpoint() -> dict:
     """Return the bundled synthetic mini PDB fixture for offline demos/tests."""
@@ -1054,6 +1177,63 @@ def get_sample_structure_endpoint() -> dict:
     }
 
 
+@app.get("/api/v1/structure/samples")
+def get_structure_samples_endpoint() -> dict:
+    """Return minimal offline synthetic fixtures for Protein, DNA, RNA, and Small Molecule."""
+    sample_path = Path(__file__).resolve().parent.parent / "sample_data" / "sample_insulin_b_chain_mini.pdb"
+    prot_content = sample_path.read_text(encoding="utf-8") if sample_path.is_file() else ""
+    return {
+        "samples": [
+            {
+                "id": "protein_mini",
+                "label": "Protein / Ligand (Synthetic Fixture)",
+                "molecule_type": "protein",
+                "format": "pdb",
+                "filename": "sample_insulin_b_chain_mini.pdb",
+                "is_synthetic_fixture": True,
+                "note": "Synthetic minimal protein/ligand fixture (non-experimental).",
+                "content": prot_content,
+            },
+            {
+                "id": "dna_mini",
+                "label": "DNA Duplex (Synthetic Fixture)",
+                "molecule_type": "dna",
+                "format": "pdb",
+                "filename": "synthetic_dna_duplex.pdb",
+                "is_synthetic_fixture": True,
+                "note": "Synthetic minimal 4-bp DNA snippet (non-experimental). For live experimental DNA, try PDB 1BNA.",
+                "content": _SYNTHETIC_DNA_SAMPLE_PDB,
+            },
+            {
+                "id": "rna_mini",
+                "label": "RNA Snippet (Synthetic Fixture)",
+                "molecule_type": "rna",
+                "format": "pdb",
+                "filename": "synthetic_rna_snippet.pdb",
+                "is_synthetic_fixture": True,
+                "note": "Synthetic minimal 4-nt RNA snippet with 2'-OH (non-experimental). For live experimental tRNA, try PDB 1EHZ.",
+                "content": _SYNTHETIC_RNA_SAMPLE_PDB,
+            },
+            {
+                "id": "small_mol_sdf",
+                "label": "Small Molecule SDF (Synthetic Fixture)",
+                "molecule_type": "small_molecule",
+                "format": "sdf",
+                "filename": "synthetic_aspirin_fixture.sdf",
+                "is_synthetic_fixture": True,
+                "note": "Synthetic minimal aspirin-like heavy-atom SDF (non-experimental). For live data, search 'aspirin' in PubChem.",
+                "content": _SYNTHETIC_SMALL_MOL_SDF,
+            },
+        ],
+        "live_pdb_hints": [
+            {"pdb_id": "4INS", "label": "4INS (Insulin)"},
+            {"pdb_id": "1BNA", "label": "1BNA (B-DNA)"},
+            {"pdb_id": "1EHZ", "label": "1EHZ (tRNA)"},
+            {"pdb_id": "1TUP", "label": "1TUP (p53–DNA complex)"},
+        ],
+    }
+
+
 @app.post("/api/v1/structure/parse")
 async def parse_structure_endpoint(
     file: UploadFile = File(None),
@@ -1061,8 +1241,13 @@ async def parse_structure_endpoint(
     format: str = Form(default="auto"),
     infer_disulfides: bool = Form(default=True),
 ) -> dict:
-    """Parse a PDB or mmCIF structure upload or pasted text into structured metadata."""
+    """Parse PDB, mmCIF, SDF, MOL, MOL2, or XYZ structure input into structured metadata."""
     from structure.parser import StructureParseError, parse_structure
+    from structure.small_molecule import (
+        SmallMoleculeParseError,
+        detect_structure_format,
+        parse_small_molecule,
+    )
 
     source_label = "direct-input"
     raw_text = ""
@@ -1077,29 +1262,67 @@ async def parse_structure_endpoint(
         except UnicodeDecodeError as exc:
             raise HTTPException(status_code=400, detail="Structure file is not valid UTF-8 text.") from exc
         source_label = _sanitize_upload_filename(file.filename, fallback="structure.pdb")
-        if fmt_hint == "auto":
-            suffix = Path(source_label).suffix.lower()
-            if suffix in (".cif", ".mmcif"):
-                fmt_hint = "mmcif"
-            elif suffix in (".pdb", ".ent"):
-                fmt_hint = "pdb"
     elif content is not None and content.strip():
         raw_text = content
     else:
         raise HTTPException(
             status_code=400,
-            detail="Provide either a PDB/mmCIF 'file' upload or raw structure 'content'.",
+            detail="Provide either a structure 'file' upload (PDB/mmCIF/SDF/MOL/MOL2/XYZ) or raw structure 'content'.",
         )
+
+    detected = detect_structure_format(raw_text, source_label) if fmt_hint in ("", "auto") else fmt_hint
+    if detected in ("sdf", "sd", "mol", "mol2", "xyz"):
+        try:
+            return parse_small_molecule(raw_text, fmt=detected, source_label=source_label)
+        except SmallMoleculeParseError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
 
     try:
         info = parse_structure(
             raw_text,
-            fmt=fmt_hint,
+            fmt=detected if detected in ("pdb", "ent", "cif", "mmcif") else "auto",
             source_label=source_label,
             infer_disulfides=infer_disulfides,
         )
         return info.to_dict()
     except StructureParseError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/v1/structure/edit")
+def edit_structure_endpoint(req: StructureEditRequest) -> dict:
+    """Apply non-destructive edits and return new coordinate text + re-parsed metadata."""
+    from structure.editor import StructureEditError, apply_structure_edits
+    from structure.parser import StructureParseError
+    from structure.small_molecule import SmallMoleculeParseError
+
+    try:
+        return apply_structure_edits(
+            text=req.content,
+            fmt=req.format,
+            source_label=req.source_label,
+            remove_waters=req.remove_waters,
+            remove_ligands=req.remove_ligands,
+            remove_all_hetatm=req.remove_all_hetatm,
+            keep_chains=req.keep_chains,
+            rename_chains=req.rename_chains,
+            annotations=req.annotations,
+        )
+    except (StructureEditError, StructureParseError, SmallMoleculeParseError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/v1/structure/measure")
+def measure_structure_endpoint(req: StructureMeasureRequest) -> dict:
+    """Compute distance (2 atoms, Å) or angle (3 atoms, degrees)."""
+    from structure.editor import StructureEditError, calculate_angle, calculate_distance
+
+    try:
+        out: dict[str, Any] = {"distance": calculate_distance(req.atom_a, req.atom_b)}
+        if req.atom_c is not None:
+            out["angle"] = calculate_angle(req.atom_a, req.atom_b, req.atom_c)
+        return out
+    except (StructureEditError, KeyError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
 

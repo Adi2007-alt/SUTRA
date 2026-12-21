@@ -232,6 +232,14 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 3 - depends on Tier 2 and/or external data
 
+- [DONE] M-STRUCTURE-ALL: Full biomolecular & small-molecule Structure 3D
+  support (`structure/small_molecule.py` for SDF/MOL V2000-V3000/MOL2/XYZ,
+  `structure/parser.py` DNA/RNA/hybrid/ligand/solvent classification + nucleic
+  backbone detection + modified nucleotide mapping + per-atom inspection,
+  `structure/editor.py` non-destructive editing & Å distance/angle math tagged
+  `locally_edited`), `/api/v1/structure/{samples,edit,measure}` routes, and
+  interactive 3D viewer controls (base colors, visibility toggles, 2-click ruler,
+  non-destructive editor, sample chips).
 - [DONE] M-UNIVERSAL-SEARCH: Pure-Python concurrent ID + free-text name search
   engine (`databases/universal_search.py`), hardened Rhea/ChEBI 2.0 parsing,
   `POST /api/v1/db/universal-search` with auto history logging, and smart

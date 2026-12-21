@@ -32,11 +32,13 @@ that vision into ordered, dependency-aware, testable milestones.
   `/genetic-codes`, `/codons`, `/amino-acids`, `/structure/sample`, `/structure/parse`,
   `/structure/map-sequence`, `/db/ncbi/{acc}`, `/db/uniprot/{acc}`, `/db/pdb/{id}`,
   `/db/cache/stats`, `/db/cache`, and all `/export/*` routes).
-- Frontend: responsive vanilla JS PWA (service worker v14) covering Sequence Analysis,
+- Frontend: responsive vanilla JS PWA (service worker v15) covering Sequence Analysis,
   Comparison & Gapped Alignment, Codon Explorer, Central Dogma / RNA, Mutation Lab,
-  Protein Explorer, Structure 3D (lazy 3Dmol.js with offline fallback), Databases,
-  Active Trace handoffs, collapsible Trace History & Provenance Inspector, and
-  universal reproducible JSON exports.
+  Protein Explorer, Structure 3D (pinned 3Dmol.js v2.5.5, backbone auto-fallback,
+  raw PDB/mmCIF & PNG exports), dynamic Databases DataHub (12 providers + facet
+  picker + provenance badges), persistent Fetch History tab, Unified Data Library
+  tab (multi-file drag-and-drop import, smart routing, Bulk Export ZIP), Active Trace
+  handoffs, collapsible Trace History & Provenance Inspector, and universal JSON exports.
 - Quality & CI: AST architecture boundary tests, full insulin end-to-end smoke test,
   and `.github/workflows/ci.yml` (Python 3.12–3.14 + Node JS check).
 - Tests: 305 total, all passing (0 errors, 1 known Starlette httpx deprecation warning).
@@ -159,6 +161,13 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   badges and one-click Trace handoffs to RNA, Mutation Lab, Protein Explorer,
   and Structure 3D (SW v13). Updated `.gitignore` to ignore SQLite caches.
   295 tests passing.
+- [DONE] M-DATAHUB-UI: Dynamic **Databases** tab driven by
+  `GET /api/v1/db/providers` with facet checkboxes, honest provenance badges,
+  cache/auto-save controls, and excluded-provider notice; new **History** tab
+  (search/filters, Re-open, Re-fetch bypass cache, Open in Library, Delete, Clear);
+  new **Data Library** tab (multi-file drag-and-drop import, type filters,
+  row-selection **Bulk Export ZIP**, smart "Open in..." routing, preview modal).
+  Service Worker bumped to `v15` and `SUTRA_VERSION` bumped to `0.9.0`.
 - [DONE] M-HISTORY-LIBRARY: Added SQLite-backed `databases/store.py` reusing
   `SUTRA_DB_CACHE_PATH` for `fetch_history` and `datasets` (Unified Data Library
   with SHA-256 checksums, 10 MB size limit HTTP 413, bulk auto-classification

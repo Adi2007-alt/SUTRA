@@ -82,6 +82,93 @@
   .prov-parsed { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
   .prov-inferred { background: #fef3c7; color: #92400e; border-color: #fde68a; }
   .prov-retrieved { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+  .prov-experimental { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .prov-predicted { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+  .prov-curated { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+  .prov-error { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+  .facet-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .facet-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: #1e293b;
+    cursor: pointer;
+  }
+  .provider-chip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .provider-chip {
+    text-align: left;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 11px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .provider-chip:hover { border-color: #0284c7; background: #f0f9ff; }
+  .provider-chip.active { border-color: #0284c7; background: #e0f2fe; box-shadow: 0 0 0 2px rgba(2,132,199,0.18); }
+  .provider-chip-name { font-size: 13px; font-weight: 700; color: #0f172a; display: block; }
+  .provider-chip-cat { font-size: 11px; color: #475569; text-transform: capitalize; }
+  .lib-dropzone {
+    border: 2px dashed #94a3b8;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    background: #f8fafc;
+    color: #334155;
+    transition: border-color 0.15s, background 0.15s;
+    cursor: pointer;
+  }
+  .lib-dropzone.dragover { border-color: #0284c7; background: #e0f2fe; }
+  .data-type-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+  .data-type-dna { background: #dbeafe; color: #1e40af; }
+  .data-type-rna { background: #f3e8ff; color: #6b21a8; }
+  .data-type-protein { background: #dcfce7; color: #166534; }
+  .data-type-structure { background: #cffafe; color: #155e75; }
+  .data-type-pathway { background: #fef3c7; color: #92400e; }
+  .data-type-reaction { background: #ffedd5; color: #9a3412; }
+  .data-type-chemical { background: #fce7f3; color: #9d174d; }
+  .data-type-variant { background: #fee2e2; color: #991b1b; }
+  .data-type-literature { background: #e0e7ff; color: #3730a3; }
+  .sutra-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .sutra-modal-card {
+    background: #fff;
+    border-radius: 10px;
+    max-width: 860px;
+    width: 100%;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+  }
 
   /* Structure 3D Viewer */
   .struct-viewer-box {
@@ -1455,6 +1542,8 @@
     <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" tabindex="-1">Protein Explorer</button>
     <button class="nav-btn" id="navStructureBtn" role="tab" aria-selected="false" aria-controls="viewStructure" data-view="structure" tabindex="-1">Structure 3D</button>
     <button class="nav-btn" id="navDatabasesBtn" role="tab" aria-selected="false" aria-controls="viewDatabases" data-view="databases" tabindex="-1">Databases</button>
+    <button class="nav-btn" id="navHistoryBtn" role="tab" aria-selected="false" aria-controls="viewHistory" data-view="history" tabindex="-1">History</button>
+    <button class="nav-btn" id="navLibraryBtn" role="tab" aria-selected="false" aria-controls="viewLibrary" data-view="library" tabindex="-1">Data Library</button>
   </nav>
 
   <!-- Active Trace Breadcrumb Bar (M-TRACE) -->
@@ -2644,14 +2733,14 @@
   </div>
 
   <!-- ================================================================== -->
-  <!-- VIEW 8: Databases (M-DATABASES)                                    -->
+  <!-- VIEW 8: Databases DataHub (M-DATAHUB-UI)                           -->
   <!-- ================================================================== -->
   <div id="viewDatabases" class="view-panel" role="tabpanel" aria-labelledby="navDatabasesBtn">
     <div class="card">
       <div class="mode-switcher-header">
         <div>
-          <h2 style="margin:0; border:none; padding:0;">Biological Database Integration</h2>
-          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Retrieve live records from authoritative public APIs with local SQLite TTL caching. Every result carries a <span class="prov-badge prov-retrieved">Database Retrieved</span> provenance tag distinguishing it from SUTRA computed outputs.</p>
+          <h2 style="margin:0; border:none; padding:0;">Biological Database Hub</h2>
+          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Providers are loaded dynamically from the backend registry. Select a database, choose exact data facets to fetch, and inspect honest provenance badges (<span class="prov-badge prov-experimental">Experimental</span> <span class="prov-badge prov-predicted">Predicted</span> <span class="prov-badge prov-curated">Curated</span> <span class="prov-badge prov-retrieved">Database Retrieved</span>).</p>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <span id="dbCacheStatsLabel" style="font-size:12px; color:#475569;">Cache: —</span>
@@ -2659,35 +2748,53 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
-        <!-- NCBI Card -->
-        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px;">
-          <h3 style="margin:0 0 4px; font-size:15px; color:#1a2634;">NCBI RefSeq / GenBank</h3>
-          <p style="margin:0 0 10px; font-size:12px; color:#64748b;">Nucleotide or protein FASTA via E-utilities. Examples: <code>NM_000207.3</code>, <code>NM_008387.5</code>, <code>NP_000198.1</code>.</p>
-          <input type="text" id="dbNcbiInput" class="form-select mono" style="width:100%; margin-bottom:8px;" value="NM_000207.3" placeholder="e.g. NM_000207.3">
-          <button type="button" id="dbNcbiFetchBtn" style="width:100%; padding:8px;">Fetch from NCBI</button>
-        </div>
-
-        <!-- UniProt Card -->
-        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px;">
-          <h3 style="margin:0 0 4px; font-size:15px; color:#1a2634;">UniProtKB REST</h3>
-          <p style="margin:0 0 10px; font-size:12px; color:#64748b;">Curated protein metadata, sequence, features &amp; PDB links. Example: <code>P01308</code> (human insulin).</p>
-          <input type="text" id="dbUniprotInput" class="form-select mono" style="width:100%; margin-bottom:8px;" value="P01308" placeholder="e.g. P01308">
-          <button type="button" id="dbUniprotFetchBtn" style="width:100%; padding:8px;">Fetch from UniProt</button>
-        </div>
-
-        <!-- RCSB PDB Card -->
-        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px;">
-          <h3 style="margin:0 0 4px; font-size:15px; color:#1a2634;">RCSB PDB</h3>
-          <p style="margin:0 0 10px; font-size:12px; color:#64748b;">Experimental 3D structure metadata &amp; coordinates. Example: <code>4INS</code> (porcine insulin).</p>
-          <input type="text" id="dbPdbInput" class="form-select mono" style="width:100%; margin-bottom:8px;" value="4INS" placeholder="e.g. 4INS">
-          <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#334155; margin-bottom:8px;">
-            <input type="checkbox" id="dbPdbIncludeStructChk" checked> Include PDB coordinates for 3D viewer
-          </label>
-          <button type="button" id="dbPdbFetchBtn" style="width:100%; padding:8px;">Fetch from RCSB PDB</button>
-        </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div id="dbCategoryFilters" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+        <span id="dbProviderCountLabel" style="font-size:12px; color:#64748b;"></span>
       </div>
 
+      <div id="dbProviderGrid" class="provider-chip-grid">
+        <div style="font-size:13px; color:#64748b;">Loading database providers from <code>/api/v1/db/providers</code>...</div>
+      </div>
+
+      <div id="dbSelectedProviderPanel" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <h3 id="dbSelName" style="margin:0; font-size:16px; color:#0f172a;">—</h3>
+              <span id="dbSelProvBadge" class="prov-badge prov-retrieved">Database Retrieved</span>
+              <span id="dbSelCategory" style="font-size:11px; color:#475569; text-transform:capitalize;"></span>
+            </div>
+            <p id="dbSelDesc" style="margin:4px 0 0; font-size:12px; color:#475569;"></p>
+          </div>
+          <div id="dbSelExamples" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"></div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label class="form-label" style="margin-bottom:4px;">Select Data Facets to Retrieve</label>
+          <div id="dbFacetCheckboxes" class="facet-grid"></div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+          <div class="form-group" style="flex:1; min-width:240px;">
+            <label class="form-label" for="dbQueryInput">Accession or Query</label>
+            <input type="text" id="dbQueryInput" class="form-select mono" style="width:100%;" placeholder="Select an example or enter accession...">
+          </div>
+          <button type="button" id="dbFetchBtn" style="padding:9px 20px;">Fetch Selected Facets</button>
+        </div>
+
+        <div style="margin-top:10px; display:flex; gap:18px; flex-wrap:wrap; font-size:12px; color:#334155;">
+          <label style="display:inline-flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="dbSaveToLibraryChk" checked> Auto-save to Data Library
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="dbForceRefreshChk"> Bypass cache (force refresh)
+          </label>
+        </div>
+        <div id="dbSelNotes" style="margin-top:8px; font-size:11px; color:#64748b;"></div>
+      </div>
+
+      <div id="dbExcludedNotice" class="info-callout" style="display:none; margin-top:12px; font-size:12px;"></div>
       <div id="dbStatus" style="margin-top:12px; font-size:13px; color:#475569; font-style:italic;"></div>
       <div id="dbError" style="margin-top:8px; color:#c0392b; font-weight:bold;"></div>
     </div>
@@ -2696,13 +2803,14 @@
       <div class="results-header">
         <div>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
-            <span class="prov-badge prov-retrieved">Database Retrieved</span>
+            <span id="dbResultSourceBadge" class="prov-badge prov-retrieved">Database Retrieved</span>
             <span id="dbResultCacheBadge" class="prov-badge prov-computed" style="display:none;">Cache Hit</span>
             <span id="dbResultProvider" style="font-size:12px; color:#475569; font-weight:600;"></span>
           </div>
           <h2 id="dbResultTitle" style="margin:0; border:none; padding:0;">—</h2>
         </div>
         <div class="export-btn-group">
+          <button type="button" class="export-btn" id="dbOpenInLibraryBtn" style="display:none;">Open in Library</button>
           <a id="dbSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="export-btn" style="text-decoration:none;">Open Source URL</a>
           <button type="button" class="export-btn" id="dbExportJsonBtn">Export JSON</button>
         </div>
@@ -2710,7 +2818,155 @@
 
       <div id="dbResultMeta" style="font-size:13px; color:#334155; line-height:1.6;"></div>
       <div id="dbResultHandoffs" class="trace-handoff-row" style="margin-top:12px;"></div>
-      <pre id="dbResultPreview" class="mono" style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:12px; font-size:11px; max-height:260px; overflow:auto; white-space:pre-wrap; word-break:break-all;"></pre>
+      <pre id="dbResultPreview" class="mono" style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:12px; font-size:11px; max-height:300px; overflow:auto; white-space:pre-wrap; word-break:break-all;"></pre>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- VIEW 9: Persistent Fetch History (M-DATAHUB-UI)                    -->
+  <!-- ================================================================== -->
+  <div id="viewHistory" class="view-panel" role="tabpanel" aria-labelledby="navHistoryBtn">
+    <div class="card">
+      <div class="mode-switcher-header">
+        <div>
+          <h2 style="margin:0; border:none; padding:0;">Fetch &amp; Search History</h2>
+          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Persistent SQLite log of all external database lookups, requested facets, cache hits, and errors.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="export-btn" id="histRefreshBtn">Refresh</button>
+          <button type="button" class="export-btn" id="histClearAllBtn" style="color:#b91c1c; border-color:#fca5a5;">Clear History</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:flex-end;">
+        <div class="form-group" style="flex:1; min-width:200px;">
+          <label class="form-label" for="histSearchInput">Search</label>
+          <input type="text" id="histSearchInput" class="form-select" style="width:100%;" placeholder="Accession, title, provider...">
+        </div>
+        <div class="form-group" style="width:170px;">
+          <label class="form-label" for="histProviderFilter">Provider</label>
+          <select id="histProviderFilter" class="form-select" style="width:100%;">
+            <option value="">All providers</option>
+          </select>
+        </div>
+        <div class="form-group" style="width:140px;">
+          <label class="form-label" for="histStatusFilter">Status</label>
+          <select id="histStatusFilter" class="form-select" style="width:100%;">
+            <option value="">All</option>
+            <option value="ok">OK</option>
+            <option value="error">Error</option>
+          </select>
+        </div>
+        <button type="button" id="histApplyFilterBtn" style="padding:8px 16px;">Filter</button>
+      </div>
+
+      <div id="histStatus" style="font-size:12px; color:#64748b; margin-bottom:8px;"></div>
+      <div style="overflow-x:auto;">
+        <table id="histTable" style="width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Provider</th>
+              <th>Accession / Query</th>
+              <th>Facets</th>
+              <th>Status</th>
+              <th>Provenance / Cache</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="histTableBody">
+            <tr><td colspan="7" style="text-align:center; color:#64748b; padding:16px;">No history loaded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- VIEW 10: Unified Data Library (M-DATAHUB-UI)                       -->
+  <!-- ================================================================== -->
+  <div id="viewLibrary" class="view-panel" role="tabpanel" aria-labelledby="navLibraryBtn">
+    <div class="card">
+      <div class="mode-switcher-header">
+        <div>
+          <h2 style="margin:0; border:none; padding:0;">Unified Data Library</h2>
+          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Central staging registry for all uploaded and database-retrieved datasets with SHA-256 checksums, auto-classification, smart tab routing, and bulk ZIP export.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="export-btn" id="libRefreshBtn">Refresh</button>
+          <button type="button" class="export-btn export-btn-primary" id="libExportZipBtn">Bulk Export ZIP (0)</button>
+        </div>
+      </div>
+
+      <!-- Multi-file drag & drop import -->
+      <div id="libDropzone" class="lib-dropzone" tabindex="0" role="button" aria-label="Upload or drop multiple files into Data Library">
+        <div style="font-size:14px; font-weight:700; color:#0f172a;">Drop files here or click to bulk-import</div>
+        <div style="font-size:12px; color:#64748b; margin-top:4px;">Supports FASTA, GenBank, PDB, mmCIF, SDF, JSON, CSV/TSV, TXT (auto-classified by format &amp; data type, max 10 MB/file)</div>
+        <input type="file" id="libFileInput" multiple accept=".fasta,.fa,.fna,.ffn,.faa,.gb,.gbk,.pdb,.ent,.cif,.mmcif,.sdf,.mol,.json,.csv,.tsv,.txt" style="display:none;">
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px;">
+        <input type="text" id="libImportTagsInput" class="form-select" style="flex:1; min-width:200px; font-size:12px;" placeholder="Optional comma-separated tags for imported files (e.g. project-x, insulin)">
+        <button type="button" class="export-btn" id="libChooseFilesBtn">Choose Files...</button>
+      </div>
+      <div id="libImportStatus" style="font-size:12px; color:#475569; margin-top:8px;"></div>
+
+      <!-- Filters -->
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; margin-bottom:10px; align-items:center;" id="libTypeChips">
+        <button type="button" class="export-btn lib-type-chip active" data-type="">All</button>
+        <button type="button" class="export-btn lib-type-chip" data-type="dna">DNA</button>
+        <button type="button" class="export-btn lib-type-chip" data-type="rna">RNA</button>
+        <button type="button" class="export-btn lib-type-chip" data-type="protein">Protein</button>
+        <button type="button" class="export-btn lib-type-chip" data-type="structure">Structure</button>
+        <button type="button" class="export-btn lib-type-chip" data-type="pathway">Pathway</button>
+        <button type="button" class="export-btn lib-type-chip" data-type="reaction">Reaction</button>
+        <button type="button" class="export-btn lib-type-chip" data-type="chemical">Chemical</button>
+        <button type="button" class="export-btn lib-type-chip" data-type="variant">Variant</button>
+        <button type="button" class="export-btn lib-type-chip" data-type="literature">Literature</button>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
+        <input type="text" id="libSearchInput" class="form-select" style="flex:1; min-width:220px;" placeholder="Search label, accession, provider...">
+        <input type="text" id="libTagFilterInput" class="form-select" style="width:180px;" placeholder="Filter by tag...">
+        <button type="button" id="libApplyFilterBtn" style="padding:8px 16px;">Search</button>
+      </div>
+
+      <div id="libStatus" style="font-size:12px; color:#64748b; margin-bottom:8px;"></div>
+      <div style="overflow-x:auto;">
+        <table id="libTable" style="width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr>
+              <th style="width:32px;"><input type="checkbox" id="libSelectAllChk" aria-label="Select all datasets"></th>
+              <th>Label</th>
+              <th>Type</th>
+              <th>Source / Provider</th>
+              <th>Size</th>
+              <th>SHA-256</th>
+              <th>Created (UTC)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="libTableBody">
+            <tr><td colspan="8" style="text-align:center; color:#64748b; padding:16px;">No datasets stored yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- JSON / Raw Dataset Preview Modal -->
+  <div id="libPreviewModal" class="sutra-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="libModalTitle">
+    <div class="sutra-modal-card">
+      <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <strong id="libModalTitle" style="font-size:15px; color:#0f172a;">Dataset Preview</strong>
+          <div id="libModalMeta" style="font-size:11px; color:#64748b;"></div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="export-btn" id="libModalDownloadBtn">Download</button>
+          <button type="button" class="export-btn" id="libModalCloseBtn">Close</button>
+        </div>
+      </div>
+      <pre id="libModalBody" class="mono" style="margin:0; padding:16px; font-size:11px; overflow:auto; flex:1; background:#f8fafc; white-space:pre-wrap; word-break:break-word;"></pre>
     </div>
   </div>
 

@@ -3,6 +3,14 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.9.0] — 2026-12-21 (M-STRUCTURE-UX, M-DATAHUB-PROVIDERS, M-HISTORY-LIBRARY, M-DATAHUB-UI)
+
+### Added
+- **M-DATAHUB-UI**: Upgraded **Databases** tab dynamically populated from `GET /api/v1/db/providers` with category filters, selectable **data facet checkboxes**, honest provenance badges (`EXPERIMENTAL`, `PREDICTED`, `CURATED`, `DATABASE RETRIEVED`), cache-hit status, force-refresh & auto-save toggles, and KEGG exclusion notice. Added **History** tab (searchable/filterable log with Re-open, Re-fetch bypass cache, Open in Library, Delete, Clear) and **Data Library** tab (multi-file drag-and-drop import, data-type filters, row checkboxes for **Bulk Export ZIP**, smart "Open in..." routing, and raw JSON/text preview modal). Bumped Service Worker to `v15` and `SUTRA_VERSION` to `0.9.0`.
+- **M-HISTORY-LIBRARY**: Added SQLite-backed `databases/store.py` (`fetch_history` and `datasets` tables reusing `SUTRA_DB_CACHE_PATH`), auto-recording on all `/api/v1/db/*` lookups, `/api/v1/history*` and `/api/v1/library*` endpoints, bulk multi-file auto-classification import, SHA-256 checksums, 10 MB size guard (HTTP `413`), and ZIP bundle export with `MANIFEST.json`.
+- **M-DATAHUB-PROVIDERS**: Added extensible `ProviderRegistry` (`databases/registry.py`, `databases/providers/`) with 12 enabled adapters (NCBI upgraded with `genbank`/`clinvar`, UniProt upgraded with `disulfides`/features, RCSB PDB tagged `experimental`, ENA, AlphaFold DB tagged `predicted`, Ensembl, Reactome, Rhea, ChEBI 2.0 w/ OLS4 REST fallback and no SOAP, PubChem, InterPro, Europe PMC), `GET /api/v1/db/providers`, and `POST /api/v1/db/fetch`. KEGG explicitly documented as academic-only and NOT enabled by default.
+- **M-STRUCTURE-UX**: Added peptide backbone completeness detection (`has_full_backbone`, `render_hint`) in `structure/parser.py`, auto-switching 3Dmol.js to `Stick`/`Sphere` with inline notice for skeleton/CA-only fixtures, pinned `3Dmol.js` CDN to `2.5.5` with offline fallback, and added **Download Raw PDB/mmCIF** and **Save 3D Snapshot (PNG)** buttons.
+
 ## [0.8.0] — 2026-12-21 (M-AUDIT-HARDENING, M-STRUCTURE-3D, M-DATABASES, M-BIOLOGY-DEPTH, M-QUALITY-V08)
 
 ### Added

@@ -156,6 +156,8 @@
   const navProteinBtn = document.getElementById("navProteinBtn");
   const navStructureBtn = document.getElementById("navStructureBtn");
   const navDatabasesBtn = document.getElementById("navDatabasesBtn");
+  const navHistoryBtn = document.getElementById("navHistoryBtn");
+  const navLibraryBtn = document.getElementById("navLibraryBtn");
 
   const viewAnalysis = document.getElementById("viewAnalysis");
   const viewCompare = document.getElementById("viewCompare");
@@ -165,6 +167,8 @@
   const viewProtein = document.getElementById("viewProtein");
   const viewStructure = document.getElementById("viewStructure");
   const viewDatabases = document.getElementById("viewDatabases");
+  const viewHistory = document.getElementById("viewHistory");
+  const viewLibrary = document.getElementById("viewLibrary");
 
   const navItems = [
     { name: "analysis", btn: navAnalysisBtn, panel: viewAnalysis },
@@ -175,6 +179,8 @@
     { name: "protein", btn: navProteinBtn, panel: viewProtein },
     { name: "structure", btn: navStructureBtn, panel: viewStructure },
     { name: "databases", btn: navDatabasesBtn, panel: viewDatabases },
+    { name: "history", btn: navHistoryBtn, panel: viewHistory },
+    { name: "library", btn: navLibraryBtn, panel: viewLibrary },
   ];
 
   function switchView(viewName, updateHash = true) {
@@ -212,6 +218,12 @@
       ensureCodonExplorerReady();
     } else if (target.name === "databases") {
       refreshDbCacheStats();
+      ensureProvidersLoaded();
+    } else if (target.name === "history") {
+      ensureProvidersLoaded();
+      loadFetchHistory();
+    } else if (target.name === "library") {
+      loadDataLibrary();
     }
   }
 
@@ -248,7 +260,7 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (hash === "compare" || hash === "codons" || hash === "analysis" || hash === "rna" || hash === "mutation" || hash === "protein") {
+    if (["compare", "codons", "analysis", "rna", "mutation", "protein", "structure", "databases", "history", "library"].includes(hash)) {
       switchView(hash, false);
     }
   });
@@ -4119,30 +4131,62 @@
   }
 
   // =========================================================================
-  // 8e. Databases Controller (M-DATABASES)
+  // 8e. Databases DataHub Controller (M-DATAHUB-UI)
   // =========================================================================
 
   let lastDbResult = null;
+  let dbProvidersCatalog = [];
+  let dbExcludedProviders = [];
+  let dbProvidersLoaded = false;
+  let dbActiveCategory = "";
+  let dbSelectedProviderId = null;
+
   const dbCacheStatsLabel = document.getElementById("dbCacheStatsLabel");
   const dbClearCacheBtn = document.getElementById("dbClearCacheBtn");
-  const dbNcbiInput = document.getElementById("dbNcbiInput");
-  const dbNcbiFetchBtn = document.getElementById("dbNcbiFetchBtn");
-  const dbUniprotInput = document.getElementById("dbUniprotInput");
-  const dbUniprotFetchBtn = document.getElementById("dbUniprotFetchBtn");
-  const dbPdbInput = document.getElementById("dbPdbInput");
-  const dbPdbIncludeStructChk = document.getElementById("dbPdbIncludeStructChk");
-  const dbPdbFetchBtn = document.getElementById("dbPdbFetchBtn");
+  const dbCategoryFilters = document.getElementById("dbCategoryFilters");
+  const dbProviderCountLabel = document.getElementById("dbProviderCountLabel");
+  const dbProviderGrid = document.getElementById("dbProviderGrid");
+  const dbSelectedProviderPanel = document.getElementById("dbSelectedProviderPanel");
+  const dbSelName = document.getElementById("dbSelName");
+  const dbSelProvBadge = document.getElementById("dbSelProvBadge");
+  const dbSelCategory = document.getElementById("dbSelCategory");
+  const dbSelDesc = document.getElementById("dbSelDesc");
+  const dbSelExamples = document.getElementById("dbSelExamples");
+  const dbFacetCheckboxes = document.getElementById("dbFacetCheckboxes");
+  const dbQueryInput = document.getElementById("dbQueryInput");
+  const dbFetchBtn = document.getElementById("dbFetchBtn");
+  const dbSaveToLibraryChk = document.getElementById("dbSaveToLibraryChk");
+  const dbForceRefreshChk = document.getElementById("dbForceRefreshChk");
+  const dbSelNotes = document.getElementById("dbSelNotes");
+  const dbExcludedNotice = document.getElementById("dbExcludedNotice");
   const dbStatus = document.getElementById("dbStatus");
   const dbError = document.getElementById("dbError");
   const dbResultCard = document.getElementById("dbResultCard");
+  const dbResultSourceBadge = document.getElementById("dbResultSourceBadge");
   const dbResultCacheBadge = document.getElementById("dbResultCacheBadge");
   const dbResultProvider = document.getElementById("dbResultProvider");
   const dbResultTitle = document.getElementById("dbResultTitle");
+  const dbOpenInLibraryBtn = document.getElementById("dbOpenInLibraryBtn");
   const dbSourceLink = document.getElementById("dbSourceLink");
   const dbExportJsonBtn = document.getElementById("dbExportJsonBtn");
   const dbResultMeta = document.getElementById("dbResultMeta");
   const dbResultHandoffs = document.getElementById("dbResultHandoffs");
   const dbResultPreview = document.getElementById("dbResultPreview");
+
+  function sourceTypeBadgeMeta(sourceType) {
+    const st = String(sourceType || "database_retrieved").toLowerCase();
+    if (st === "experimental") return { label: "Experimental", cls: "prov-experimental" };
+    if (st === "predicted") return { label: "Predicted", cls: "prov-predicted" };
+    if (st === "curated") return { label: "Curated", cls: "prov-curated" };
+    return { label: "Database Retrieved", cls: "prov-retrieved" };
+  }
+
+  function applyProvBadge(el, sourceType) {
+    if (!el) return;
+    const meta = sourceTypeBadgeMeta(sourceType);
+    el.className = `prov-badge ${meta.cls}`;
+    el.textContent = meta.label;
+  }
 
   async function refreshDbCacheStats() {
     if (!dbCacheStatsLabel) return;
@@ -4156,12 +4200,166 @@
     }
   }
 
-  function renderDbResult(kind, data) {
-    lastDbResult = { kind, data };
+  function renderDbCategoryFilters() {
+    if (!dbCategoryFilters) return;
+    const cats = Array.from(new Set(dbProvidersCatalog.map((p) => p.category))).sort();
+    dbCategoryFilters.innerHTML = "";
+    ["", ...cats].forEach((cat) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `export-btn${dbActiveCategory === cat ? " active" : ""}`;
+      btn.style.cssText = dbActiveCategory === cat
+        ? "background:#0284c7; color:#fff; border-color:#0284c7; padding:4px 10px; font-size:11px; text-transform:capitalize;"
+        : "padding:4px 10px; font-size:11px; text-transform:capitalize;";
+      btn.textContent = cat || "All Categories";
+      btn.addEventListener("click", () => {
+        dbActiveCategory = cat;
+        renderDbCategoryFilters();
+        renderDbProviderGrid();
+      });
+      dbCategoryFilters.appendChild(btn);
+    });
+  }
+
+  function renderDbProviderGrid() {
+    if (!dbProviderGrid) return;
+    const filtered = dbActiveCategory
+      ? dbProvidersCatalog.filter((p) => p.category === dbActiveCategory)
+      : dbProvidersCatalog;
+    if (dbProviderCountLabel) {
+      dbProviderCountLabel.textContent = `${filtered.length} of ${dbProvidersCatalog.length} enabled provider(s)`;
+    }
+    dbProviderGrid.innerHTML = "";
+    filtered.forEach((p) => {
+      const badge = sourceTypeBadgeMeta(p.default_source_type);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `provider-chip${p.provider_id === dbSelectedProviderId ? " active" : ""}`;
+      btn.innerHTML =
+        `<span class="provider-chip-name">${escHtml(p.display_name)}</span>` +
+        `<span class="provider-chip-cat">${escHtml(p.category)}</span> ` +
+        `<span class="prov-badge ${badge.cls}" style="margin-top:4px; font-size:9px;">${escHtml(badge.label)}</span>`;
+      btn.addEventListener("click", () => selectDbProvider(p.provider_id));
+      dbProviderGrid.appendChild(btn);
+    });
+  }
+
+  function selectDbProvider(providerId, prefillQuery = null, prefillFacets = null) {
+    const spec = dbProvidersCatalog.find((p) => p.provider_id === providerId);
+    if (!spec) return;
+    dbSelectedProviderId = spec.provider_id;
+    renderDbProviderGrid();
+    if (dbSelectedProviderPanel) dbSelectedProviderPanel.style.display = "block";
+    if (dbSelName) dbSelName.textContent = spec.display_name;
+    applyProvBadge(dbSelProvBadge, spec.default_source_type);
+    if (dbSelCategory) dbSelCategory.textContent = spec.category;
+    if (dbSelDesc) dbSelDesc.textContent = spec.description || "";
+    if (dbSelNotes) dbSelNotes.textContent = spec.notes || "";
+
+    if (dbSelExamples) {
+      dbSelExamples.innerHTML = `<span style="font-size:11px; color:#64748b;">Examples:</span>`;
+      (spec.example_accessions || []).forEach((ex) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "export-btn mono";
+        chip.style.cssText = "padding:2px 7px; font-size:11px;";
+        chip.textContent = ex;
+        chip.addEventListener("click", () => {
+          if (dbQueryInput) dbQueryInput.value = ex;
+        });
+        dbSelExamples.appendChild(chip);
+      });
+    }
+
+    if (dbFacetCheckboxes) {
+      dbFacetCheckboxes.innerHTML = "";
+      const selectedSet = new Set(
+        Array.isArray(prefillFacets) && prefillFacets.length
+          ? prefillFacets
+          : (spec.default_facets || [])
+      );
+      (spec.data_facets || []).forEach((f) => {
+        const lbl = document.createElement("label");
+        lbl.className = "facet-pill";
+        lbl.title = f.description || "";
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.value = f.facet_id;
+        chk.checked = selectedSet.has(f.facet_id);
+        lbl.appendChild(chk);
+        const span = document.createElement("span");
+        span.innerHTML = `<strong>${escHtml(f.label)}</strong> <span style="color:#64748b; font-size:10px;">(${escHtml(f.format)})</span>`;
+        lbl.appendChild(span);
+        dbFacetCheckboxes.appendChild(lbl);
+      });
+    }
+
+    if (dbQueryInput) {
+      dbQueryInput.value = prefillQuery !== null ? prefillQuery : ((spec.example_accessions || [])[0] || "");
+      dbQueryInput.placeholder = `e.g. ${(spec.example_accessions || [""])[0]}`;
+    }
+  }
+
+  function populateHistoryProviderDropdown() {
+    const sel = document.getElementById("histProviderFilter");
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = `<option value="">All providers</option>`;
+    dbProvidersCatalog.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.provider_id;
+      opt.textContent = p.display_name;
+      sel.appendChild(opt);
+    });
+    sel.value = prev;
+  }
+
+  async function ensureProvidersLoaded() {
+    if (dbProvidersLoaded && dbProvidersCatalog.length) return;
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/db/providers`);
+      const data = await safeParseJson(resp);
+      if (!resp.ok) throw new Error(data.detail || "Failed to load providers.");
+      dbProvidersCatalog = data.providers || [];
+      dbExcludedProviders = data.excluded_providers || [];
+      dbProvidersLoaded = true;
+      renderDbCategoryFilters();
+      renderDbProviderGrid();
+      populateHistoryProviderDropdown();
+      if (dbExcludedNotice && dbExcludedProviders.length) {
+        dbExcludedNotice.style.display = "block";
+        dbExcludedNotice.innerHTML = dbExcludedProviders
+          .map((e) => `<strong>${escHtml(e.display_name)} (${escHtml(e.status)}):</strong> ${escHtml(e.reason)}`)
+          .join("<br>");
+      }
+      if (!dbSelectedProviderId && dbProvidersCatalog.length) {
+        selectDbProvider(dbProvidersCatalog[0].provider_id);
+      }
+    } catch (err) {
+      if (dbProviderGrid) {
+        dbProviderGrid.innerHTML = `<div style="color:#c0392b; font-size:13px;">Could not load providers from backend: ${escHtml(err.message)}</div>`;
+      }
+    }
+  }
+
+  function getSelectedDbFacets() {
+    if (!dbFacetCheckboxes) return [];
+    return Array.from(dbFacetCheckboxes.querySelectorAll('input[type="checkbox"]:checked')).map((el) => el.value);
+  }
+
+  function renderDbHubResult(data) {
+    lastDbResult = data;
     if (dbResultCard) dbResultCard.style.display = "block";
     const prov = data.provenance || {};
-    if (dbResultProvider) dbResultProvider.textContent = `${prov.provider || kind} • ${prov.retrieved_at_utc || ""}`;
+    applyProvBadge(dbResultSourceBadge, prov.source_type || "database_retrieved");
     if (dbResultCacheBadge) dbResultCacheBadge.style.display = prov.cache_hit ? "inline-block" : "none";
+    if (dbResultProvider) {
+      dbResultProvider.textContent = `${prov.provider || data.provider || ""} • Facets: ${(data.facets || prov.facets || []).join(", ")} • ${prov.retrieved_at_utc || ""}`;
+    }
+    if (dbResultTitle) dbResultTitle.textContent = data.title || data.accession || "Database Record";
+    if (dbOpenInLibraryBtn) {
+      dbOpenInLibraryBtn.style.display = data.dataset_id ? "inline-flex" : "none";
+    }
     if (dbSourceLink) {
       if (prov.url && /^https?:\/\//i.test(prov.url)) {
         dbSourceLink.href = prov.url;
@@ -4170,89 +4368,65 @@
         dbSourceLink.style.display = "none";
       }
     }
-    if (dbResultHandoffs) dbResultHandoffs.innerHTML = "";
 
-    if (kind === "ncbi") {
-      if (dbResultTitle) dbResultTitle.textContent = `${data.accession} (${data.molecule_type})`;
-      if (dbResultMeta) {
-        dbResultMeta.innerHTML = `<strong>Description:</strong> ${escHtml(data.description || "—")}<br><strong>Length:</strong> ${escHtml(data.length)} ${data.molecule_type === "protein" ? "aa" : "nt"} • <strong>Database:</strong> ${escHtml(data.database)}`;
+    const norm = data.normalized || {};
+    if (dbResultMeta) {
+      const parts = [];
+      parts.push(`<strong>Accession:</strong> <span class="mono">${escHtml(data.accession || data.query_or_accession || "—")}</span>`);
+      parts.push(`<strong>Data Type:</strong> ${escHtml(data.data_type || "other")}`);
+      if (norm.organism) parts.push(`<strong>Organism:</strong> ${escHtml(norm.organism)}`);
+      if (norm.length) parts.push(`<strong>Length:</strong> ${escHtml(norm.length)}`);
+      if (norm.global_plddt != null) parts.push(`<strong>Global pLDDT:</strong> ${escHtml(norm.global_plddt)} (predicted)`);
+      if (norm.resolution_angstrom != null) parts.push(`<strong>Resolution:</strong> ${escHtml(norm.resolution_angstrom)} Å`);
+      if (norm.molecular_formula) parts.push(`<strong>Formula:</strong> ${escHtml(norm.molecular_formula)}`);
+      if (norm.molecular_weight) parts.push(`<strong>MW:</strong> ${escHtml(norm.molecular_weight)}`);
+      if (norm.source_api) parts.push(`<strong>API:</strong> ${escHtml(norm.source_api)}`);
+      if (data.dataset_id) parts.push(`<strong>Saved Dataset ID:</strong> <span class="mono">${escHtml(data.dataset_id)}</span>`);
+      let metaHtml = parts.join(" &nbsp;|&nbsp; ");
+      if (prov.notes) metaHtml += `<div style="margin-top:4px; font-size:11px; color:#64748b;">${escHtml(prov.notes)}</div>`;
+      dbResultMeta.innerHTML = metaHtml;
+    }
+
+    if (dbResultHandoffs) {
+      dbResultHandoffs.innerHTML = "";
+      const seq = norm.sequence || "";
+      const structObj = norm.structure;
+      const molType = (data.data_type || norm.molecule_type || "").toLowerCase();
+
+      if (structObj && structObj.content) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "trace-handoff-btn";
+        btn.textContent = "Load in Structure 3D";
+        btn.addEventListener("click", async () => {
+          if (structFileInput) structFileInput.value = "";
+          if (structRawInput) structRawInput.value = structObj.content;
+          if (structFormatSelect) structFormatSelect.value = structObj.format || "pdb";
+          if (structFileStatus) {
+            structFileStatus.textContent = `Loaded from ${data.display_name || data.provider}: ${data.accession}`;
+            structFileStatus.classList.add("ready");
+          }
+          setActiveTrace([
+            { label: `${data.accession} (${data.display_name || data.provider})`, view: "databases" },
+            { label: `${data.accession} (Structure 3D)`, view: "structure" },
+          ]);
+          switchView("structure");
+          await runStructureParse();
+        });
+        dbResultHandoffs.appendChild(btn);
       }
-      if (dbResultPreview) dbResultPreview.textContent = data.fasta_text || data.sequence || "";
-      if (dbResultHandoffs) {
-        if (data.molecule_type === "protein") {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "trace-handoff-btn";
-          btn.textContent = "Send to Protein Explorer";
-          btn.addEventListener("click", () => {
-            setProtSrcMode("paste");
-            if (protSeqInput) protSeqInput.value = data.sequence || "";
-            if (protSeqIdInput) protSeqIdInput.value = data.accession;
-            setActiveTrace([
-              { label: `${data.accession} (NCBI)`, view: "databases" },
-              { label: `${data.accession} (Protein)`, view: "protein" },
-            ]);
-            switchView("protein");
-            runProteinAnalysis(true);
-          });
-          dbResultHandoffs.appendChild(btn);
-        } else {
-          const rnaBtn = document.createElement("button");
-          rnaBtn.type = "button";
-          rnaBtn.className = "trace-handoff-btn";
-          rnaBtn.textContent = "Send to Central Dogma / RNA";
-          rnaBtn.addEventListener("click", () => {
-            setRnaInputMode("paste");
-            if (rnaDnaInput) rnaDnaInput.value = data.sequence || "";
-            if (rnaPasteSeqId) rnaPasteSeqId.value = data.accession;
-            setActiveTrace([
-              { label: `${data.accession} (NCBI)`, view: "databases" },
-              { label: `${data.accession} (RNA)`, view: "rna" },
-            ]);
-            switchView("rna");
-          });
-          const mutBtn = document.createElement("button");
-          mutBtn.type = "button";
-          mutBtn.className = "trace-handoff-btn";
-          mutBtn.textContent = "Send to Mutation Lab";
-          mutBtn.addEventListener("click", () => {
-            setMutSrcMode("paste");
-            setMutMode("edit");
-            if (mutWtInput) mutWtInput.value = data.sequence || "";
-            if (mutWtSeqId) mutWtSeqId.value = data.accession;
-            setActiveTrace([
-              { label: `${data.accession} (NCBI)`, view: "databases" },
-              { label: `${data.accession} (Mutation Lab)`, view: "mutation" },
-            ]);
-            switchView("mutation");
-          });
-          dbResultHandoffs.appendChild(rnaBtn);
-          dbResultHandoffs.appendChild(mutBtn);
-        }
-      }
-    } else if (kind === "uniprot") {
-      if (dbResultTitle) dbResultTitle.textContent = `${data.accession} — ${data.protein_name}`;
-      if (dbResultMeta) {
-        dbResultMeta.innerHTML =
-          `<strong>Gene:</strong> ${escHtml(data.gene_name || "—")} &nbsp;|&nbsp; <strong>Organism:</strong> ${escHtml(data.organism || "—")} &nbsp;|&nbsp; <strong>Length:</strong> ${escHtml(data.length)} aa` +
-          (data.function_summary ? `<br><strong>Function:</strong> ${escHtml(data.function_summary)}` : "") +
-          ((data.pdb_cross_refs || []).length ? `<br><strong>PDB Cross-Refs:</strong> ${escHtml(data.pdb_cross_refs.slice(0, 10).join(", "))}` : "");
-      }
-      if (dbResultPreview) {
-        const featLines = (data.features || []).slice(0, 15).map((f) => `${f.type} [${f.start}..${f.end}]: ${f.description}`).join("\n");
-        dbResultPreview.textContent = `>${data.accession} ${data.protein_name}\n${data.sequence || ""}` + (featLines ? `\n\n--- Features ---\n${featLines}` : "");
-      }
-      if (dbResultHandoffs) {
+
+      if (seq && molType === "protein") {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "trace-handoff-btn";
         btn.textContent = "Inspect in Protein Explorer";
         btn.addEventListener("click", () => {
           setProtSrcMode("paste");
-          if (protSeqInput) protSeqInput.value = data.sequence || "";
-          if (protSeqIdInput) protSeqIdInput.value = data.accession;
+          if (protSeqInput) protSeqInput.value = seq;
+          if (protSeqIdInput) protSeqIdInput.value = data.accession || "PROTEIN";
           setActiveTrace([
-            { label: `${data.accession} (UniProt)`, view: "databases" },
+            { label: `${data.accession} (${data.display_name || data.provider})`, view: "databases" },
             { label: `${data.accession} (Protein)`, view: "protein" },
           ]);
           switchView("protein");
@@ -4260,90 +4434,118 @@
         });
         dbResultHandoffs.appendChild(btn);
       }
-    } else if (kind === "pdb") {
-      if (dbResultTitle) dbResultTitle.textContent = `${data.pdb_id} — ${data.title || "RCSB PDB Entry"}`;
-      if (dbResultMeta) {
-        dbResultMeta.innerHTML =
-          `<strong>Method:</strong> ${escHtml((data.experimental_methods || []).join(", ") || "—")} &nbsp;|&nbsp; ` +
-          `<strong>Resolution:</strong> ${data.resolution_angstrom != null ? escHtml(data.resolution_angstrom) + " Å" : "N/A"} &nbsp;|&nbsp; ` +
-          `<strong>Released:</strong> ${escHtml((data.release_date || "").slice(0, 10) || "—")}`;
-      }
-      if (dbResultPreview) {
-        dbResultPreview.textContent = data.structure && data.structure.content
-          ? data.structure.content.slice(0, 4000) + (data.structure.content.length > 4000 ? "\n... (truncated preview)" : "")
-          : JSON.stringify(data, null, 2);
-      }
-      if (dbResultHandoffs && data.structure && data.structure.content) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "trace-handoff-btn";
-        btn.textContent = "Load in Structure 3D";
-        btn.addEventListener("click", async () => {
-          if (structFileInput) structFileInput.value = "";
-          if (structRawInput) structRawInput.value = data.structure.content;
-          if (structFormatSelect) structFormatSelect.value = data.structure.format || "pdb";
-          if (structFileStatus) {
-            structFileStatus.textContent = `Loaded from RCSB PDB: ${data.pdb_id}`;
-            structFileStatus.classList.add("ready");
-          }
-          setActiveTrace([
-            { label: `${data.pdb_id} (RCSB PDB)`, view: "databases" },
-            { label: `${data.pdb_id} (Structure 3D)`, view: "structure" },
-          ]);
-          switchView("structure");
-          await runStructureParse();
+
+      if (seq && (molType === "dna" || molType === "rna" || molType === "nucleotide")) {
+        const rnaBtn = document.createElement("button");
+        rnaBtn.type = "button";
+        rnaBtn.className = "trace-handoff-btn";
+        rnaBtn.textContent = "Send to Central Dogma / RNA";
+        rnaBtn.addEventListener("click", () => {
+          setRnaInputMode("paste");
+          if (rnaDnaInput) rnaDnaInput.value = seq;
+          if (rnaPasteSeqId) rnaPasteSeqId.value = data.accession || "SEQ";
+          switchView("rna");
         });
-        dbResultHandoffs.appendChild(btn);
+        const mutBtn = document.createElement("button");
+        mutBtn.type = "button";
+        mutBtn.className = "trace-handoff-btn";
+        mutBtn.textContent = "Send to Mutation Lab";
+        mutBtn.addEventListener("click", () => {
+          setMutSrcMode("paste");
+          setMutMode("edit");
+          if (mutWtInput) mutWtInput.value = seq;
+          if (mutWtSeqId) mutWtSeqId.value = data.accession || "SEQ";
+          switchView("mutation");
+        });
+        dbResultHandoffs.appendChild(rnaBtn);
+        dbResultHandoffs.appendChild(mutBtn);
+      }
+    }
+
+    if (dbResultPreview) {
+      if (norm.structure && norm.structure.content) {
+        const txt = norm.structure.content;
+        dbResultPreview.textContent = txt.slice(0, 4000) + (txt.length > 4000 ? "\n... (truncated preview)" : "");
+      } else if (norm.fasta_text) {
+        dbResultPreview.textContent = norm.fasta_text;
+      } else {
+        dbResultPreview.textContent = JSON.stringify(norm, null, 2).slice(0, 12000);
       }
     }
   }
 
-  async function performDbFetch(kind, url) {
+  async function runDbHubFetch(opts = {}) {
+    const providerId = opts.provider || dbSelectedProviderId;
+    const query = (opts.query !== undefined ? opts.query : (dbQueryInput && dbQueryInput.value) || "").trim();
+    const facets = opts.facets !== undefined ? opts.facets : getSelectedDbFacets();
+    const forceRefresh = opts.forceRefresh !== undefined ? opts.forceRefresh : !!(dbForceRefreshChk && dbForceRefreshChk.checked);
+    const saveToLib = dbSaveToLibraryChk ? dbSaveToLibraryChk.checked : true;
+
+    if (!providerId) return;
+    if (!query) {
+      if (dbError) dbError.textContent = "Enter an accession or search term.";
+      return;
+    }
     if (dbError) dbError.textContent = "";
-    if (dbStatus) dbStatus.textContent = `Fetching from ${kind.toUpperCase()}...`;
+    if (dbStatus) dbStatus.textContent = `Fetching from ${providerId.toUpperCase()} (${facets.join(", ") || "defaults"})...`;
+    if (dbFetchBtn) dbFetchBtn.disabled = true;
+
     try {
-      const resp = await fetch(`${API_URL}${url}`);
+      const resp = await fetch(`${API_URL}/api/v1/db/fetch`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: providerId,
+          query_or_accession: query,
+          facets: facets.length ? facets : null,
+          force_refresh: forceRefresh,
+          save_to_library: saveToLib,
+        }),
+      });
       const data = await safeParseJson(resp);
       if (!resp.ok) {
         if (dbError) dbError.textContent = `Error (${resp.status}): ${data.detail || "Lookup failed."}`;
         if (dbStatus) dbStatus.textContent = "";
         return;
       }
-      renderDbResult(kind, data);
+      renderDbHubResult(data);
       recordTraceHistory({
-        label: `DB ${kind.toUpperCase()}: ${data.accession || data.pdb_id || ""}`,
+        label: `DB ${providerId.toUpperCase()}: ${data.accession || query}`,
         view: "databases",
-        provenance: "database_retrieved",
+        provenance: (data.provenance && data.provenance.source_type) || "database_retrieved",
         metric: data.provenance && data.provenance.cache_hit ? "cache hit" : "live fetch",
       });
-      if (dbStatus) dbStatus.textContent = `Loaded ${kind.toUpperCase()} record${data.provenance && data.provenance.cache_hit ? " (from local cache)" : ""}.`;
+      if (dbStatus) {
+        dbStatus.textContent =
+          `Loaded ${providerId.toUpperCase()} record` +
+          (data.provenance && data.provenance.cache_hit ? " (from local cache)" : "") +
+          (data.dataset_id ? " • Saved to Data Library." : ".");
+      }
       refreshDbCacheStats();
     } catch (err) {
       if (dbError) dbError.textContent = `Request failed (backend or network unreachable): ${err.message}`;
       if (dbStatus) dbStatus.textContent = "";
+    } finally {
+      if (dbFetchBtn) dbFetchBtn.disabled = false;
     }
   }
 
-  if (dbNcbiFetchBtn) {
-    dbNcbiFetchBtn.addEventListener("click", () => {
-      const acc = (dbNcbiInput && dbNcbiInput.value || "").trim();
-      if (!acc) return;
-      performDbFetch("ncbi", `/api/v1/db/ncbi/${encodeURIComponent(acc)}`);
+  if (dbFetchBtn) dbFetchBtn.addEventListener("click", () => runDbHubFetch());
+  if (dbQueryInput) {
+    dbQueryInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runDbHubFetch();
+      }
     });
   }
-  if (dbUniprotFetchBtn) {
-    dbUniprotFetchBtn.addEventListener("click", () => {
-      const acc = (dbUniprotInput && dbUniprotInput.value || "").trim();
-      if (!acc) return;
-      performDbFetch("uniprot", `/api/v1/db/uniprot/${encodeURIComponent(acc)}`);
-    });
-  }
-  if (dbPdbFetchBtn) {
-    dbPdbFetchBtn.addEventListener("click", () => {
-      const pid = (dbPdbInput && dbPdbInput.value || "").trim();
-      if (!pid) return;
-      const inc = dbPdbIncludeStructChk && dbPdbIncludeStructChk.checked ? "true" : "false";
-      performDbFetch("pdb", `/api/v1/db/pdb/${encodeURIComponent(pid)}?include_structure=${inc}`);
+  if (dbOpenInLibraryBtn) {
+    dbOpenInLibraryBtn.addEventListener("click", () => {
+      switchView("library");
+      if (lastDbResult && lastDbResult.data_type) {
+        libActiveType = "";
+        loadDataLibrary();
+      }
     });
   }
   if (dbClearCacheBtn) {
@@ -4362,16 +4564,461 @@
     dbExportJsonBtn.addEventListener("click", () => {
       if (!lastDbResult) return;
       const payload = {
-        sutra_export_type: `database_${lastDbResult.kind}`,
+        sutra_export_type: `database_${lastDbResult.provider || "hub"}`,
         exported_at_utc: new Date().toISOString(),
-        provenance: lastDbResult.data.provenance || { source_type: "database_retrieved" },
-        data: lastDbResult.data,
+        provenance: lastDbResult.provenance || { source_type: "database_retrieved" },
+        data: lastDbResult,
       };
-      const acc = (lastDbResult.data.accession || lastDbResult.data.pdb_id || "entry").replace(/[^a-zA-Z0-9._-]/g, "_");
+      const acc = (lastDbResult.accession || lastDbResult.query_or_accession || "entry").replace(/[^a-zA-Z0-9._-]/g, "_");
       downloadBlob(
         new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
-        `sutra_db_${lastDbResult.kind}_${acc}.json`
+        `sutra_db_${lastDbResult.provider || "hub"}_${acc}.json`
       );
+    });
+  }
+
+  // =========================================================================
+  // 8g. Fetch History Controller (M-DATAHUB-UI)
+  // =========================================================================
+
+  const histSearchInput = document.getElementById("histSearchInput");
+  const histProviderFilter = document.getElementById("histProviderFilter");
+  const histStatusFilter = document.getElementById("histStatusFilter");
+  const histApplyFilterBtn = document.getElementById("histApplyFilterBtn");
+  const histRefreshBtn = document.getElementById("histRefreshBtn");
+  const histClearAllBtn = document.getElementById("histClearAllBtn");
+  const histStatus = document.getElementById("histStatus");
+  const histTableBody = document.getElementById("histTableBody");
+
+  async function loadFetchHistory() {
+    if (!histTableBody) return;
+    const params = new URLSearchParams({ limit: "100", offset: "0" });
+    if (histProviderFilter && histProviderFilter.value) params.set("provider", histProviderFilter.value);
+    if (histStatusFilter && histStatusFilter.value) params.set("status", histStatusFilter.value);
+    if (histSearchInput && histSearchInput.value.trim()) params.set("search", histSearchInput.value.trim());
+
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/history?${params.toString()}`);
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (histStatus) histStatus.textContent = `Error loading history: ${data.detail || resp.status}`;
+        return;
+      }
+      const items = data.items || [];
+      if (histStatus) histStatus.textContent = `Showing ${items.length} of ${data.total || 0} recorded lookup(s).`;
+      if (!items.length) {
+        histTableBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:16px;">No matching history entries.</td></tr>`;
+        return;
+      }
+      histTableBody.innerHTML = "";
+      items.forEach((row) => {
+        const tr = document.createElement("tr");
+        const stBadge = row.status === "ok"
+          ? `<span class="prov-badge prov-parsed">OK</span>`
+          : `<span class="prov-badge prov-error" title="${escHtml(row.error_message || "")}">ERROR</span>`;
+        const provMeta = sourceTypeBadgeMeta(row.source_type);
+        const cacheTag = row.cache_hit ? ` <span class="prov-badge prov-computed">Cache</span>` : "";
+        const timeStr = (row.created_at_utc || "").replace("T", " ").slice(0, 19);
+        tr.innerHTML = `
+          <td class="mono" style="white-space:nowrap;">${escHtml(timeStr)}</td>
+          <td><strong>${escHtml((row.provider || "").toUpperCase())}</strong></td>
+          <td class="mono"><div>${escHtml(row.accession_or_query)}</div><div style="font-size:10px; color:#64748b; font-family:inherit;">${escHtml(row.record_title || row.error_message || "")}</div></td>
+          <td style="font-size:11px; color:#475569;">${escHtml((row.facets || []).join(", "))}</td>
+          <td>${stBadge}</td>
+          <td><span class="prov-badge ${provMeta.cls}">${escHtml(provMeta.label)}</span>${cacheTag}</td>
+          <td style="white-space:nowrap;"></td>
+        `;
+        const actionsCell = tr.lastElementChild;
+
+        const reopenBtn = document.createElement("button");
+        reopenBtn.type = "button";
+        reopenBtn.className = "export-btn";
+        reopenBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
+        reopenBtn.textContent = "Re-open";
+        reopenBtn.addEventListener("click", async () => {
+          await ensureProvidersLoaded();
+          selectDbProvider(row.provider, row.accession_or_query, row.facets);
+          switchView("databases");
+          runDbHubFetch({ provider: row.provider, query: row.accession_or_query, facets: row.facets, forceRefresh: false });
+        });
+        actionsCell.appendChild(reopenBtn);
+
+        const refetchBtn = document.createElement("button");
+        refetchBtn.type = "button";
+        refetchBtn.className = "export-btn";
+        refetchBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
+        refetchBtn.textContent = "Re-fetch";
+        refetchBtn.title = "Bypass local cache and fetch fresh upstream data";
+        refetchBtn.addEventListener("click", async () => {
+          await ensureProvidersLoaded();
+          selectDbProvider(row.provider, row.accession_or_query, row.facets);
+          switchView("databases");
+          runDbHubFetch({ provider: row.provider, query: row.accession_or_query, facets: row.facets, forceRefresh: true });
+        });
+        actionsCell.appendChild(refetchBtn);
+
+        if (row.dataset_id) {
+          const libBtn = document.createElement("button");
+          libBtn.type = "button";
+          libBtn.className = "export-btn";
+          libBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
+          libBtn.textContent = "Open in Library";
+          libBtn.addEventListener("click", () => {
+            switchView("library");
+            openLibraryDataset(row.dataset_id);
+          });
+          actionsCell.appendChild(libBtn);
+        }
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "export-btn";
+        delBtn.style.cssText = "padding:2px 6px; font-size:10px; color:#b91c1c; border-color:#fca5a5;";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          await fetch(`${API_URL}/api/v1/history/${encodeURIComponent(row.id)}`, { method: "DELETE" });
+          loadFetchHistory();
+        });
+        actionsCell.appendChild(delBtn);
+
+        histTableBody.appendChild(tr);
+      });
+    } catch (err) {
+      if (histStatus) histStatus.textContent = `History unreachable: ${err.message}`;
+    }
+  }
+
+  if (histApplyFilterBtn) histApplyFilterBtn.addEventListener("click", loadFetchHistory);
+  if (histRefreshBtn) histRefreshBtn.addEventListener("click", loadFetchHistory);
+  if (histSearchInput) {
+    histSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loadFetchHistory();
+    });
+  }
+  if (histClearAllBtn) {
+    histClearAllBtn.addEventListener("click", async () => {
+      if (!confirm("Clear all persistent fetch history entries?")) return;
+      await fetch(`${API_URL}/api/v1/history`, { method: "DELETE" });
+      loadFetchHistory();
+    });
+  }
+
+  // =========================================================================
+  // 8h. Unified Data Library Controller (M-DATAHUB-UI)
+  // =========================================================================
+
+  let libActiveType = "";
+  const libSelectedIds = new Set();
+  let libLastModalItem = null;
+
+  const libDropzone = document.getElementById("libDropzone");
+  const libFileInput = document.getElementById("libFileInput");
+  const libChooseFilesBtn = document.getElementById("libChooseFilesBtn");
+  const libImportTagsInput = document.getElementById("libImportTagsInput");
+  const libImportStatus = document.getElementById("libImportStatus");
+  const libTypeChips = document.getElementById("libTypeChips");
+  const libSearchInput = document.getElementById("libSearchInput");
+  const libTagFilterInput = document.getElementById("libTagFilterInput");
+  const libApplyFilterBtn = document.getElementById("libApplyFilterBtn");
+  const libRefreshBtn = document.getElementById("libRefreshBtn");
+  const libExportZipBtn = document.getElementById("libExportZipBtn");
+  const libSelectAllChk = document.getElementById("libSelectAllChk");
+  const libStatus = document.getElementById("libStatus");
+  const libTableBody = document.getElementById("libTableBody");
+  const libPreviewModal = document.getElementById("libPreviewModal");
+  const libModalTitle = document.getElementById("libModalTitle");
+  const libModalMeta = document.getElementById("libModalMeta");
+  const libModalBody = document.getElementById("libModalBody");
+  const libModalDownloadBtn = document.getElementById("libModalDownloadBtn");
+  const libModalCloseBtn = document.getElementById("libModalCloseBtn");
+
+  function updateLibExportCount() {
+    if (libExportZipBtn) {
+      libExportZipBtn.textContent = `Bulk Export ZIP (${libSelectedIds.size})`;
+    }
+  }
+
+  function showLibPreviewModal(ds) {
+    libLastModalItem = ds;
+    if (!libPreviewModal) return;
+    if (libModalTitle) libModalTitle.textContent = ds.label || ds.id;
+    if (libModalMeta) {
+      libModalMeta.textContent =
+        `Type: ${ds.data_type} • Source: ${ds.source}${ds.provider ? " (" + ds.provider + ")" : ""} • ${ds.size_bytes} bytes • SHA-256: ${(ds.sha256 || "").slice(0, 12)}...`;
+    }
+    if (libModalBody) libModalBody.textContent = ds.content_text || "";
+    libPreviewModal.style.display = "flex";
+  }
+
+  function routeDatasetLabel(dataType) {
+    switch ((dataType || "").toLowerCase()) {
+      case "dna": return "Open in RNA / Seq";
+      case "rna": return "Open in RNA Lab";
+      case "protein": return "Open in Protein Explorer";
+      case "structure": return "Open in Structure 3D";
+      case "variant": return "Open in Mutation Lab";
+      default: return "Preview JSON/Text";
+    }
+  }
+
+  function stripFastaHeader(text) {
+    const lines = String(text || "").split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith(">"));
+    return lines.join("").toUpperCase().replace(/[^A-Z*-]/g, "");
+  }
+
+  async function openLibraryDataset(datasetId) {
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/library/${encodeURIComponent(datasetId)}`);
+      const ds = await safeParseJson(resp);
+      if (!resp.ok) {
+        alert(`Could not load dataset: ${ds.detail || resp.status}`);
+        return;
+      }
+      const dt = (ds.data_type || "other").toLowerCase();
+      if (dt === "structure") {
+        if (structFileInput) structFileInput.value = "";
+        if (structRawInput) structRawInput.value = ds.content_text || "";
+        if (structFormatSelect) {
+          const fmt = (ds.metadata && ds.metadata.format) || "auto";
+          structFormatSelect.value = fmt === "mmcif" ? "mmcif" : fmt === "pdb" ? "pdb" : "auto";
+        }
+        if (structFileStatus) {
+          structFileStatus.textContent = `Loaded from Data Library: ${ds.label}`;
+          structFileStatus.classList.add("ready");
+        }
+        switchView("structure");
+        await runStructureParse();
+      } else if (dt === "protein") {
+        const seq = stripFastaHeader(ds.content_text || "");
+        if (seq && seq.length >= 2) {
+          setProtSrcMode("paste");
+          if (protSeqInput) protSeqInput.value = seq;
+          if (protSeqIdInput) protSeqIdInput.value = ds.accession || ds.label || "PROTEIN";
+          switchView("protein");
+          runProteinAnalysis(true);
+        } else {
+          showLibPreviewModal(ds);
+        }
+      } else if (dt === "dna" || dt === "rna") {
+        const seq = stripFastaHeader(ds.content_text || "");
+        if (seq && seq.length >= 3) {
+          setRnaInputMode("paste");
+          if (rnaDnaInput) rnaDnaInput.value = seq;
+          if (rnaPasteSeqId) rnaPasteSeqId.value = ds.accession || ds.label || "SEQ";
+          switchView("rna");
+        } else {
+          showLibPreviewModal(ds);
+        }
+      } else if (dt === "variant") {
+        showLibPreviewModal(ds);
+      } else {
+        showLibPreviewModal(ds);
+      }
+    } catch (err) {
+      alert(`Failed to open dataset: ${err.message}`);
+    }
+  }
+
+  async function importLibraryFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    const fd = new FormData();
+    Array.from(fileList).forEach((f) => fd.append("files", f));
+    if (libImportTagsInput && libImportTagsInput.value.trim()) {
+      fd.append("tags", libImportTagsInput.value.trim());
+    }
+    if (libImportStatus) libImportStatus.textContent = `Importing ${fileList.length} file(s)...`;
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/library/import`, { method: "POST", body: fd });
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (libImportStatus) libImportStatus.textContent = `Import error (${resp.status}): ${data.detail || "Failed."}`;
+        return;
+      }
+      if (libImportStatus) {
+        libImportStatus.textContent = `Imported ${data.imported_count || 0} dataset(s) with automatic classification & SHA-256 verification.`;
+      }
+      loadDataLibrary();
+    } catch (err) {
+      if (libImportStatus) libImportStatus.textContent = `Import failed: ${err.message}`;
+    }
+  }
+
+  async function loadDataLibrary() {
+    if (!libTableBody) return;
+    const params = new URLSearchParams({ limit: "100", offset: "0" });
+    if (libActiveType) params.set("data_type", libActiveType);
+    if (libSearchInput && libSearchInput.value.trim()) params.set("search", libSearchInput.value.trim());
+    if (libTagFilterInput && libTagFilterInput.value.trim()) params.set("tag", libTagFilterInput.value.trim());
+
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/library?${params.toString()}`);
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (libStatus) libStatus.textContent = `Error loading library: ${data.detail || resp.status}`;
+        return;
+      }
+      const items = data.items || [];
+      if (libStatus) libStatus.textContent = `Showing ${items.length} of ${data.total || 0} stored dataset(s).`;
+      if (!items.length) {
+        libTableBody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:16px;">No datasets found. Upload files above or fetch from the Databases tab.</td></tr>`;
+        return;
+      }
+      libTableBody.innerHTML = "";
+      items.forEach((ds) => {
+        const tr = document.createElement("tr");
+        const dtCls = `data-type-${(ds.data_type || "other").replace(/[^a-z]/g, "")}`;
+        const sizeStr = ds.size_bytes >= 1024 ? `${(ds.size_bytes / 1024).toFixed(1)} KB` : `${ds.size_bytes} B`;
+        const timeStr = (ds.created_at_utc || "").replace("T", " ").slice(0, 19);
+        const srcText = ds.provider ? `${ds.source} (${ds.provider})` : ds.source;
+
+        tr.innerHTML = `
+          <td><input type="checkbox" class="lib-row-chk" data-id="${escHtml(ds.id)}" ${libSelectedIds.has(ds.id) ? "checked" : ""}></td>
+          <td><strong style="color:#0f172a;">${escHtml(ds.label)}</strong><div style="font-size:10px; color:#64748b;">${escHtml((ds.tags || []).join(", "))}</div></td>
+          <td><span class="data-type-badge ${dtCls}">${escHtml(ds.data_type)}</span></td>
+          <td style="font-size:11px; color:#334155;">${escHtml(srcText)}</td>
+          <td class="mono">${escHtml(sizeStr)}</td>
+          <td class="mono" style="font-size:10px; color:#475569;" title="${escHtml(ds.sha256 || "")}">${escHtml((ds.sha256 || "").slice(0, 10))}…</td>
+          <td class="mono" style="white-space:nowrap; font-size:11px;">${escHtml(timeStr)}</td>
+          <td style="white-space:nowrap;"></td>
+        `;
+        const chk = tr.querySelector(".lib-row-chk");
+        chk.addEventListener("change", () => {
+          if (chk.checked) libSelectedIds.add(ds.id);
+          else libSelectedIds.delete(ds.id);
+          updateLibExportCount();
+        });
+
+        const actions = tr.lastElementChild;
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "export-btn";
+        openBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
+        openBtn.textContent = routeDatasetLabel(ds.data_type);
+        openBtn.addEventListener("click", () => openLibraryDataset(ds.id));
+        actions.appendChild(openBtn);
+
+        const viewBtn = document.createElement("button");
+        viewBtn.type = "button";
+        viewBtn.className = "export-btn";
+        viewBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
+        viewBtn.textContent = "Raw";
+        viewBtn.addEventListener("click", async () => {
+          const r = await fetch(`${API_URL}/api/v1/library/${encodeURIComponent(ds.id)}`);
+          if (r.ok) showLibPreviewModal(await safeParseJson(r));
+        });
+        actions.appendChild(viewBtn);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "export-btn";
+        delBtn.style.cssText = "padding:2px 6px; font-size:10px; color:#b91c1c; border-color:#fca5a5;";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          await fetch(`${API_URL}/api/v1/library/${encodeURIComponent(ds.id)}`, { method: "DELETE" });
+          libSelectedIds.delete(ds.id);
+          updateLibExportCount();
+          loadDataLibrary();
+        });
+        actions.appendChild(delBtn);
+
+        libTableBody.appendChild(tr);
+      });
+    } catch (err) {
+      if (libStatus) libStatus.textContent = `Library unreachable: ${err.message}`;
+    }
+  }
+
+  if (libDropzone && libFileInput) {
+    libDropzone.addEventListener("click", () => libFileInput.click());
+    libDropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        libFileInput.click();
+      }
+    });
+    libDropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      libDropzone.classList.add("dragover");
+    });
+    libDropzone.addEventListener("dragleave", () => libDropzone.classList.remove("dragover"));
+    libDropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      libDropzone.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files) importLibraryFiles(e.dataTransfer.files);
+    });
+    libFileInput.addEventListener("change", () => {
+      importLibraryFiles(libFileInput.files);
+      libFileInput.value = "";
+    });
+  }
+  if (libChooseFilesBtn && libFileInput) libChooseFilesBtn.addEventListener("click", () => libFileInput.click());
+  if (libTypeChips) {
+    libTypeChips.querySelectorAll(".lib-type-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        libActiveType = btn.dataset.type || "";
+        libTypeChips.querySelectorAll(".lib-type-chip").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.style.background = active ? "#0284c7" : "";
+          b.style.color = active ? "#fff" : "";
+          b.style.borderColor = active ? "#0284c7" : "";
+        });
+        loadDataLibrary();
+      });
+    });
+  }
+  if (libApplyFilterBtn) libApplyFilterBtn.addEventListener("click", loadDataLibrary);
+  if (libRefreshBtn) libRefreshBtn.addEventListener("click", loadDataLibrary);
+  if (libSearchInput) {
+    libSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loadDataLibrary();
+    });
+  }
+  if (libSelectAllChk && libTableBody) {
+    libSelectAllChk.addEventListener("change", () => {
+      libTableBody.querySelectorAll(".lib-row-chk").forEach((chk) => {
+        chk.checked = libSelectAllChk.checked;
+        if (chk.checked) libSelectedIds.add(chk.dataset.id);
+        else libSelectedIds.delete(chk.dataset.id);
+      });
+      updateLibExportCount();
+    });
+  }
+  if (libExportZipBtn) {
+    libExportZipBtn.addEventListener("click", async () => {
+      if (!libSelectedIds.size) {
+        alert("Select one or more datasets using row checkboxes first.");
+        return;
+      }
+      try {
+        const resp = await fetch(`${API_URL}/api/v1/library/export-zip`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataset_ids: Array.from(libSelectedIds) }),
+        });
+        if (!resp.ok) {
+          const errData = await safeParseJson(resp);
+          alert(`ZIP export failed: ${errData.detail || resp.status}`);
+          return;
+        }
+        const blob = await resp.blob();
+        downloadBlob(blob, "sutra_library_bundle.zip");
+      } catch (err) {
+        alert(`ZIP export error: ${err.message}`);
+      }
+    });
+  }
+  if (libModalCloseBtn && libPreviewModal) {
+    libModalCloseBtn.addEventListener("click", () => { libPreviewModal.style.display = "none"; });
+    libPreviewModal.addEventListener("click", (e) => {
+      if (e.target === libPreviewModal) libPreviewModal.style.display = "none";
+    });
+  }
+  if (libModalDownloadBtn) {
+    libModalDownloadBtn.addEventListener("click", () => {
+      if (!libLastModalItem) return;
+      const name = (libLastModalItem.label || libLastModalItem.id).replace(/[^a-zA-Z0-9._-]/g, "_");
+      downloadBlob(new Blob([libLastModalItem.content_text || ""], { type: "text/plain" }), name);
     });
   }
 
@@ -4476,7 +5123,7 @@
 
     // 3. Resolve initial view from URL hash
     const initialHash = (window.location.hash || "").replace("#", "");
-    if (["compare", "codons", "analysis", "rna", "mutation", "protein", "structure", "databases"].includes(initialHash)) {
+    if (["compare", "codons", "analysis", "rna", "mutation", "protein", "structure", "databases", "history", "library"].includes(initialHash)) {
       switchView(initialHash, false);
     } else {
       switchView("analysis", false);

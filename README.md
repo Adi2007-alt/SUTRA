@@ -1,4 +1,4 @@
-# SŪTRA v0.8.0 — Computational Biology & Sequence Analysis Workbench
+# SŪTRA v0.9.0 — Computational Biology & Sequence Analysis Workbench
 
 **SŪTRA** is a modular, provenance-first computational biology toolkit and
 interactive web dashboard spanning **DNA -> RNA -> Mutation -> Protein ->
@@ -11,16 +11,17 @@ Web App (`frontend/`) directly.
 
 ---
 
-## Key Features (v0.8.0)
+## Key Features (v0.9.0)
 
 - **DNA Sequence Analysis (`core/`, `file_io/`, `dna/`)**: Strict UTF-8 FASTA parsing (null-byte & malformed checks), IUPAC validation, GC%/AT% composition (unambiguous denominator), Wallace Tm estimate, IUPAC-aware reverse complement, six-frame ORF scanning & ranking, codon usage, batch summary, matplotlib plots, and reproducible JSON/TXT/CSV/ZIP bundle exports with SHA-256 manifest.
 - **Central Dogma / RNA (`rna/`)**: Explicit `coding` / `template` strand transcription (standard FASTA 5'->3'), RNA validation & composition, reading-frame translation, aligned codon track, and **NCBI Translation Tables 1, 2, and 11** (`protein/genetic_codes.py`).
 - **Mutation Lab (`mutation/`)**: Deterministic molecular consequence pipeline (single-edit substitution/insertion/deletion & WT/MUT pair mode) classifying `no_change`, `synonymous`, `missense` (with side-chain property transition), `nonsense`, `start_loss`, `stop_loss`, `in_frame_insertion`, `in_frame_deletion`, `frameshift`, and `ambiguous_or_indeterminate`. Supports genetic codes `1`, `2`, and `11`.
 - **Protein Explorer (`protein/`)**: Physicochemical property engine (EMBOSS pKa theoretical pI & net charge at configurable pH, dehydrated IUPAC average & monoisotopic MW, Kyte-Doolittle GRAVY & sliding-window hydropathy profile, aromaticity, Pace et al. 1995 280 nm extinction coefficient, amino acid composition, and interactive residue inspector).
 - **Comparison & Alignment (`comparison/`)**: Naive positional overlap comparison (`/api/v1/compare`) **plus** true gapped affine pairwise alignment (`Needleman-Wunsch` global & `Smith-Waterman` local via `Bio.Align.PairwiseAligner` with pure-Python Gotoh fallback, `/api/v1/align`).
-- **Structure & 3D Synchronization (`structure/`)**: Pure-Python PDB and mmCIF parser (metadata, chains, CA coords, missing-residue numbering gap detection, HETATM ligands/ions vs water summary, `SSBOND_record` vs `geometry_inferred` disulfide tagging at <= 2.3 Å), global-alignment sequence-to-structure residue mapper (handles signal-peptide offsets!), and **3Dmol.js** web viewer via lazy CDN with honest offline fallback.
-- **Biological Database Integration (`databases/`)**: Provenance-first `httpx` clients for **NCBI E-utilities**, **UniProtKB REST**, and **RCSB PDB** with strict regex accession validation (SSRF/path-injection protection), 10 s timeouts, 10 MB byte caps, and lazy thread-safe SQLite TTL caching (`data/sutra_cache.sqlite3`).
-- **Active Trace, History Inspector & Universal Exports**: Cross-module one-click handoffs across DNA -> RNA -> Mutation -> Protein -> Structure 3D -> Databases, collapsible **Trace History & Provenance Inspector** drawer, and uniform reproducible JSON exports on every tab.
+- **Structure & 3D Synchronization (`structure/`)**: Pure-Python PDB and mmCIF parser (metadata, chains, CA coords, peptide backbone completeness detection `has_full_backbone` / `render_hint`, missing-residue numbering gap detection, HETATM ligands/ions vs water summary, `SSBOND_record` vs `geometry_inferred` disulfide tagging at <= 2.3 Å), global-alignment sequence-to-structure residue mapper (handles signal-peptide offsets!), raw PDB/mmCIF download, 3D PNG snapshot export, and **3Dmol.js v2.5.5** web viewer via pinned CDN with automatic Stick/Sphere fallback for incomplete backbones and honest offline fallback.
+- **Extensible Database DataHub (`databases/`)**: Provenance-first `ProviderRegistry` with 12 enabled `httpx` adapters — **NCBI E-utilities** (FASTA, GenBank/CDS, ClinVar summary), **UniProtKB**, **RCSB PDB** (`experimental`), **ENA**, **AlphaFold DB** (`predicted`), **Ensembl**, **Reactome**, **Rhea**, **ChEBI 2.0** (OLS4 REST fallback, no SOAP), **PubChem**, **InterPro**, and **Europe PMC** — with strict anti-SSRF regex validation, selectable **data facets**, 10 s timeouts, 10 MB byte caps, and lazy thread-safe SQLite TTL caching (`data/sutra_cache.sqlite3`). KEGG is honestly documented as academic-only and NOT enabled by default.
+- **Persistent Fetch History & Unified Data Library (`databases/store.py`)**: SQLite-backed `fetch_history` and `datasets` registry reusing `SUTRA_DB_CACHE_PATH`. Auto-logs every `/api/v1/db/*` lookup, supports bulk multi-file drag-and-drop import with auto-classification (FASTA/GenBank/PDB/mmCIF/SDF/JSON/CSV/TSV/TXT), SHA-256 checksums, 10 MB size guard (HTTP `413`), smart tab routing ("Open in..."), and one-click **Bulk Export ZIP** with `MANIFEST.json`.
+- **Active Trace, History Inspector & Universal Exports**: Cross-module one-click handoffs across DNA -> RNA -> Mutation -> Protein -> Structure 3D -> Databases -> History -> Data Library, collapsible **Trace History & Provenance Inspector** drawer, and uniform reproducible JSON exports on every tab.
 
 ---
 
@@ -41,7 +42,7 @@ pip install -r requirements.txt
 ```
 
 Open **http://127.0.0.1:8000/** in your browser. FastAPI serves both the
-`/api/v1/*` API and the frontend static app shell (`manifest.json`, `sw.js` v14).
+`/api/v1/*` API and the frontend static app shell (`manifest.json`, `sw.js` v15).
 
 ### Run the Phase 1 CLI
 

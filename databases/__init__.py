@@ -45,6 +45,14 @@ from databases.store import (
     get_default_store,
 )
 
+from databases.universal_search import (
+    PROVIDER_SEARCH_CAPABILITIES,
+    classify_query,
+    suggest_provider_for_invalid_query,
+    universal_search,
+    validate_universal_query,
+)
+
 __all__ = [
     "DatabaseCache",
     "get_default_cache",
@@ -54,6 +62,11 @@ __all__ = [
     "DatasetNotFoundError",
     "MAX_DATASET_BYTES",
     "classify_uploaded_file",
+    "PROVIDER_SEARCH_CAPABILITIES",
+    "classify_query",
+    "suggest_provider_for_invalid_query",
+    "universal_search",
+    "validate_universal_query",
     "DatabaseError",
     "DatabaseValidationError",
     "DatabaseNotFoundError",

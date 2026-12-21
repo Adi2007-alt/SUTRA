@@ -232,6 +232,10 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 3 - depends on Tier 2 and/or external data
 
+- [DONE] M-UNIVERSAL-SEARCH: Pure-Python concurrent ID + free-text name search
+  engine (`databases/universal_search.py`), hardened Rhea/ChEBI 2.0 parsing,
+  `POST /api/v1/db/universal-search` with auto history logging, and smart
+  cross-provider 400 suggestions on legacy endpoints.
 - [DONE] M-DATABASE-NCBI: Fetch-by-accession from NCBI directly in the app
   (completed in `M-DATABASES` via `databases/clients.py` and `/api/v1/db/ncbi/{accession}`).
 - [DONE] M-DATABASE-UNIPROT-PDB: Same pattern for UniProt/PDB

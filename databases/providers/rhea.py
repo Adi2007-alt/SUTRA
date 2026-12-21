@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 from typing import Any, Optional
 
 import httpx
 
 from databases.cache import DEFAULT_CACHE_TTL_SECONDS, DatabaseCache
-from databases.clients import DEFAULT_TIMEOUT_SECONDS, _http_get_bounded
+from databases.clients import DEFAULT_TIMEOUT_SECONDS, DatabaseLookupError, _http_get_bounded
 from databases.registry import DataFacet, ProviderSpec, build_provider_provenance
 
 RHEA_BASE = "https://www.rhea-db.org/rhea/"
@@ -17,14 +18,41 @@ RHEA_BASE = "https://www.rhea-db.org/rhea/"
 
 def _parse_rhea_tsv(text: str) -> list[dict[str, str]]:
     reader = csv.DictReader(io.StringIO(text), delimiter="\t")
+    if not reader.fieldnames:
+        return []
     rows: list[dict[str, str]] = []
     for row in reader:
-        cleaned = {k.strip(): (v or "").strip() for k, v in row.items() if k}
-        if cleaned:
+        cleaned = {k.strip(): (v or "").strip() for k, v in row.items() if k and k.strip()}
+        if cleaned and any(cleaned.values()):
             rows.append(cleaned)
         if len(rows) >= 25:
             break
     return rows
+
+
+def _extract_rhea_equation(row: dict[str, Any]) -> str:
+    for key in ("Equation", "equation", "REACTION_EQUATION", "reactionEquation"):
+        val = row.get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    for k, v in row.items():
+        if "equation" in str(k).lower() and isinstance(v, str) and v.strip():
+            return v.strip()
+    return ""
+
+
+def _extract_rhea_id(row: dict[str, Any]) -> str:
+    for key in ("Reaction identifier", "Rhea ID", "rhea-id", "id", "rheaId"):
+        val = row.get(key)
+        if val is not None and str(val).strip():
+            s = str(val).strip()
+            return s if s.upper().startswith("RHEA:") else f"RHEA:{s}"
+    for k, v in row.items():
+        if "rhea" in str(k).lower() or str(k).lower() == "id":
+            if v is not None and str(v).strip():
+                s = str(v).strip()
+                return s if s.upper().startswith("RHEA:") else f"RHEA:{s}"
+    return ""
 
 
 def _fetch_rhea(
@@ -56,28 +84,52 @@ def _fetch_rhea(
     )
     text = body.decode("utf-8", errors="replace").strip()
     reactions: list[dict[str, Any]] = []
-    if "\t" in text and "\n" in text:
-        reactions = _parse_rhea_tsv(text)
+    parse_warning: Optional[str] = None
+
+    if text.lstrip().lower().startswith(("<!doctype html", "<html")):
+        raise DatabaseLookupError(
+            "Rhea returned an HTML page instead of TSV reaction data; upstream endpoint may be temporarily unavailable."
+        )
+
+    if text.startswith(("{", "[")):
+        try:
+            parsed_json = json.loads(text)
+            items = parsed_json if isinstance(parsed_json, list) else (parsed_json.get("results") or [parsed_json])
+            reactions = [it for it in items[:25] if isinstance(it, dict)]
+        except ValueError:
+            parse_warning = "Upstream returned malformed JSON; showing raw snippet."
+            reactions = [{"raw_text": text[:2000]}]
+    elif "\t" in text:
+        lines = [ln for ln in text.splitlines() if ln.strip()]
+        if len(lines) >= 2:
+            reactions = _parse_rhea_tsv("\n".join(lines))
+        else:
+            # Header-only TSV means zero matching reactions
+            reactions = []
     elif text:
-        # Graceful fallback if upstream returns non-TSV / plain text / JSON format
+        # Graceful fallback if upstream returns plain text format
         reactions = [{"raw_text": text[:2000]}]
 
     title = acc_label
-    if reactions and "Equation" in reactions[0]:
-        title = reactions[0]["Equation"]
-    elif reactions and "equation" in reactions[0]:
-        title = reactions[0]["equation"]
+    if reactions:
+        eq = _extract_rhea_equation(reactions[0])
+        if eq:
+            title = eq
+
+    normalized: dict[str, Any] = {
+        "query": search_q,
+        "count": len(reactions),
+        "reactions": reactions,
+    }
+    if parse_warning:
+        normalized["warning"] = parse_warning
 
     return {
         "provider": "rhea",
         "accession": acc_label,
         "title": title,
         "data_type": "reaction",
-        "normalized": {
-            "query": search_q,
-            "count": len(reactions),
-            "reactions": reactions,
-        },
+        "normalized": normalized,
         "raw": {"tsv": text[:100_000]},
         "provenance": build_provider_provenance(
             provider_id="rhea",

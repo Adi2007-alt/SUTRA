@@ -16,6 +16,7 @@ from typing import Any, Optional
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -1191,6 +1192,25 @@ class DatabaseFetchRequest(BaseModel):
     save_to_library: bool = True
 
 
+class UniversalSearchRequest(BaseModel):
+    query: str
+    target: str = "all"
+    max_results_per_provider: int = 5
+    timeout_seconds: float = 6.0
+
+
+def _db_validation_response(provider_id: str, raw_query: str, exc: Exception) -> Response:
+    """Return HTTP 400 with backward-compatible string ``detail`` plus smart ``suggestion``."""
+    from databases.universal_search import suggest_provider_for_invalid_query
+
+    suggestion_info = suggest_provider_for_invalid_query(provider_id, raw_query)
+    content: dict[str, Any] = {"detail": str(exc)}
+    if suggestion_info:
+        content["suggestion"] = suggestion_info["message"]
+        content["suggestion_meta"] = suggestion_info
+    return JSONResponse(status_code=400, content=content)
+
+
 class LibraryExportZipRequest(BaseModel):
     dataset_ids: list[str]
 
@@ -1308,11 +1328,59 @@ def db_providers_endpoint() -> dict:
     return get_provider_catalog()
 
 
-@app.post("/api/v1/db/fetch")
-def db_fetch_endpoint(req: DatabaseFetchRequest) -> dict:
-    """Fetch selected facets from any registered biological database provider."""
+@app.post("/api/v1/db/universal-search")
+def db_universal_search_endpoint(req: UniversalSearchRequest) -> dict:
+    """Run concurrent ID or free-text name search across one or all registered providers."""
     from databases.cache import get_default_cache
     from databases.clients import DatabaseError
+    from databases.store import get_default_store
+    from databases.universal_search import universal_search
+
+    try:
+        result = universal_search(
+            query=req.query,
+            target=req.target,
+            max_results_per_provider=req.max_results_per_provider,
+            timeout_seconds=req.timeout_seconds,
+            transport=_get_db_transport(),
+            cache=get_default_cache(),
+        )
+    except DatabaseError as exc:
+        try:
+            get_default_store().record_history(
+                provider=f"universal:{req.target or 'all'}",
+                accession_or_query=req.query,
+                facets=["universal_search"],
+                source_type="database_retrieved",
+                status="error",
+                cache_hit=False,
+                error_message=str(exc),
+            )
+        except Exception:
+            pass
+        raise _db_error_to_http(exc)
+
+    try:
+        get_default_store().record_history(
+            provider=f"universal:{result['target']}",
+            accession_or_query=result["query"],
+            facets=["universal_search", result["mode"]],
+            source_type="database_retrieved",
+            status="ok",
+            cache_hit=False,
+            record_title=f"Universal search: {result['total_results']} hit(s) across {result['summary']['providers_ok']} ok provider(s)",
+            dataset_id=None,
+        )
+    except Exception:
+        pass
+    return result
+
+
+@app.post("/api/v1/db/fetch")
+def db_fetch_endpoint(req: DatabaseFetchRequest):
+    """Fetch selected facets from any registered biological database provider."""
+    from databases.cache import get_default_cache
+    from databases.clients import DatabaseError, DatabaseValidationError
     from databases.registry import fetch_from_provider, get_provider
 
     fallback_st = "database_retrieved"
@@ -1339,6 +1407,8 @@ def db_fetch_endpoint(req: DatabaseFetchRequest) -> dict:
             save_to_library=False,
             fallback_source_type=fallback_st,
         )
+        if isinstance(exc, DatabaseValidationError):
+            return _db_validation_response(req.provider, req.query_or_accession, exc)
         raise _db_error_to_http(exc)
 
     ds_id = _record_fetch_outcome(
@@ -1355,10 +1425,10 @@ def db_fetch_endpoint(req: DatabaseFetchRequest) -> dict:
 
 
 @app.get("/api/v1/db/ncbi/{accession}")
-def db_ncbi_endpoint(accession: str, db: Optional[str] = None) -> dict:
+def db_ncbi_endpoint(accession: str, db: Optional[str] = None):
     """Retrieve a RefSeq/GenBank FASTA record from NCBI E-utilities with SQLite caching."""
     from databases.cache import get_default_cache
-    from databases.clients import DatabaseError, fetch_ncbi_fasta
+    from databases.clients import DatabaseError, DatabaseValidationError, fetch_ncbi_fasta
 
     try:
         result = fetch_ncbi_fasta(
@@ -1369,6 +1439,8 @@ def db_ncbi_endpoint(accession: str, db: Optional[str] = None) -> dict:
         )
     except DatabaseError as exc:
         _record_fetch_outcome("ncbi", accession, ["sequence"], error=exc, save_to_library=False)
+        if isinstance(exc, DatabaseValidationError):
+            return _db_validation_response("ncbi", accession, exc)
         raise _db_error_to_http(exc)
 
     ds_id = _record_fetch_outcome("ncbi", accession, ["sequence"], result=result, save_to_library=True)
@@ -1378,10 +1450,10 @@ def db_ncbi_endpoint(accession: str, db: Optional[str] = None) -> dict:
 
 
 @app.get("/api/v1/db/uniprot/{accession}")
-def db_uniprot_endpoint(accession: str) -> dict:
+def db_uniprot_endpoint(accession: str):
     """Retrieve a protein summary entry from UniProtKB REST API with SQLite caching."""
     from databases.cache import get_default_cache
-    from databases.clients import DatabaseError, fetch_uniprot_entry
+    from databases.clients import DatabaseError, DatabaseValidationError, fetch_uniprot_entry
 
     try:
         result = fetch_uniprot_entry(
@@ -1391,6 +1463,8 @@ def db_uniprot_endpoint(accession: str) -> dict:
         )
     except DatabaseError as exc:
         _record_fetch_outcome("uniprot", accession, ["metadata", "sequence", "features", "xrefs"], error=exc, save_to_library=False, fallback_source_type="curated")
+        if isinstance(exc, DatabaseValidationError):
+            return _db_validation_response("uniprot", accession, exc)
         raise _db_error_to_http(exc)
 
     ds_id = _record_fetch_outcome("uniprot", accession, ["metadata", "sequence", "features", "xrefs"], result=result, save_to_library=True, fallback_source_type="curated")
@@ -1404,10 +1478,10 @@ def db_pdb_endpoint(
     pdb_id: str,
     include_structure: bool = False,
     format: str = "pdb",
-) -> dict:
+):
     """Retrieve RCSB PDB metadata JSON (and optional PDB/mmCIF structure text)."""
     from databases.cache import get_default_cache
-    from databases.clients import DatabaseError, fetch_rcsb_entry
+    from databases.clients import DatabaseError, DatabaseValidationError, fetch_rcsb_entry
 
     facets = ["metadata"]
     if include_structure:
@@ -1422,6 +1496,8 @@ def db_pdb_endpoint(
         )
     except DatabaseError as exc:
         _record_fetch_outcome("rcsb", pdb_id, facets, error=exc, save_to_library=False, fallback_source_type="experimental")
+        if isinstance(exc, DatabaseValidationError):
+            return _db_validation_response("rcsb", pdb_id, exc)
         raise _db_error_to_http(exc)
 
     ds_id = _record_fetch_outcome("rcsb", pdb_id, facets, result=result, save_to_library=True, fallback_source_type="experimental")

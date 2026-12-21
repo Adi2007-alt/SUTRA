@@ -33,6 +33,7 @@ def _fetch_chebi(
     if is_accession:
         num_id = query_or_accession.upper().replace("CHEBI:", "")
         chebi_id = f"CHEBI:{num_id}"
+        chebi2_error: Optional[str] = None
         try:
             data, url = fetch_json_bounded(
                 f"{CHEBI2_BASE}compound/{num_id}/",
@@ -42,23 +43,28 @@ def _fetch_chebi(
             )
             urls.append(url)
             raw_payload["chebi2"] = data
-            if isinstance(data, dict):
-                chem_data = data.get("chemical_data") or {}
-                struct_data = data.get("default_structure") or {}
-                normalized = {
-                    "chebi_id": data.get("chebi_accession") or chebi_id,
-                    "name": data.get("name"),
-                    "definition": data.get("definition"),
-                    "formula": chem_data.get("formula") or data.get("formula"),
-                    "mass": chem_data.get("mass") or data.get("mass"),
-                    "charge": chem_data.get("charge") or data.get("charge"),
-                    "smiles": struct_data.get("smiles") or data.get("smiles"),
-                    "inchi": struct_data.get("standard_inchi") or data.get("inchi"),
-                    "inchikey": struct_data.get("standard_inchi_key") or data.get("inchikey"),
-                    "source_api": "chebi_2_rest",
-                }
-                title = data.get("name") or chebi_id
-        except DatabaseError:
+            if not isinstance(data, dict):
+                raise DatabaseError(f"ChEBI 2.0 returned unexpected payload type ({type(data).__name__}).")
+            chem_raw = data.get("chemical_data")
+            chem_data = chem_raw if isinstance(chem_raw, dict) else (chem_raw[0] if isinstance(chem_raw, list) and chem_raw and isinstance(chem_raw[0], dict) else {})
+            struct_raw = data.get("default_structure")
+            struct_data = struct_raw if isinstance(struct_raw, dict) else {}
+            display_name = data.get("name") or data.get("ascii_name") or data.get("label")
+            normalized = {
+                "chebi_id": data.get("chebi_accession") or data.get("chebi_id") or chebi_id,
+                "name": display_name,
+                "definition": data.get("definition"),
+                "formula": chem_data.get("formula") or data.get("formula"),
+                "mass": chem_data.get("mass") or data.get("mass"),
+                "charge": chem_data.get("charge") or data.get("charge"),
+                "smiles": struct_data.get("smiles") or data.get("smiles"),
+                "inchi": struct_data.get("standard_inchi") or data.get("inchi"),
+                "inchikey": struct_data.get("standard_inchi_key") or data.get("inchikey"),
+                "source_api": "chebi_2_rest",
+            }
+            title = display_name or chebi_id
+        except DatabaseError as exc:
+            chebi2_error = str(exc)
             # Honest fallback to EMBL-EBI OLS4 ontology REST API (never SOAP)
             used_fallback = True
             ols_iri = f"http://purl.obolibrary.org/obo/CHEBI_{num_id}"
@@ -71,14 +77,18 @@ def _fetch_chebi(
             )
             urls.append(url)
             raw_payload["ols4"] = data
-            terms = ((data or {}).get("_embedded") or {}).get("terms") or []
-            term = terms[0] if terms else {}
+            emb = data.get("_embedded") if isinstance(data, dict) else None
+            terms = (emb.get("terms") if isinstance(emb, dict) else None) or []
+            term = terms[0] if (terms and isinstance(terms[0], dict)) else {}
+            desc_val = term.get("description")
+            definition = desc_val[0] if isinstance(desc_val, list) and desc_val else (desc_val if isinstance(desc_val, str) else None)
             normalized = {
                 "chebi_id": term.get("obo_id") or chebi_id,
                 "name": term.get("label"),
-                "definition": (term.get("description") or [None])[0] if isinstance(term.get("description"), list) else None,
-                "synonyms": term.get("synonyms") or [],
+                "definition": definition,
+                "synonyms": term.get("synonyms") if isinstance(term.get("synonyms"), list) else [],
                 "source_api": "ols4_fallback",
+                "fallback_reason": chebi2_error,
             }
             title = term.get("label") or chebi_id
         acc_label = chebi_id
@@ -92,23 +102,26 @@ def _fetch_chebi(
         )
         urls.append(url)
         raw_payload["ols4_search"] = data
-        docs = ((data or {}).get("response") or {}).get("docs") or []
-        normalized = {
-            "query": query_or_accession,
-            "count": len(docs),
-            "results": [
-                {
+        resp_obj = data.get("response") if isinstance(data, dict) else None
+        docs = (resp_obj.get("docs") if isinstance(resp_obj, dict) else None) or []
+        results_list = []
+        for d in docs[:15]:
+            if isinstance(d, dict):
+                dv = d.get("description")
+                desc_str = dv[0] if isinstance(dv, list) and dv else (dv if isinstance(dv, str) else None)
+                results_list.append({
                     "chebi_id": d.get("obo_id"),
                     "name": d.get("label"),
-                    "description": (d.get("description") or [None])[0] if isinstance(d.get("description"), list) else None,
-                }
-                for d in docs[:15]
-                if isinstance(d, dict)
-            ],
+                    "description": desc_str,
+                })
+        normalized = {
+            "query": query_or_accession,
+            "count": len(results_list),
+            "results": results_list,
             "source_api": "ols4_search",
         }
         acc_label = query_or_accession
-        title = f"ChEBI search: {query_or_accession} ({len(docs)} hit(s))"
+        title = f"ChEBI search: {query_or_accession} ({len(results_list)} hit(s))"
 
     note = (
         "Retrieved via EMBL-EBI OLS4 fallback (ChEBI 2.0 REST unavailable)."

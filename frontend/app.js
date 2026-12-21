@@ -3695,6 +3695,9 @@
   let structViewer = null;
   let struct3dmolPromise = null;
   let structStyleUserForced = false;
+  let currentStructStyle = "auto";
+  let structActiveSelection = null; // { chain, resseq, resname, molecule_type, record_type, x, y, z, bonds }
+  let structActiveBaseFilter = null; // "A" | "T" | "G" | "C" | "U" | null
 
   const structFileInput = document.getElementById("structFileInput");
   const structFileStatus = document.getElementById("structFileStatus");
@@ -3708,6 +3711,10 @@
   const structResultsCard = document.getElementById("structResultsCard");
   const structStyleSelect = document.getElementById("structStyleSelect");
   const structSurfaceChk = document.getElementById("structSurfaceChk");
+  const structOverrideSphereChk = document.getElementById("structOverrideSphereChk");
+  const structBasePicker = document.getElementById("structBasePicker");
+  const structBaseFilterInfo = document.getElementById("structBaseFilterInfo");
+  const structBaseFilterClearBtn = document.getElementById("structBaseFilterClearBtn");
   const structResetViewBtn = document.getElementById("structResetViewBtn");
   const structChainSelect = document.getElementById("structChainSelect");
   const structViewerBox = document.getElementById("structViewerBox");
@@ -3758,6 +3765,93 @@
 
   const CHAIN_COLORS = ["#38bdf8", "#4ade80", "#f59e0b", "#c084fc", "#f87171", "#2dd4bf", "#facc15"];
   const BASE_COLORS = { A: "#22c55e", DA: "#22c55e", ADE: "#22c55e", T: "#ef4444", DT: "#ef4444", THY: "#ef4444", U: "#f97316", DU: "#f97316", URA: "#f97316", PSU: "#f97316", G: "#eab308", DG: "#eab308", GUA: "#eab308", C: "#3b82f6", DC: "#3b82f6", CYT: "#3b82f6" };
+  const BASE_METADATA = {
+    A: { name: "Adenine", color: "#22c55e", resns: ["A", "DA", "ADE"], pairDna: "T", pairRna: "U", hbonds: 2, cls: "Purine" },
+    T: { name: "Thymine", color: "#ef4444", resns: ["T", "DT", "THY"], pairDna: "A", pairRna: "A", hbonds: 2, cls: "Pyrimidine" },
+    G: { name: "Guanine", color: "#eab308", resns: ["G", "DG", "GUA"], pairDna: "C", pairRna: "C", hbonds: 3, cls: "Purine" },
+    C: { name: "Cytosine", color: "#3b82f6", resns: ["C", "DC", "CYT"], pairDna: "G", pairRna: "G", hbonds: 3, cls: "Pyrimidine" },
+    U: { name: "Uracil", color: "#f97316", resns: ["U", "DU", "URA", "PSU"], pairDna: "A", pairRna: "A", hbonds: 2, cls: "Pyrimidine" },
+  };
+  const ION_RESNS = ["ZN", "MG", "CA", "NA", "CL", "K", "FE", "MN", "CU"];
+  const WATER_RESNS = ["HOH", "WAT", "DOD", "H2O"];
+
+  function normalizeBaseLetter(resname) {
+    const rn = String(resname || "").toUpperCase().trim();
+    if (rn === "A" || rn === "DA" || rn === "ADE") return "A";
+    if (rn === "T" || rn === "DT" || rn === "THY") return "T";
+    if (rn === "G" || rn === "DG" || rn === "GUA") return "G";
+    if (rn === "C" || rn === "DC" || rn === "CYT") return "C";
+    if (rn === "U" || rn === "DU" || rn === "URA" || rn === "PSU") return "U";
+    return null;
+  }
+
+  function isOverrideSphereEnabled() {
+    return Boolean(structOverrideSphereChk && structOverrideSphereChk.checked);
+  }
+
+  function buildShapePreservingSpec(style, colorOpt, opts = {}) {
+    const isNA = Boolean(opts.isNucleicAcid);
+    const hasBackbone = opts.hasFullBackbone !== false;
+    const isHighlight = Boolean(opts.isHighlight);
+    const isIon = Boolean(opts.isIon);
+    const isWater = Boolean(opts.isWater);
+    const isLigand = Boolean(opts.isLigand);
+    const overrideSphere = Boolean(opts.overrideSphere);
+
+    // Explicit user opt-in sphere override only.
+    if (overrideSphere) {
+      const spColor = colorOpt && colorOpt.color ? { color: colorOpt.color } : (colorOpt || { color: "#facc15" });
+      return { sphere: { ...spColor, scale: isHighlight ? 0.52 : 0.45 } };
+    }
+
+    // Preserve natural shape of ions and waters (they have no backbone or bonds).
+    if (isIon) return { sphere: { ...colorOpt, scale: isHighlight ? 0.58 : 0.5 } };
+    if (isWater) return { sphere: { ...colorOpt, scale: isHighlight ? 0.3 : 0.22 } };
+    if (isLigand && style !== "sphere" && style !== "stick") {
+      return {
+        stick: { ...colorOpt, radius: isHighlight ? 0.24 : 0.18 },
+        sphere: { ...colorOpt, scale: isHighlight ? 0.36 : 0.3 },
+      };
+    }
+
+    if (style === "sphere") {
+      return { sphere: { ...colorOpt, scale: isHighlight ? 0.48 : 0.45 } };
+    }
+    if (style === "stick") {
+      return { stick: { ...colorOpt, radius: isHighlight ? 0.24 : (isNA ? 0.18 : 0.16) } };
+    }
+    if (style === "ball_and_stick") {
+      return {
+        stick: { ...colorOpt, radius: isHighlight ? 0.19 : 0.14 },
+        sphere: { ...colorOpt, scale: isHighlight ? 0.32 : 0.26 },
+      };
+    }
+    if (style === "cylinder_tube") {
+      if (isNA) {
+        return hasBackbone
+          ? {
+              cartoon: { ...colorOpt, style: "trace", thickness: isHighlight ? 0.58 : 0.5 },
+              stick: { ...colorOpt, radius: isHighlight ? 0.22 : 0.16 },
+            }
+          : { stick: { ...colorOpt, radius: isHighlight ? 0.24 : 0.18 } };
+      }
+      return hasBackbone
+        ? { cartoon: { ...colorOpt, tubes: true, arrows: true, thickness: isHighlight ? 0.52 : 0.45 } }
+        : { stick: { ...colorOpt, radius: isHighlight ? 0.24 : 0.18 } };
+    }
+    // Default: cartoon (or stick if backbone is missing)
+    if (isNA) {
+      return hasBackbone
+        ? {
+            cartoon: { ...colorOpt, thickness: isHighlight ? 0.54 : 0.45 },
+            stick: { ...colorOpt, radius: isHighlight ? 0.22 : 0.15 },
+          }
+        : { stick: { ...colorOpt, radius: isHighlight ? 0.24 : 0.18 } };
+    }
+    return hasBackbone
+      ? { cartoon: { ...colorOpt, ...(isHighlight ? { thickness: 0.5 } : {}) } }
+      : { stick: { ...colorOpt, radius: isHighlight ? 0.24 : 0.16 } };
+  }
 
   function partBadgeMeta(category) {
     const c = String(category || "").toUpperCase();
@@ -3825,24 +3919,70 @@
 
   function highlightExplanationIn3D(selection, coordination) {
     if (!structViewer || !selection) return;
+    structActiveSelection = {
+      chain: selection.chain,
+      resseq: selection.resseq,
+      resname: selection.resname || "",
+      molecule_type: selection.molecule_type || null,
+      record_type: selection.record_type || "ATOM",
+      atom_name: selection.atom_name || "",
+      bonds: Array.isArray(coordination) ? coordination : [],
+    };
     try {
-      structViewer.removeAllShapes();
-      structViewer.removeAllLabels();
-      applyStructStyle(selection.chain, selection.resseq);
-      const bonds = Array.isArray(coordination) ? coordination : [];
-      bonds.forEach((b) => {
-        if ((b.type === "disulfide_bond" || b.type === "coordination_or_contact") && b.partner_chain && b.partner_res_label) {
-          const pRes = parseInt(String(b.partner_res_label), 10);
-          if (Number.isFinite(pRes)) {
-            structViewer.addStyle(
-              { chain: b.partner_chain, resi: pRes },
-              { stick: { color: b.type === "disulfide_bond" ? "#f97316" : "#38bdf8", radius: 0.28 }, sphere: { color: b.type === "disulfide_bond" ? "#f97316" : "#38bdf8", scale: 0.35 } }
-            );
-          }
-        }
-      });
-      structViewer.render();
+      applyStructStyle(selection.chain, selection.resseq, structActiveSelection.bonds);
     } catch (_) {}
+  }
+
+  function updateBasePickerUI() {
+    if (!structBasePicker || !lastStructData) return;
+    const chains = lastStructData.chains || [];
+    const naChains = chains.filter((c) => c.molecule_type === "dna" || c.molecule_type === "rna");
+    if (!naChains.length) {
+      structBasePicker.style.display = "none";
+      structActiveBaseFilter = null;
+      return;
+    }
+    structBasePicker.style.display = "flex";
+    const hasDna = naChains.some((c) => c.molecule_type === "dna");
+    const hasRna = naChains.some((c) => c.molecule_type === "rna");
+    const counts = { A: 0, T: 0, G: 0, C: 0, U: 0 };
+    naChains.forEach((ch) => {
+      (ch.residues || []).forEach((r) => {
+        const b = normalizeBaseLetter(r.resname);
+        if (b && counts[b] != null) counts[b] += 1;
+      });
+    });
+    structBasePicker.querySelectorAll(".base-pill").forEach((btn) => {
+      const b = btn.dataset.base;
+      const meta = BASE_METADATA[b];
+      if (!meta) return;
+      const cnt = counts[b] || 0;
+      const relevant = cnt > 0 || (b === "T" && hasDna) || (b === "U" && hasRna) || (b === "A" || b === "G" || b === "C");
+      btn.style.display = relevant ? "inline-flex" : "none";
+      btn.classList.toggle("active", structActiveBaseFilter === b);
+      btn.innerHTML = `<span class="base-dot"></span>All ${escHtml(b)} (${escHtml(meta.name)} · ${escHtml(cnt)})`;
+    });
+    if (structBaseFilterInfo) {
+      if (structActiveBaseFilter && BASE_METADATA[structActiveBaseFilter]) {
+        const b = structActiveBaseFilter;
+        const m = BASE_METADATA[b];
+        const partner = hasRna && !hasDna ? m.pairRna : (b === "T" ? "A" : (b === "U" ? "A" : (hasRna ? m.pairRna : m.pairDna)));
+        const partnerMeta = BASE_METADATA[partner];
+        structBaseFilterInfo.innerHTML =
+          `Highlighting <strong>${escHtml(counts[b] || 0)} ${escHtml(m.name)} (${escHtml(b)})</strong> base(s) in place (${escHtml(m.cls)}) — ` +
+          `Watson&ndash;Crick pair: <strong>${escHtml(b)} &harr; ${escHtml(partner)} (${escHtml(partnerMeta ? partnerMeta.name : partner)})</strong>, ` +
+          `<strong>${escHtml(m.hbonds)} H-bonds</strong>.`;
+      } else {
+        structBaseFilterInfo.textContent = "Click a base button above to highlight all matching bases in place (preserves active 3D geometry).";
+      }
+    }
+    const strip = document.getElementById("structResidueStrip");
+    if (strip) {
+      strip.querySelectorAll(".struct-res-btn").forEach((el) => {
+        const b = el.dataset.baseLetter || "";
+        el.classList.toggle("base-filtered", Boolean(structActiveBaseFilter && b === structActiveBaseFilter));
+      });
+    }
   }
 
   async function applyQuickRemoveEdit(editPayload, description) {
@@ -4101,6 +4241,18 @@
       structAtomInspectorBar.style.display = "block";
       structAtomInspectorBar.innerHTML = `<strong>Atom:</strong> ${escHtml(label)} &nbsp;|&nbsp; <strong>XYZ:</strong> ${escHtml(coordStr)}${bf != null ? ` &nbsp;|&nbsp; <strong>B-factor/pLDDT:</strong> ${escHtml(Number(bf).toFixed(2))}` : ""}`;
     }
+    structActiveSelection = {
+      chain,
+      resseq,
+      resname,
+      molecule_type: null,
+      record_type: atom.hetflag ? "HETATM" : "ATOM",
+      atom_name: atomName,
+      bonds: [],
+    };
+    if (structViewer) {
+      applyStructStyle(chain, resseq);
+    }
     requestExplainForPart({
       chain,
       resname,
@@ -4117,7 +4269,8 @@
   }
 
   function resolveEffectiveStyle() {
-    const raw = (structStyleSelect && structStyleSelect.value) || "auto";
+    const raw = (structStyleSelect && structStyleSelect.value) || currentStructStyle || "auto";
+    currentStructStyle = raw;
     if (raw !== "auto") return raw;
     if (!lastStructData) return "cartoon";
     if (lastStructData.has_small_molecule && !(lastStructData.chains || []).length) return "ball_and_stick";
@@ -4131,11 +4284,33 @@
     return el ? el.checked : true;
   }
 
-  function applyStructStyle(highlightChain, highlightResseq) {
+  function _chainMetaForSelection(chainId, resname) {
+    const rn = String(resname || "").toUpperCase();
+    const isIon = ION_RESNS.includes(rn);
+    const isWater = WATER_RESNS.includes(rn);
+    const ch = lastStructData ? (lastStructData.chains || []).find((c) => c.chain_id === chainId) : null;
+    const isNA = Boolean(ch && (ch.molecule_type === "dna" || ch.molecule_type === "rna")) || Boolean(normalizeBaseLetter(rn));
+    const isLigand = Boolean(!ch && !isIon && !isWater);
+    const hasFullBackbone = ch ? ch.has_full_backbone !== false : (lastStructData ? lastStructData.has_full_backbone !== false : true);
+    return { ch, isIon, isWater, isNA, isLigand, hasFullBackbone };
+  }
+
+  function applyStructStyle(highlightChain, highlightResseq, coordinationBonds) {
     if (!structViewer || !lastStructData) return;
     const style = resolveEffectiveStyle();
     const colorMode = (structColorSelect && structColorSelect.value) || "chain";
+    const overrideSphere = isOverrideSphereEnabled();
+
+    // If called with no explicit highlight, keep current active selection
+    const effChain = highlightChain !== undefined ? highlightChain : (structActiveSelection ? structActiveSelection.chain : null);
+    const effResseq = highlightResseq !== undefined ? highlightResseq : (structActiveSelection ? structActiveSelection.resseq : null);
+    const effBonds = Array.isArray(coordinationBonds)
+      ? coordinationBonds
+      : (structActiveSelection && Array.isArray(structActiveSelection.bonds) ? structActiveSelection.bonds : []);
+
     structViewer.removeAllSurfaces();
+    structViewer.removeAllShapes();
+    structViewer.removeAllLabels();
     structViewer.setStyle({}, {});
 
     const showProt = _visChecked("structVisProtein");
@@ -4148,11 +4323,7 @@
     const chains = lastStructData.chains || [];
     if (!chains.length && lastStructData.has_small_molecule) {
       if (showLig) {
-        const smSpec = style === "sphere"
-          ? { sphere: { colorscheme: "Jmol", scale: 0.45 } }
-          : style === "stick"
-            ? { stick: { colorscheme: "Jmol", radius: 0.18 } }
-            : { stick: { colorscheme: "Jmol", radius: 0.14 }, sphere: { colorscheme: "Jmol", scale: 0.28 } };
+        const smSpec = buildShapePreservingSpec(style, { colorscheme: "Jmol" }, { isLigand: true, hasFullBackbone: false });
         structViewer.setStyle({}, smSpec);
       }
     } else {
@@ -4165,15 +4336,21 @@
         const chainColor = CHAIN_COLORS[idx % CHAIN_COLORS.length];
 
         if (mtype === "dna" || mtype === "rna") {
-          const naColorOpt = colorMode === "element" ? { colorscheme: "Jmol" } : (colorMode === "ss" ? { colorscheme: "ssJmol" } : { color: chainColor });
-          if (ch.has_full_backbone && (style === "cartoon" || style === "auto")) {
-            structViewer.setStyle({ chain: ch.chain_id }, { cartoon: { ...naColorOpt, thickness: 0.45 }, stick: { radius: 0.15, color: chainColor } });
-          } else {
-            structViewer.setStyle({ chain: ch.chain_id }, { stick: { ...naColorOpt, radius: 0.18 } });
-          }
+          const naColorOpt = colorMode === "element"
+            ? { colorscheme: "Jmol" }
+            : (colorMode === "ss" ? { colorscheme: "ssJmol" } : { color: chainColor });
+          const naSpec = buildShapePreservingSpec(style, naColorOpt, {
+            isNucleicAcid: true,
+            hasFullBackbone: ch.has_full_backbone !== false,
+          });
+          structViewer.setStyle({ chain: ch.chain_id }, naSpec);
           if (colorMode === "base" || colorMode === "chain") {
             Object.entries(BASE_COLORS).forEach(([rn, hex]) => {
-              structViewer.addStyle({ chain: ch.chain_id, resn: rn }, { stick: { color: hex, radius: 0.2 } });
+              const baseSpec = buildShapePreservingSpec(style, { color: hex }, {
+                isNucleicAcid: true,
+                hasFullBackbone: ch.has_full_backbone !== false,
+              });
+              structViewer.addStyle({ chain: ch.chain_id, resn: rn }, baseSpec);
             });
           }
         } else {
@@ -4182,32 +4359,111 @@
           else if (colorMode === "ss") styleObj = { colorscheme: "ssJmol" };
           else if (colorMode === "bfactor") styleObj = { colorscheme: { prop: "b", gradient: "roygb", min: 0, max: 100 } };
           else styleObj = { color: chainColor };
-
-          const spec = style === "ball_and_stick"
-            ? { stick: { ...styleObj, radius: 0.14 }, sphere: { ...styleObj, scale: 0.26 } }
-            : style === "stick"
-              ? { stick: styleObj }
-              : style === "sphere"
-                ? { sphere: { ...styleObj, scale: 0.45 } }
-                : (ch.has_full_backbone ? { cartoon: styleObj } : { stick: styleObj });
-          structViewer.setStyle({ chain: ch.chain_id }, spec);
+          const protSpec = buildShapePreservingSpec(style, styleObj, {
+            isNucleicAcid: false,
+            hasFullBackbone: ch.has_full_backbone !== false,
+          });
+          structViewer.setStyle({ chain: ch.chain_id }, protSpec);
         }
       });
 
       if (showLig) {
-        structViewer.setStyle({ hetflag: true, not: { resn: ["HOH", "WAT", "DOD", "H2O", "ZN", "MG", "CA", "NA", "CL", "K", "FE", "MN", "CU"] } }, { stick: { colorscheme: "Jmol", radius: 0.18 }, sphere: { colorscheme: "Jmol", scale: 0.3 } });
+        structViewer.setStyle(
+          { hetflag: true, not: { resn: WATER_RESNS.concat(ION_RESNS) } },
+          buildShapePreservingSpec(style, { colorscheme: "Jmol" }, { isLigand: true })
+        );
       }
       if (showIon) {
-        structViewer.setStyle({ resn: ["ZN", "MG", "CA", "NA", "CL", "K", "FE", "MN", "CU"] }, { sphere: { colorscheme: "Jmol", scale: 0.5 } });
+        structViewer.setStyle({ resn: ION_RESNS }, buildShapePreservingSpec(style, { colorscheme: "Jmol" }, { isIon: true }));
       }
       if (showWat) {
-        structViewer.setStyle({ resn: ["HOH", "WAT", "DOD", "H2O"] }, { sphere: { color: "#60a5fa", scale: 0.22 } });
+        structViewer.setStyle({ resn: WATER_RESNS }, buildShapePreservingSpec(style, { color: "#60a5fa" }, { isWater: true }));
       }
     }
 
-    if (highlightChain && highlightResseq != null) {
-      structViewer.addStyle({ chain: highlightChain, resi: highlightResseq }, { stick: { color: "#facc15", radius: 0.3 }, sphere: { color: "#facc15", scale: 0.5 } });
+    // Highlight all matching nucleotide bases when a base filter (A/T/G/C/U) is active
+    if (structActiveBaseFilter && BASE_METADATA[structActiveBaseFilter]) {
+      const bm = BASE_METADATA[structActiveBaseFilter];
+      const baseSel = { resn: bm.resns };
+      const hiSpec = buildShapePreservingSpec(style, { color: bm.color }, {
+        isNucleicAcid: true,
+        hasFullBackbone: true,
+        isHighlight: true,
+        overrideSphere,
+      });
+      // Soften non-matching nucleic acids slightly so filtered bases stand out sharply
+      chains.forEach((ch) => {
+        if ((ch.molecule_type === "dna" || ch.molecule_type === "rna") && !structHiddenChains.has(ch.chain_id)) {
+          structViewer.setStyle(
+            { chain: ch.chain_id, not: baseSel },
+            buildShapePreservingSpec(style, { color: "#475569", opacity: 0.45 }, {
+              isNucleicAcid: true,
+              hasFullBackbone: ch.has_full_backbone !== false,
+            })
+          );
+          structViewer.setStyle({ chain: ch.chain_id, resn: bm.resns }, hiSpec);
+        }
+      });
     }
+
+    // Highlight coordination / disulfide partner residues in place (preserving shape!)
+    if (Array.isArray(effBonds) && effBonds.length) {
+      effBonds.forEach((b) => {
+        if ((b.type === "disulfide_bond" || b.type === "coordination_or_contact") && b.partner_chain && b.partner_res_label) {
+          const pRes = parseInt(String(b.partner_res_label), 10);
+          if (Number.isFinite(pRes)) {
+            const partnerMeta = _chainMetaForSelection(b.partner_chain, b.partner_resname || "");
+            const pColor = b.type === "disulfide_bond" ? "#f97316" : "#38bdf8";
+            structViewer.addStyle(
+              { chain: b.partner_chain, resi: pRes },
+              buildShapePreservingSpec(style, { color: pColor }, {
+                isNucleicAcid: partnerMeta.isNA,
+                hasFullBackbone: partnerMeta.hasFullBackbone,
+                isIon: partnerMeta.isIon,
+                isWater: partnerMeta.isWater,
+                isLigand: partnerMeta.isLigand,
+                isHighlight: true,
+                overrideSphere,
+              })
+            );
+          }
+        }
+      });
+    }
+
+    // Highlight primary selected residue/base/atom WITHOUT forcing sphere unless opted in
+    if (effChain && effResseq != null) {
+      const selResn = (structActiveSelection && structActiveSelection.resname) || "";
+      const selMeta = _chainMetaForSelection(effChain, selResn);
+      const selFilter = { chain: effChain, resi: effResseq };
+      const hiColor = "#facc15";
+      const hiSpec = buildShapePreservingSpec(style, { color: hiColor }, {
+        isNucleicAcid: selMeta.isNA,
+        hasFullBackbone: selMeta.hasFullBackbone,
+        isIon: selMeta.isIon,
+        isWater: selMeta.isWater,
+        isLigand: selMeta.isLigand,
+        isHighlight: true,
+        overrideSphere,
+      });
+      structViewer.addStyle(selFilter, hiSpec);
+      try {
+        structViewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.25, color: "#38bdf8" }, selFilter);
+      } catch (_) {}
+      try {
+        const lblText = `${effChain}:${selResn || "RES"} ${effResseq}`;
+        structViewer.addLabel(lblText, {
+          sel: selFilter,
+          backgroundColor: "#0f172a",
+          backgroundOpacity: 0.85,
+          fontColor: "#fef08a",
+          fontSize: 12,
+          borderColor: "#facc15",
+          borderThickness: 1,
+        });
+      } catch (_) {}
+    }
+
     if (structSurfaceChk && structSurfaceChk.checked) {
       try {
         structViewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.4, color: "#94a3b8" }, { hetflag: false });
@@ -4290,6 +4546,12 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "struct-res-btn";
+      const bLetter = normalizeBaseLetter(r.resname);
+      if (bLetter) {
+        btn.dataset.baseLetter = bLetter;
+        btn.classList.add(`base-chip-${bLetter}`);
+        if (structActiveBaseFilter === bLetter) btn.classList.add("base-filtered");
+      }
       const mapped = mapByLabel[r.res_label];
       if (mapped) {
         if (mapped.match_status === "exact") btn.classList.add("mapped-exact");
@@ -4306,6 +4568,14 @@
         if (infoEl) {
           infoEl.textContent = `Chain ${chain.chain_id}: ${r.resname} ${r.res_label} (${r.code_1}) • ${r.atom_count} atom(s)${mapTxt}`;
         }
+        structActiveSelection = {
+          chain: chain.chain_id,
+          resseq: r.pdb_resseq,
+          resname: r.resname,
+          molecule_type: r.molecule_type || chain.molecule_type,
+          record_type: "ATOM",
+          bonds: [],
+        };
         if (structViewer) {
           applyStructStyle(chain.chain_id, r.pdb_resseq);
           structViewer.zoomTo({ chain: chain.chain_id, resi: r.pdb_resseq });
@@ -4387,7 +4657,7 @@
         cb.addEventListener("change", () => {
           if (cb.checked) structHiddenChains.delete(ch.chain_id);
           else structHiddenChains.add(ch.chain_id);
-          applyStructStyle(null, null);
+          applyStructStyle();
         });
         lbl.appendChild(cb);
         lbl.appendChild(document.createTextNode(`${ch.chain_id} (${ch.molecule_type})`));
@@ -4424,6 +4694,7 @@
       });
       if ((data.chains || []).length) renderStructResidues(data.chains[0].chain_id);
     }
+    updateBasePickerUI();
 
     const dsTable = document.getElementById("structDisulfideTable");
     if (dsTable) {
@@ -4513,6 +4784,9 @@
       structMeasurePicked = [];
       lastStructMap = null;
       structStyleUserForced = false;
+      currentStructStyle = "auto";
+      structActiveSelection = null;
+      structActiveBaseFilter = null;
       if (structStyleSelect) structStyleSelect.value = "auto";
       if (structEditStatus) structEditStatus.textContent = "";
       if (structMapSummary) structMapSummary.textContent = "";
@@ -4570,16 +4844,46 @@
   if (structStyleSelect) {
     structStyleSelect.addEventListener("change", () => {
       structStyleUserForced = true;
-      applyStructStyle(null, null);
+      currentStructStyle = structStyleSelect.value || "auto";
+      applyStructStyle();
       updateBackboneNotice();
     });
   }
-  if (structSurfaceChk) structSurfaceChk.addEventListener("change", () => applyStructStyle(null, null));
-  if (structColorSelect) structColorSelect.addEventListener("change", () => applyStructStyle(null, null));
+  if (structSurfaceChk) structSurfaceChk.addEventListener("change", () => applyStructStyle());
+  if (structOverrideSphereChk) structOverrideSphereChk.addEventListener("change", () => applyStructStyle());
+  if (structColorSelect) structColorSelect.addEventListener("change", () => applyStructStyle());
   ["structVisProtein", "structVisDna", "structVisRna", "structVisLigands", "structVisIons", "structVisWaters"].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener("change", () => applyStructStyle(null, null));
+    if (el) el.addEventListener("change", () => applyStructStyle());
   });
+  if (structBasePicker) {
+    structBasePicker.querySelectorAll(".base-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const b = btn.dataset.base;
+        if (!b || !BASE_METADATA[b]) return;
+        structActiveBaseFilter = structActiveBaseFilter === b ? null : b;
+        updateBasePickerUI();
+        applyStructStyle();
+        if (structActiveBaseFilter) {
+          const meta = BASE_METADATA[structActiveBaseFilter];
+          requestExplainForPart({
+            chain: (structChainSelect && structChainSelect.value) || "A",
+            resname: meta.resns[0],
+            resseq: null,
+            molecule_type: structActiveBaseFilter === "U" ? "rna" : "dna",
+            record_type: "ATOM",
+          });
+        }
+      });
+    });
+  }
+  if (structBaseFilterClearBtn) {
+    structBaseFilterClearBtn.addEventListener("click", () => {
+      structActiveBaseFilter = null;
+      updateBasePickerUI();
+      applyStructStyle();
+    });
+  }
   if (structMeasureToggleBtn) {
     structMeasureToggleBtn.addEventListener("click", () => {
       structMeasureMode = !structMeasureMode;
@@ -4738,7 +5042,16 @@
       switchView("rna");
     });
   }
-  if (structResetViewBtn) structResetViewBtn.addEventListener("click", () => { if (structViewer) { structViewer.removeAllShapes(); structViewer.removeAllLabels(); structViewer.zoomTo(); structViewer.render(); } });
+  if (structResetViewBtn) structResetViewBtn.addEventListener("click", () => {
+    structActiveSelection = null;
+    structActiveBaseFilter = null;
+    updateBasePickerUI();
+    if (structViewer) {
+      applyStructStyle(null, null, []);
+      structViewer.zoomTo();
+      structViewer.render();
+    }
+  });
   if (structChainSelect) structChainSelect.addEventListener("change", () => renderStructResidues(structChainSelect.value));
 
   if (structMapBtn) {
@@ -6390,6 +6703,13 @@
     structMeasureMode = false;
     structMeasurePicked = [];
     structHiddenChains = new Set();
+    currentStructStyle = "auto";
+    structActiveSelection = null;
+    structActiveBaseFilter = null;
+    if (structStyleSelect) structStyleSelect.value = "auto";
+    if (structOverrideSphereChk) structOverrideSphereChk.checked = false;
+    if (structBasePicker) structBasePicker.style.display = "none";
+    if (structBaseFilterInfo) structBaseFilterInfo.textContent = "";
     if (structViewer) {
       try { structViewer.clear(); } catch (_) {}
       structViewer = null;
@@ -6702,6 +7022,9 @@
         viewer.addModel(text, molFmt);
         if (chosenStyle === "cartoon" || (chosenStyle === "auto" && ["pdb", "cif", "mmcif"].includes(molFmt))) {
           viewer.setStyle({}, { cartoon: { color: "spectrum" }, stick: { radius: 0.14 } });
+          viewer.setStyle({ hetflag: true }, { stick: { radius: 0.22 }, sphere: { radius: 0.35 } });
+        } else if (chosenStyle === "cylinder_tube") {
+          viewer.setStyle({}, { cartoon: { color: "spectrum", tubes: true, arrows: true, thickness: 0.45 } });
           viewer.setStyle({ hetflag: true }, { stick: { radius: 0.22 }, sphere: { radius: 0.35 } });
         } else if (chosenStyle === "sphere") {
           viewer.setStyle({}, { sphere: { scale: 0.38 } });

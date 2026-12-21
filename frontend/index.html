@@ -455,6 +455,67 @@
   .struct-res-btn.selected { background: #2980b9; color: white; border-color: #1d4ed8; }
   .struct-res-btn.mapped-mismatch { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
   .struct-res-btn.mapped-exact { border-color: #16a34a; background: #dcfce7; color: #166534; }
+  .struct-base-picker {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+  }
+  .struct-base-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  .base-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .base-pill:hover { transform: translateY(-1px); }
+  .base-pill .base-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .base-pill.active {
+    color: #fff !important;
+    box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.18);
+  }
+  .base-pill-A .base-dot { background: #22c55e; }
+  .base-pill-A.active { background: #16a34a; border-color: #15803d; }
+  .base-pill-T .base-dot { background: #ef4444; }
+  .base-pill-T.active { background: #dc2626; border-color: #b91c1c; }
+  .base-pill-G .base-dot { background: #eab308; }
+  .base-pill-G.active { background: #ca8a04; border-color: #a16207; }
+  .base-pill-C .base-dot { background: #3b82f6; }
+  .base-pill-C.active { background: #2563eb; border-color: #1d4ed8; }
+  .base-pill-U .base-dot { background: #f97316; }
+  .base-pill-U.active { background: #ea580c; border-color: #c2410c; }
+  .struct-res-btn.base-chip-A { border-left: 3px solid #22c55e; }
+  .struct-res-btn.base-chip-T { border-left: 3px solid #ef4444; }
+  .struct-res-btn.base-chip-G { border-left: 3px solid #eab308; }
+  .struct-res-btn.base-chip-C { border-left: 3px solid #3b82f6; }
+  .struct-res-btn.base-chip-U { border-left: 3px solid #f97316; }
+  .struct-res-btn.base-filtered {
+    box-shadow: 0 0 0 2px #0ea5e9;
+    font-weight: 700;
+  }
   .nav-btn {
     background: transparent;
     color: #475569;
@@ -2283,6 +2344,7 @@
             <select id="uc3dStyleSelect" class="form-select" style="padding:3px 8px; font-size:11.5px;">
               <option value="auto" selected>Auto Style</option>
               <option value="cartoon">Cartoon</option>
+              <option value="cylinder_tube">Cylinder / Tube</option>
               <option value="stick">Stick</option>
               <option value="sphere">Sphere</option>
               <option value="line">Line</option>
@@ -3389,6 +3451,7 @@
             <select id="structStyleSelect" class="form-select" style="padding:4px 8px; font-size:12px;" aria-label="3D Style">
               <option value="auto" selected>Style: Auto</option>
               <option value="cartoon">Cartoon</option>
+              <option value="cylinder_tube">Cylinder / Tube</option>
               <option value="ball_and_stick">Ball &amp; Stick</option>
               <option value="stick">Stick</option>
               <option value="sphere">Sphere</option>
@@ -3404,8 +3467,24 @@
             <label style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:#334155;">
               <input type="checkbox" id="structSurfaceChk"> Surface
             </label>
+            <label style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:#334155;" title="By default, clicking preserves the active cartoon/cylinder/stick shape. Check to force a sphere marker.">
+              <input type="checkbox" id="structOverrideSphereChk"> Override selection as sphere
+            </label>
             <button type="button" class="export-btn" id="structMeasureToggleBtn" style="padding:4px 8px; font-size:11.5px;" title="Click 2 atoms to measure Å distance">Measure Distance</button>
             <button type="button" class="export-btn" id="structResetViewBtn" style="padding:4px 8px; font-size:11.5px;">Reset View</button>
+          </div>
+
+          <div id="structBasePicker" class="struct-base-picker" aria-label="Nucleotide Base Inspector and Picker">
+            <div class="struct-base-filter-row">
+              <strong>Bases:</strong>
+              <button type="button" class="base-pill base-pill-A" data-base="A"><span class="base-dot"></span>All A (Adenine)</button>
+              <button type="button" class="base-pill base-pill-T" data-base="T"><span class="base-dot"></span>All T (Thymine)</button>
+              <button type="button" class="base-pill base-pill-G" data-base="G"><span class="base-dot"></span>All G (Guanine)</button>
+              <button type="button" class="base-pill base-pill-C" data-base="C"><span class="base-dot"></span>All C (Cytosine)</button>
+              <button type="button" class="base-pill base-pill-U" data-base="U"><span class="base-dot"></span>All U (Uracil)</button>
+              <button type="button" class="export-btn" id="structBaseFilterClearBtn" style="padding:2px 8px; font-size:11px;">Clear Base Filter</button>
+            </div>
+            <div id="structBaseFilterInfo" style="color:#334155; font-size:11.5px;"></div>
           </div>
 
           <div id="structVisibilityPanel" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:5px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px; font-size:11.5px;">

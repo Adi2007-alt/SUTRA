@@ -698,3 +698,118 @@ def test_rna_transcribe_error_cases(tmp_path):
         )
         assert res_404.status_code == 404
 
+
+# =========================================================================
+# M-MUTATION-LAB: Mutation Analysis Endpoint Tests
+# =========================================================================
+
+
+def test_mutation_api_edit_mode_human_insulin_missense():
+    with open("sample_data/insulin_NM_000207.fasta", "rb") as f:
+        res = client.post(
+            "/api/v1/mutation/analyze",
+            files={"wt_file": ("insulin_NM_000207.fasta", f, "text/plain")},
+            data={
+                "mode": "edit",
+                "region_start": "60",
+                "region_end": "392",
+                "edit_type": "substitution",
+                "edit_position": "5",
+                "ref_bases": "C",
+                "alt_bases": "A",
+            },
+        )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["consequence"] == "missense"
+    assert data["dna_notation"] == "c.5C>A"
+    assert data["protein_notation"] == "p.Ala2Asp"
+    assert data["provenance"]["source"] == "insulin_NM_000207.fasta"
+    assert "NOT a clinical variant classification" in data["provenance"]["disclaimer"]
+
+
+def test_mutation_api_pair_mode_nonsense():
+    res = client.post(
+        "/api/v1/mutation/analyze",
+        data={
+            "mode": "pair",
+            "wt_sequence": "ATGCAGGGGTAG",
+            "mut_sequence": "ATGTAGGGGTAG",
+            "wt_sequence_id": "WT_DEMO",
+            "mut_sequence_id": "MUT_DEMO",
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["consequence"] == "nonsense"
+    assert data["protein_notation"] == "p.Gln2*"
+    assert data["wildtype"]["id"] == "WT_DEMO"
+    assert data["mutant"]["id"] == "MUT_DEMO"
+
+
+def test_mutation_api_human_insulin_indel_and_frameshift():
+    with open("sample_data/insulin_NM_000207.fasta", "rb") as f:
+        res_del = client.post(
+            "/api/v1/mutation/analyze",
+            files={"wt_file": ("insulin_NM_000207.fasta", f, "text/plain")},
+            data={
+                "mode": "edit",
+                "region_start": "60",
+                "region_end": "392",
+                "edit_type": "deletion",
+                "edit_position": "4",
+                "ref_bases": "GCC",
+            },
+        )
+    assert res_del.status_code == 200
+    assert res_del.json()["consequence"] == "in_frame_deletion"
+    assert res_del.json()["length_delta_aa"] == -1
+
+    with open("sample_data/insulin_NM_000207.fasta", "rb") as f:
+        res_fs = client.post(
+            "/api/v1/mutation/analyze",
+            files={"wt_file": ("insulin_NM_000207.fasta", f, "text/plain")},
+            data={
+                "mode": "edit",
+                "region_start": "60",
+                "region_end": "392",
+                "edit_type": "insertion",
+                "edit_position": "4",
+                "alt_bases": "A",
+            },
+        )
+    assert res_fs.status_code == 200
+    fs_data = res_fs.json()
+    assert fs_data["consequence"] == "frameshift"
+    assert fs_data["frameshift_info"]["premature_stop_detected"] is True
+
+
+def test_mutation_api_error_cases():
+    # Missing wildtype input
+    assert client.post("/api/v1/mutation/analyze", data={"mode": "edit"}).status_code == 400
+    # Missing mutant in pair mode
+    assert client.post("/api/v1/mutation/analyze", data={"mode": "pair", "wt_sequence": "ATG"}).status_code == 400
+    # Out-of-bounds edit position
+    assert client.post(
+        "/api/v1/mutation/analyze",
+        data={"mode": "edit", "wt_sequence": "ATG", "edit_type": "substitution", "edit_position": "99", "alt_bases": "A"},
+    ).status_code == 400
+    # Non-integer edit_position
+    assert client.post(
+        "/api/v1/mutation/analyze",
+        data={"mode": "edit", "wt_sequence": "ATG", "edit_type": "substitution", "edit_position": "xyz", "alt_bases": "A"},
+    ).status_code == 400
+    # Invalid edit type
+    assert client.post(
+        "/api/v1/mutation/analyze",
+        data={"mode": "edit", "wt_sequence": "ATG", "edit_type": "invert", "edit_position": "1", "alt_bases": "A"},
+    ).status_code == 400
+    # Unknown wt_sequence_id
+    with open("sample_data/insulin_NM_000207.fasta", "rb") as f:
+        res_404 = client.post(
+            "/api/v1/mutation/analyze",
+            files={"wt_file": ("insulin.fasta", f, "text/plain")},
+            data={"wt_sequence_id": "NO_SUCH", "edit_type": "substitution", "edit_position": "1", "alt_bases": "G"},
+        )
+        assert res_404.status_code == 404
+

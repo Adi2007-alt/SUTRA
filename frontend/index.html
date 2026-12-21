@@ -1030,6 +1030,76 @@
   .rna-base-seg-G { background: #2980b9; height: 100%; }
   .rna-base-seg-C { background: #f39c12; height: 100%; }
   .rna-base-seg-AMB { background: #94a3b8; height: 100%; }
+
+  /* M-MUTATION-LAB Styles */
+  .mut-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+  }
+  .mut-badge-no_change, .mut-badge-synonymous { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+  .mut-badge-missense { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+  .mut-badge-nonsense, .mut-badge-start_loss, .mut-badge-stop_loss, .mut-badge-frameshift {
+    background: #fee2e2; color: #b91c1c; border-color: #fca5a5;
+  }
+  .mut-badge-in_frame_insertion, .mut-badge-in_frame_deletion {
+    background: #ede9fe; color: #6d28d9; border-color: #ddd6fe;
+  }
+  .mut-badge-ambiguous_or_indeterminate {
+    background: #f1f5f9; color: #475569; border-color: #cbd5e1;
+  }
+  .mut-notation-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .mut-notation-chip {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1a2634;
+  }
+  .mut-codon-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 56px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    background: #ffffff;
+    padding: 3px 4px;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 10px;
+  }
+  .mut-codon-col.dna-changed {
+    background: #fffbeb;
+    border-color: #f59e0b;
+  }
+  .mut-codon-col.aa-changed {
+    background: #fef2f2;
+    border-color: #ef4444;
+    box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.25);
+  }
+  .mut-codon-col.is-ambiguous {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+  .mut-codon-col .mc-row { height: 17px; display: flex; align-items: center; }
+  .mut-codon-col .mc-idx { font-size: 9px; color: #64748b; }
+  .mut-codon-col .mc-wt { color: #334155; }
+  .mut-codon-col .mc-mut { color: #0369a1; font-weight: 700; }
+  .mut-codon-col.aa-changed .mc-mut-aa { color: #b91c1c; font-weight: 800; }
+  .mut-codon-col.dna-changed:not(.aa-changed) .mc-mut { color: #b45309; }
 </style>
 </head>
 <body>
@@ -1051,6 +1121,7 @@
     <button class="nav-btn" id="navCompareBtn" role="tab" aria-selected="false" aria-controls="viewCompare" data-view="compare" tabindex="-1">Sequence Comparison</button>
     <button class="nav-btn" id="navCodonBtn" role="tab" aria-selected="false" aria-controls="viewCodons" data-view="codons" tabindex="-1">Codon Explorer</button>
     <button class="nav-btn" id="navRnaBtn" role="tab" aria-selected="false" aria-controls="viewRna" data-view="rna" tabindex="-1">Central Dogma / RNA</button>
+    <button class="nav-btn" id="navMutationBtn" role="tab" aria-selected="false" aria-controls="viewMutation" data-view="mutation" tabindex="-1">Mutation Lab</button>
   </nav>
 
   <!-- Sequence Analysis View -->
@@ -1632,6 +1703,196 @@
         <div id="rnaProvenanceMeta" style="font-size: 12px; color: #334155; margin-bottom: 6px;"></div>
         <ul class="rna-assumptions-list" id="rnaAssumptionsList"></ul>
         <p id="rnaLimitationsText" style="font-size: 11px; color: #64748b; margin: 10px 0 0;"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mutation Lab View -->
+  <div class="view-panel" id="viewMutation" role="region" aria-label="Mutation Lab View" style="display:none;">
+    <div class="card">
+      <div class="mode-switcher-header">
+        <div>
+          <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Mutation Lab</span>
+          <p style="margin: 4px 0 0; font-size: 12px; color: #64748b;">
+            Compare Wildtype vs. Mutant DNA &rarr; mRNA &rarr; Protein consequences (deterministic translation under NCBI Table 1).
+          </p>
+        </div>
+        <div class="sub-mode-pills" role="tablist" aria-label="Mutation Input Mode">
+          <button type="button" class="mode-pill-btn active" id="mutModeEditBtn" role="tab" aria-selected="true" data-mode="edit">Apply Edit</button>
+          <button type="button" class="mode-pill-btn" id="mutModePairBtn" role="tab" aria-selected="false" data-mode="pair">Wildtype vs. Mutant</button>
+        </div>
+      </div>
+
+      <!-- Wildtype Input Source -->
+      <div class="sub-mode-pills" style="width: fit-content; margin-bottom: 12px;" role="tablist" aria-label="Wildtype Source">
+        <button type="button" class="mode-pill-btn active" id="mutSrcPasteBtn" role="tab" aria-selected="true">Paste DNA</button>
+        <button type="button" class="mode-pill-btn" id="mutSrcFastaBtn" role="tab" aria-selected="false">Upload FASTA</button>
+      </div>
+
+      <div id="mutWtPastePanel">
+        <label for="mutWtInput" class="form-label">Wildtype DNA Sequence (5&prime;&rarr;3&prime; FASTA orientation)</label>
+        <textarea id="mutWtInput" class="rna-input-textarea" placeholder="Paste wildtype DNA coding sequence (e.g. ATGGCCCTGTGGATGTAG)"></textarea>
+        <div class="form-group" style="max-width: 280px; margin-top: 8px;">
+          <label for="mutWtSeqId" class="form-label">Wildtype Label (optional)</label>
+          <input type="text" id="mutWtSeqId" class="rna-input-num" style="font-family:inherit;" placeholder="e.g. INS_CDS_WT">
+        </div>
+      </div>
+
+      <div id="mutWtFastaPanel" style="display:none;">
+        <div class="upload-dropzone full-width" id="mutWtDropZone">
+          <div class="dropzone-label">Wildtype FASTA File</div>
+          <p class="dropzone-text">Drag &amp; drop a DNA FASTA file or select from disk:</p>
+          <input type="file" id="mutWtFileInput" accept=".fasta,.fa,.txt">
+          <div class="file-summary-badge" id="mutWtFileBadge">No file selected</div>
+        </div>
+        <div class="form-group" id="mutWtSeqSelectGroup" style="display:none; max-width: 480px; margin-bottom: 10px;">
+          <label for="mutWtSeqSelect" class="form-label">Wildtype Sequence</label>
+          <select id="mutWtSeqSelect" class="form-select"></select>
+        </div>
+      </div>
+
+      <!-- Shared CDS / Strand Controls -->
+      <div class="rna-controls-grid">
+        <div class="form-group">
+          <label for="mutStrandSelect" class="form-label">Input DNA Strand (5&prime;&rarr;3&prime;)</label>
+          <select id="mutStrandSelect" class="form-select">
+            <option value="coding">Coding / Sense (5&prime;&rarr;3&prime;, T&rarr;U)</option>
+            <option value="template">Template / Antisense (5&prime;&rarr;3&prime;, revcomp + T&rarr;U)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="mutFrameSelect" class="form-label">Reading Frame</label>
+          <select id="mutFrameSelect" class="form-select">
+            <option value="1">Frame 1 (offset 0)</option>
+            <option value="2">Frame 2 (offset 1)</option>
+            <option value="3">Frame 3 (offset 2)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="mutRegionStart" class="form-label">CDS Start (1-based inclusive)</label>
+          <input type="number" id="mutRegionStart" class="rna-input-num" min="1" placeholder="Optional (e.g. 60)">
+        </div>
+        <div class="form-group">
+          <label for="mutRegionEnd" class="form-label">CDS End (1-based inclusive)</label>
+          <input type="number" id="mutRegionEnd" class="rna-input-num" min="1" placeholder="Optional (e.g. 392)">
+        </div>
+      </div>
+
+      <!-- Mode A: Apply Edit -->
+      <div id="mutEditControlsPanel" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #eef1f4;">
+        <div class="form-label" style="margin-bottom: 6px;">Single-Edit Specification (1-based relative to coding DNA)</div>
+        <div class="rna-controls-grid" style="margin-top: 6px;">
+          <div class="form-group">
+            <label for="mutEditType" class="form-label">Edit Type</label>
+            <select id="mutEditType" class="form-select">
+              <option value="substitution">Substitution</option>
+              <option value="insertion">Insertion (before position)</option>
+              <option value="deletion">Deletion</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="mutEditPosition" class="form-label">Position (1-based)</label>
+            <input type="number" id="mutEditPosition" class="rna-input-num" min="1" value="5" placeholder="e.g. 5">
+          </div>
+          <div class="form-group" id="mutAltBasesGroup">
+            <label for="mutAltBases" class="form-label">Replacement / Inserted Bases</label>
+            <input type="text" id="mutAltBases" class="rna-input-num" placeholder="e.g. A">
+          </div>
+          <div class="form-group" id="mutRefBasesGroup">
+            <label for="mutRefBases" class="form-label">Expected Ref Base(s) (optional)</label>
+            <input type="text" id="mutRefBases" class="rna-input-num" placeholder="Verify WT base">
+          </div>
+          <div class="form-group" id="mutDelLenGroup" style="display:none;">
+            <label for="mutDeleteLength" class="form-label">Delete Length (bp)</label>
+            <input type="number" id="mutDeleteLength" class="rna-input-num" min="1" value="1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode B: Pair (Wildtype vs. Mutant) -->
+      <div id="mutPairControlsPanel" style="display:none; margin-top: 16px; padding-top: 14px; border-top: 1px solid #eef1f4;">
+        <label for="mutMutInput" class="form-label">Mutant DNA Sequence (5&prime;&rarr;3&prime; FASTA orientation)</label>
+        <textarea id="mutMutInput" class="rna-input-textarea" placeholder="Paste mutant DNA sequence to compare against wildtype"></textarea>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+          <label class="form-label" style="margin:0;">Or upload Mutant FASTA:</label>
+          <input type="file" id="mutMutFileInput" accept=".fasta,.fa,.txt">
+          <span class="file-summary-badge" id="mutMutFileBadge" style="margin:0;">No file selected</span>
+        </div>
+      </div>
+
+      <div class="action-bar" style="gap: 8px; margin-top: 16px;">
+        <button type="button" class="export-btn" id="mutLoadSampleBtn">Load Short Example</button>
+        <button type="button" id="mutRunBtn">Analyze Mutation</button>
+      </div>
+    </div>
+
+    <div id="mutStatus" style="margin: 12px 0; font-style: italic; color: #555; font-size: 13px;"></div>
+    <div id="mutError" style="color: #c0392b; font-weight: bold; margin: 12px 0; font-size: 13px;"></div>
+    <div id="mutWarnings" class="warnings"></div>
+
+    <!-- Mutation Results Card -->
+    <div id="mutResultsCard" class="card" style="display:none;">
+      <div class="results-header">
+        <div>
+          <div class="results-kicker">Molecular Consequence Analysis</div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:6px;">
+            <span id="mutConsequenceBadge" class="mut-badge mut-badge-missense">MISSENSE</span>
+            <h2 id="mutResultTitle" style="margin:0; border:none; padding:0;"></h2>
+          </div>
+          <p id="mutDescriptionText" style="margin: 8px 0 0; font-size: 13px; color: #334155;"></p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="provenance-badge" id="mutProvenanceBadge">computed-by-SUTRA</span>
+          <button type="button" class="export-btn" id="exportMutJsonBtn">Export JSON</button>
+          <button type="button" class="export-btn" id="exportMutTxtBtn">Export Report (TXT)</button>
+        </div>
+      </div>
+
+      <div class="mut-notation-bar">
+        <div class="mut-notation-chip" id="mutDnaNotation">DNA: c.=</div>
+        <div class="mut-notation-chip" id="mutProtNotation">Protein: p.=</div>
+        <div class="mut-notation-chip" id="mutDeltaChip">Delta: 0 nt / 0 aa</div>
+        <div class="mut-notation-chip" id="mutCodonRangeChip" style="display:none;"></div>
+      </div>
+
+      <div class="scientific-disclaimer" id="mutDisclaimerBox">
+        <strong>Computational molecular consequence only:</strong> Deterministic DNA &rarr; mRNA &rarr; Protein consequence under NCBI Translation Table 1. This is <em>NOT</em> a clinical variant classification, pathogenicity score, or disease-causation prediction.
+      </div>
+
+      <div class="overview-grid" id="mutStatsGrid" style="margin-top: 16px;"></div>
+      <div id="mutExtraInfoBox" class="info-callout" style="display:none; margin-top: 14px;"></div>
+
+      <!-- Aligned WT vs MUT Codon Comparison -->
+      <div style="margin-top: 22px;">
+        <div class="section-header-bar">
+          <h3 style="margin: 0; font-size: 15px; color: #1a2634;">Aligned Wildtype vs. Mutant Track</h3>
+          <div class="track-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#fffbeb; border:1px solid #f59e0b;"></span> DNA changed (silent)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#fef2f2; border:1px solid #ef4444;"></span> Amino acid changed</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#f1f5f9; border:1px solid #94a3b8;"></span> Ambiguous</span>
+          </div>
+        </div>
+        <div id="mutTrackFallbackMsg" class="info-callout" style="display:none; margin-top: 10px;"></div>
+        <div id="mutAlignedTrack" class="rna-track-wrapper" style="margin-top: 10px;"></div>
+      </div>
+
+      <!-- WT / MUT Full Protein & mRNA -->
+      <div style="margin-top: 20px; display: grid; gap: 12px;">
+        <div>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">Wildtype Protein</h3>
+          <div class="seq-block mono" id="mutWtProteinBlock" style="max-height: 90px; overflow-y: auto;"></div>
+        </div>
+        <div>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">Mutant Protein</h3>
+          <div class="seq-block mono" id="mutMutProteinBlock" style="max-height: 90px; overflow-y: auto;"></div>
+        </div>
+      </div>
+
+      <!-- Provenance & Assumptions -->
+      <div style="margin-top: 20px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+        <h3 style="margin: 0 0 6px; font-size: 14px; color: #1a2634;">Provenance &amp; Documented Biological Assumptions</h3>
+        <div id="mutProvenanceMeta" style="font-size: 12px; color: #334155; margin-bottom: 6px;"></div>
+        <ul class="rna-assumptions-list" id="mutAssumptionsList"></ul>
       </div>
     </div>
   </div>

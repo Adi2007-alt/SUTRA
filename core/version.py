@@ -2,7 +2,7 @@
 
 import platform
 
-SUTRA_VERSION = "0.19.0"
+SUTRA_VERSION = "0.20.0"
 
 
 def get_environment_info() -> dict:

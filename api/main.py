@@ -2978,6 +2978,96 @@ async def parse_universal_io_endpoint(request: Request):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+# =========================================================================
+# M-SEQ-LAB-PHYLO (v0.20.0): Restriction, Primers & Lightweight Phylogeny
+# =========================================================================
+
+@app.get("/api/v1/dna/restriction/enzymes")
+def list_restriction_enzymes_endpoint():
+    """Return the curated catalog of Type II restriction enzymes."""
+    from dna.restriction import list_restriction_enzymes
+
+    items = list_restriction_enzymes()
+    return {"enzyme_count": len(items), "enzymes": items}
+
+
+@app.post("/api/v1/dna/restriction/digest")
+def digest_dna_endpoint(payload: dict[str, Any] = Body(...)):
+    """Simulate a single or multi-enzyme restriction digest and virtual agarose gel."""
+    from dna.restriction import digest_dna
+
+    raw_seq = str(payload.get("sequence") or "")
+    enzymes = payload.get("enzymes")
+    if enzymes is not None and not isinstance(enzymes, list):
+        raise HTTPException(status_code=400, detail="enzymes must be a list of enzyme names.")
+    circular = bool(payload.get("circular", False))
+    try:
+        gel_percent = float(payload.get("gel_percent", 1.2))
+    except (TypeError, ValueError):
+        gel_percent = 1.2
+    try:
+        return digest_dna(raw_seq, enzymes=enzymes, circular=circular, gel_percent=gel_percent)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/dna/primers/analyze")
+def analyze_primers_endpoint(payload: dict[str, Any] = Body(...)):
+    """Analyze a forward primer, optional reverse primer, and optional target template."""
+    from dna.primers import analyze_primer_pair
+
+    fwd = str(payload.get("forward") or payload.get("primer") or "")
+    rev = payload.get("reverse")
+    tpl = payload.get("template")
+    try:
+        na_mm = float(payload.get("na_mm", 50.0))
+    except (TypeError, ValueError):
+        na_mm = 50.0
+    try:
+        return analyze_primer_pair(
+            fwd,
+            reverse_primer=str(rev) if rev else None,
+            template=str(tpl) if tpl else None,
+            na_mm=na_mm,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/dna/primers/design")
+def design_primers_endpoint(payload: dict[str, Any] = Body(...)):
+    """Design lightweight PCR primer pair candidates on a supplied DNA template."""
+    from dna.primers import design_primer_pairs
+
+    tpl = str(payload.get("template") or payload.get("sequence") or "")
+    try:
+        return design_primer_pairs(
+            tpl,
+            primer_len=int(payload.get("primer_len", 20)),
+            min_amplicon_bp=int(payload.get("min_amplicon_bp", 60)),
+            max_amplicon_bp=int(payload.get("max_amplicon_bp", 400)),
+            target_tm_c=float(payload.get("target_tm_c", 60.0)),
+            na_mm=float(payload.get("na_mm", 50.0)),
+            max_results=int(payload.get("max_results", 5)),
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/compare/phylo")
+def build_phylo_tree_endpoint(payload: dict[str, Any] = Body(...)):
+    """Build a lightweight UPGMA or Neighbor-Joining phylogenetic tree (2–20 sequences)."""
+    from comparison.phylo import build_phylogenetic_tree
+
+    seqs = payload.get("sequences") or []
+    method = str(payload.get("method") or "upgma")
+    distance_model = str(payload.get("distance_model") or "p_distance")
+    try:
+        return build_phylogenetic_tree(seqs, method=method, distance_model=distance_model)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

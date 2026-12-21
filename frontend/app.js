@@ -650,15 +650,34 @@
 
     const seqLength = data.length;
     const laneHeight = 16;
+    const laneGap = 4;
 
-    data.orfs.forEach((orf, i) => {
+    // Collision-aware greedy interval lane packer (eliminates old 4-lane overlap)
+    const sortedOrfs = [...data.orfs].sort((a, b) => Math.min(a.start, a.end) - Math.min(b.start, b.end));
+    const laneEnds = [];
+    const assignments = sortedOrfs.map((orf) => {
+      const s = Math.min(orf.start, orf.end);
+      const e = Math.max(orf.start, orf.end);
+      let laneIdx = laneEnds.findIndex((endPos) => s >= endPos + Math.max(1, Math.round(seqLength * 0.005)));
+      if (laneIdx === -1) {
+        laneIdx = laneEnds.length;
+        laneEnds.push(e);
+      } else {
+        laneEnds[laneIdx] = e;
+      }
+      return { orf, laneIdx };
+    });
+    const totalLanes = Math.max(1, laneEnds.length);
+    track.style.height = (totalLanes * (laneHeight + laneGap) + 34) + "px";
+
+    assignments.forEach(({ orf, laneIdx }) => {
       const bar = document.createElement("div");
       const leftPct = (Math.min(orf.start, orf.end) / seqLength) * 100;
       const widthPct = (orf.length / seqLength) * 100;
       bar.className = "orf-bar " + (orf.strand === "+" ? "forward" : "reverse");
       bar.style.left = leftPct + "%";
       bar.style.width = Math.max(widthPct, 0.5) + "%";
-      bar.style.top = (10 + (i % 4) * (laneHeight + 4)) + "px";
+      bar.style.top = (10 + laneIdx * (laneHeight + laneGap)) + "px";
       bar.setAttribute("role", "button");
       bar.setAttribute("tabindex", "0");
       bar.setAttribute("aria-label", `ORF frame ${orf.frame > 0 ? "+" + orf.frame : orf.frame}, ${orf.start}-${orf.end}, length ${orf.length} nt`);
@@ -9666,6 +9685,286 @@
     initCellOrganismExplorer();
     initPathwaysKnowledgeGraph();
     initReportsWorkflows();
+
+    // =========================================================================
+    // M-SEQ-LAB-PHYLO (v0.20.0): Restriction, Primers, Track & Phylogeny
+    // =========================================================================
+    function initMolecularBenchPhylo() {
+      let lastRestrictionCuts = [];
+      let annotCircular = false;
+      let lastNewick = "";
+
+      function getActiveOrInputSeq(elId) {
+        const raw = (document.getElementById(elId)?.value || "").trim();
+        if (raw) return raw.replace(/^>[^\n]*\n?/, "").replace(/\s+/g, "");
+        if (currentSequenceDetail && currentSequenceDetail.sequence) return currentSequenceDetail.sequence;
+        return "";
+      }
+
+      function renderVirtualGelSvg(vg) {
+        const w = 360, h = 220;
+        const ladder = vg.ladder || [];
+        const bands = vg.bands || [];
+        const drawLane = (x, items, color, label) => {
+          const rects = items.map((b) => {
+            const y = Math.round(28 + b.gel_migration * (h - 46));
+            return `<rect x="${x - 24}" y="${y}" width="48" height="3.5" rx="1.5" fill="${color}"><title>${b.length_bp} bp</title></rect>` +
+              `<text x="${x + 30}" y="${y + 3}" font-size="8.5" fill="#e2e8f0">${b.length_bp}</text>`;
+          }).join("");
+          return `<text x="${x}" y="18" font-size="10" font-weight="700" text-anchor="middle" fill="#cbd5e1">${escHtml(label)}</text>${rects}`;
+        };
+        return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;background:#0f172a;border-radius:8px;border:1px solid #334155;">
+          ${drawLane(85, ladder, "#38bdf8", "Ladder (bp)")}
+          ${drawLane(245, bands, "#4ade80", "Digest")}
+        </svg>`;
+      }
+
+      document.getElementById("resLoadSampleBtn")?.addEventListener("click", () => {
+        const el = document.getElementById("resSeqInput");
+        if (el) el.value = "ATGCCGAATTCGGATCCAAGCTTAGCTCCCGGGGGCCCAGATGGCCAATTGGATATCGCGGCCGCTTAAGTAC";
+      });
+      document.getElementById("resRunBtn")?.addEventListener("click", async () => {
+        const err = document.getElementById("resError"); if (err) err.style.display = "none";
+        const out = document.getElementById("resOutput");
+        const seq = getActiveOrInputSeq("resSeqInput");
+        const enzRaw = (document.getElementById("resEnzymesInput")?.value || "").trim();
+        const enzymes = enzRaw ? enzRaw.split(/[\s,;]+/).filter(Boolean) : undefined;
+        const circular = Boolean(document.getElementById("resCircularChk")?.checked);
+        const gel_percent = Number(document.getElementById("resGelPct")?.value || 1.2);
+        try {
+          const res = await fetch("/api/v1/dna/restriction/digest", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sequence: seq, enzymes, circular, gel_percent }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          lastRestrictionCuts = data.cut_sites || [];
+          const cutRows = lastRestrictionCuts.map((c) => `<tr><td><strong>${escHtml(c.enzyme)}</strong></td><td class="mono">${escHtml(c.recognition_site)}</td><td>${c.cut_position_1based}</td><td>${escHtml(c.overhang)}</td><td style="font-size:10.5px;">${escHtml(c.methylation_note)}</td></tr>`).join("") || "<tr><td colspan='5'>No cut sites found.</td></tr>";
+          if (out) {
+            out.innerHTML = `<div style="font-size:12px;margin-bottom:8px;"><span class="prov-badge prov-computed">${escHtml(data.topology.toUpperCase())}</span> ${data.total_cuts} cuts &middot; ${data.fragment_count} fragments: <strong>${escHtml((data.fragment_sizes_bp_desc || []).join(", "))} bp</strong></div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start;">
+                <div>${renderVirtualGelSvg(data.virtual_gel || {})}<div style="font-size:10.5px;color:#64748b;margin-top:4px;">${escHtml(data.virtual_gel?.note || "")}</div></div>
+                <table class="data-table" style="width:100%;font-size:11px;"><thead><tr><th>Enzyme</th><th>Site</th><th>Cut</th><th>End</th><th>Methylation</th></tr></thead><tbody>${cutRows}</tbody></table>
+              </div>`;
+          }
+        } catch (e) {
+          if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+        }
+      });
+      document.getElementById("clearRestrictionBtn")?.addEventListener("click", () => {
+        const el = document.getElementById("resSeqInput"); if (el) el.value = "";
+        const out = document.getElementById("resOutput"); if (out) out.innerHTML = "";
+        const err = document.getElementById("resError"); if (err) err.style.display = "none";
+        lastRestrictionCuts = [];
+      });
+
+      document.getElementById("prmLoadSampleBtn")?.addEventListener("click", () => {
+        const tpl = "ATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGGGGACCTGACCCAGCCGCAGCCTTTGTGAACCAACACCTGTGCGGCTCACACCTGGTGGAAGCTCTCTACCTAGTGTGCGGGGAACGAGGCTTCTTCTACACACCCAAGACCCGCCGGGAGGCAGAGGAC";
+        const tEl = document.getElementById("prmTemplateInput"); if (tEl) tEl.value = tpl;
+        const fEl = document.getElementById("prmFwdInput"); if (fEl) fEl.value = "ATGGCCCTGTGGATGCGCCT";
+        const rEl = document.getElementById("prmRevInput"); if (rEl) rEl.value = "GTCCTCTGCCTCCCGGCGGG";
+      });
+      function renderPrimerCard(p) {
+        const flags = (p.flags || []).map((f) => `<li>${escHtml(f)}</li>`).join("") || "<li>No heuristic warnings.</li>";
+        return `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;font-size:11.5px;">
+          <div style="font-weight:700;margin-bottom:4px;">${escHtml(p.label)} (${p.length_nt} nt) — <span class="mono">${escHtml(p.sequence)}</span></div>
+          <div>GC: <strong>${p.gc_percent}%</strong> &middot; Salt-adj Tm: <strong>${p.tm_salt_adjusted_c}°C</strong> (Wallace: ${p.tm_wallace_c}°C) &middot; 3′ GC clamp: ${p.gc_clamp_3prime_5nt}/5</div>
+          <div>Self-dimer run: ${p.self_dimer_max_run_bp} bp &middot; Hairpin stem: ${p.hairpin_max_stem_bp} bp</div>
+          <ul style="margin:4px 0 0 16px;padding:0;color:#475569;">${flags}</ul>
+        </div>`;
+      }
+      document.getElementById("prmAnalyzeBtn")?.addEventListener("click", async () => {
+        const err = document.getElementById("prmError"); if (err) err.style.display = "none";
+        const out = document.getElementById("prmOutput");
+        try {
+          const res = await fetch("/api/v1/dna/primers/analyze", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              forward: document.getElementById("prmFwdInput")?.value || "",
+              reverse: document.getElementById("prmRevInput")?.value || "",
+              template: getActiveOrInputSeq("prmTemplateInput") || null,
+              na_mm: Number(document.getElementById("prmNaInput")?.value || 50),
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const cards = [renderPrimerCard(data.forward), data.reverse ? renderPrimerCard(data.reverse) : ""].join("");
+          const pairHtml = data.pair_metrics ? `<div style="margin-top:8px;font-size:12px;"><strong>Pair ΔTm:</strong> ${data.pair_metrics.tm_difference_c}°C (${data.pair_metrics.tm_balanced ? "balanced" : "unbalanced >5°C"}) &middot; <strong>Heterodimer run:</strong> ${data.pair_metrics.heterodimer_max_run_bp} bp</div>` : "";
+          const ampHtml = data.template_binding?.amplicons ? `<div style="margin-top:4px;font-size:12px;"><strong>Amplicons found:</strong> ${data.template_binding.amplicon_count} ${(data.template_binding.amplicons || []).map((a) => `(${a.start_1based}–${a.end_1based}, ${a.size_bp} bp)`).join(" ")}</div>` : "";
+          if (out) out.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;">${cards}</div>${pairHtml}${ampHtml}<div style="font-size:10.5px;color:#64748b;margin-top:6px;">${escHtml(data.tm_method_note || "")}</div>`;
+        } catch (e) {
+          if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+        }
+      });
+      document.getElementById("prmDesignBtn")?.addEventListener("click", async () => {
+        const err = document.getElementById("prmError"); if (err) err.style.display = "none";
+        const out = document.getElementById("prmOutput");
+        try {
+          const res = await fetch("/api/v1/dna/primers/design", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ template: getActiveOrInputSeq("prmTemplateInput"), na_mm: Number(document.getElementById("prmNaInput")?.value || 50) }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const rows = (data.candidates || []).map((c) => `<tr><td>#${c.rank}</td><td>${c.amplicon_size_bp} bp (${c.amplicon_start_1based}–${c.amplicon_end_1based})</td><td class="mono">${escHtml(c.forward.sequence)}</td><td class="mono">${escHtml(c.reverse.sequence)}</td><td>${c.forward.tm_salt_adjusted_c}/${c.reverse.tm_salt_adjusted_c}°C</td></tr>`).join("") || "<tr><td colspan='5'>No candidate pairs met constraints.</td></tr>";
+          if (out) out.innerHTML = `<table class="data-table" style="width:100%;font-size:11px;"><thead><tr><th>Rank</th><th>Amplicon</th><th>Forward</th><th>Reverse</th><th>Tm (F/R)</th></tr></thead><tbody>${rows}</tbody></table><div style="font-size:10.5px;color:#64748b;margin-top:6px;">${escHtml(data.note || "")}</div>`;
+        } catch (e) {
+          if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+        }
+      });
+      document.getElementById("clearPrimersBtn")?.addEventListener("click", () => {
+        ["prmFwdInput", "prmRevInput", "prmTemplateInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+        const out = document.getElementById("prmOutput"); if (out) out.innerHTML = "";
+        const err = document.getElementById("prmError"); if (err) err.style.display = "none";
+      });
+
+      function renderAnnotationTrack() {
+        const wrap = document.getElementById("annotSvgWrap");
+        if (!wrap) return;
+        const zoom = Number(document.getElementById("annotZoomRange")?.value || 1);
+        const feats = [];
+        if (currentSequenceDetail && Array.isArray(currentSequenceDetail.orfs)) {
+          currentSequenceDetail.orfs.forEach((o, i) => feats.push({ id: `ORF_${i + 1}`, type: "ORF", start: Math.min(o.start, o.end), end: Math.max(o.start, o.end), strand: o.strand, color: o.strand === "+" ? "#2563eb" : "#ea580c" }));
+        }
+        lastRestrictionCuts.forEach((c) => feats.push({ id: c.enzyme, type: "Cut", start: c.cut_position_1based, end: c.cut_position_1based, strand: ".", color: "#dc2626" }));
+        (window.__sutraLoadedAnnotations || []).forEach((a) => feats.push({ id: a.id || a.type, type: a.type || "annot", start: a.start_1based || 1, end: a.end_1based || 1, strand: a.strand || ".", color: "#7c3aed" }));
+        const maxLen = Math.max(
+          currentSequenceDetail?.length || 0,
+          ...feats.map((f) => f.end),
+          120
+        );
+        if (annotCircular) {
+          const cx = 180, cy = 140, r = 95;
+          const arcs = feats.slice(0, 40).map((f, idx) => {
+            const a1 = ((f.start / maxLen) * Math.PI * 2) - Math.PI / 2;
+            const a2 = ((Math.max(f.end, f.start + maxLen * 0.01) / maxLen) * Math.PI * 2) - Math.PI / 2;
+            const rr = r + (idx % 3) * 10 - 10;
+            const x1 = cx + rr * Math.cos(a1), y1 = cy + rr * Math.sin(a1);
+            const x2 = cx + rr * Math.cos(a2), y2 = cy + rr * Math.sin(a2);
+            const large = (a2 - a1) > Math.PI ? 1 : 0;
+            return `<path class="annot-feat" data-fidx="${idx}" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rr} ${rr} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${f.color}" stroke-width="6" fill="none" style="cursor:pointer;"><title>${escHtml(f.type)}: ${escHtml(f.id)} (${f.start}–${f.end})</title></path>`;
+          }).join("");
+          wrap.innerHTML = `<svg viewBox="0 0 360 280" width="360" style="display:block;margin:0 auto;">
+            <circle cx="${cx}" cy="${cy}" r="${r}" stroke="#94a3b8" stroke-width="2" fill="none"/>
+            <text x="${cx}" y="${cy}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${maxLen} bp</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="9" fill="#64748b">Circular Map (${feats.length} features)</text>${arcs}</svg>`;
+        } else {
+          const w = Math.round(760 * zoom);
+          const sorted = [...feats].sort((a, b) => a.start - b.start);
+          const ends = [];
+          const placed = sorted.map((f) => {
+            let l = ends.findIndex((ep) => f.start > ep + Math.max(1, maxLen * 0.006));
+            if (l === -1) { l = ends.length; ends.push(f.end); } else { ends[l] = f.end; }
+            return { f, l };
+          });
+          const h = Math.max(120, 48 + ends.length * 22);
+          const rects = placed.map(({ f, l }, idx) => {
+            const x = 30 + (f.start / maxLen) * (w - 60);
+            const fw = Math.max(4, ((f.end - f.start + 1) / maxLen) * (w - 60));
+            const y = 34 + l * 22;
+            return `<rect class="annot-feat" data-fidx="${idx}" x="${x.toFixed(1)}" y="${y}" width="${fw.toFixed(1)}" height="14" rx="3" fill="${f.color}" style="cursor:pointer;"><title>${escHtml(f.type)}: ${escHtml(f.id)} (${f.start}–${f.end})</title></rect>`;
+          }).join("");
+          wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+            <line x1="30" y1="20" x2="${w - 30}" y2="20" stroke="#334155" stroke-width="2"/>
+            <text x="30" y="13" font-size="9" fill="#475569">1 bp</text>
+            <text x="${w - 30}" y="13" font-size="9" text-anchor="end" fill="#475569">${maxLen} bp (${feats.length} features)</text>${rects}</svg>`;
+        }
+        wrap.querySelectorAll(".annot-feat").forEach((el) => {
+          el.addEventListener("click", () => {
+            const f = feats[Number(el.getAttribute("data-fidx"))];
+            const insp = document.getElementById("annotFeatureInspector");
+            if (f && insp) insp.textContent = `${f.type}: ${f.id} (${f.start}–${f.end}, strand ${f.strand})`;
+          });
+        });
+      }
+      window.__sutraRefreshAnnotTrack = renderAnnotationTrack;
+      document.getElementById("annotRenderBtn")?.addEventListener("click", renderAnnotationTrack);
+      document.getElementById("annotToggleCircularBtn")?.addEventListener("click", () => { annotCircular = !annotCircular; renderAnnotationTrack(); });
+      document.getElementById("annotZoomRange")?.addEventListener("input", renderAnnotationTrack);
+      document.getElementById("clearAnnotBtn")?.addEventListener("click", () => {
+        window.__sutraLoadedAnnotations = [];
+        lastRestrictionCuts = [];
+        const wrap = document.getElementById("annotSvgWrap"); if (wrap) wrap.innerHTML = "";
+        const insp = document.getElementById("annotFeatureInspector"); if (insp) insp.textContent = "Cleared.";
+      });
+
+      // Phylogenetic Tree (UPGMA / NJ dendrogram inside Reports -> MSA)
+      function renderTreeSvg(root) {
+        const leaves = [];
+        (function walk(n, d) {
+          if (!n.children || !n.children.length) { leaves.push({ n, d }); return; }
+          n.children.forEach((c) => walk(c, d + (c.branch_length || 0.05)));
+        })(root, 0);
+        const maxD = Math.max(0.01, ...leaves.map((l) => l.d));
+        const w = 520, rowH = 26, h = Math.max(120, leaves.length * rowH + 34);
+        const leafY = new Map();
+        leaves.forEach((l, i) => leafY.set(l.n, 24 + i * rowH));
+        const lines = [];
+        const texts = [];
+        function draw(n, xParent, distHere) {
+          const x = 24 + (distHere / maxD) * 320;
+          if (!n.children || !n.children.length) {
+            const y = leafY.get(n);
+            lines.push(`<line x1="${xParent.toFixed(1)}" y1="${y}" x2="${x.toFixed(1)}" y2="${y}" stroke="#2563eb" stroke-width="2"/>`);
+            texts.push(`<text x="${(x + 6).toFixed(1)}" y="${y + 4}" font-size="11" fill="#0f172a">${escHtml(n.name)} (${distHere.toFixed(3)})</text>`);
+            return y;
+          }
+          const ys = n.children.map((c) => draw(c, x, distHere + (c.branch_length || 0.01)));
+          const yMin = Math.min(...ys), yMax = Math.max(...ys), yMid = (yMin + yMax) / 2;
+          lines.push(`<line x1="${x.toFixed(1)}" y1="${yMin}" x2="${x.toFixed(1)}" y2="${yMax}" stroke="#2563eb" stroke-width="2"/>`);
+          if (xParent !== null) lines.push(`<line x1="${xParent.toFixed(1)}" y1="${yMid}" x2="${x.toFixed(1)}" y2="${yMid}" stroke="#2563eb" stroke-width="2"/>`);
+          return yMid;
+        }
+        draw(root, null, 0);
+        return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">${lines.join("")}${texts.join("")}</svg>`;
+      }
+      document.getElementById("phyloBuildBtn")?.addEventListener("click", async () => {
+        const out = document.getElementById("phyloOutput");
+        const dlBtn = document.getElementById("phyloDownloadBtn");
+        const raw = (document.getElementById("msaFastaInput")?.value || "").trim();
+        const seqs = [];
+        let curId = null, curBuf = [];
+        raw.split(/\r?\n/).forEach((ln) => {
+          const t = ln.trim();
+          if (!t) return;
+          if (t.startsWith(">")) {
+            if (curId !== null) seqs.push({ id: curId, sequence: curBuf.join("") });
+            curId = t.slice(1).trim().split(/\s+/)[0] || `SEQ_${seqs.length + 1}`;
+            curBuf = [];
+          } else { curBuf.push(t); }
+        });
+        if (curId !== null) seqs.push({ id: curId, sequence: curBuf.join("") });
+        try {
+          const res = await fetch("/api/v1/compare/phylo", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sequences: seqs,
+              method: document.getElementById("phyloMethodSelect")?.value || "upgma",
+              distance_model: document.getElementById("phyloModelSelect")?.value || "p_distance",
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          lastNewick = data.newick || "";
+          if (dlBtn) dlBtn.style.display = "inline-block";
+          if (out) {
+            out.innerHTML = `${renderTreeSvg(data.tree)}<div class="mono" style="margin-top:6px;font-size:11px;background:#f8fafc;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;overflow-x:auto;">${escHtml(lastNewick)}</div><div style="font-size:10.5px;color:#64748b;margin-top:4px;">${escHtml(data.disclaimer || "")}</div>`;
+          }
+        } catch (e) {
+          if (out) out.innerHTML = `<div class="error-msg">${escHtml(e.message || String(e))}</div>`;
+        }
+      });
+      document.getElementById("phyloDownloadBtn")?.addEventListener("click", () => {
+        if (!lastNewick) return;
+        const blob = new Blob([lastNewick + "\n"], { type: "text/plain" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "sutra_tree.nwk";
+        a.click();
+      });
+    }
+
+    initMolecularBenchPhylo();
 
     // 2. Synchronize reference data with backend asynchronously
     syncCodonReferenceDataFromBackend();

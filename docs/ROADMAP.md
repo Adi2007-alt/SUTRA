@@ -314,7 +314,15 @@ Every new engine module needs, before merge:
 - [DONE] **Lossless Exports** (`reporting/center.py`): Added `fasta`, `genbank`, `gff3`, `xml`, `svg`, `tar_gz`, and honest `xlsx` HTTP 501 fallback.
 - [DONE] **UI & API**: `GET /api/v1/plugins`, `POST /api/v1/qc/fastq`, `POST /api/v1/io/parse`, **Read QC & Formats** sub-tab, SW `v25`, `SUTRA_VERSION` `0.19.0` (481 tests passing).
 
-## Recommended next milestone (v0.20+)
+## Completed in v0.20.0 (M-SEQ-LAB-PHYLO)
+
+- [DONE] **Restriction Digest & Virtual Gel** (`dna/restriction.py`): 24 enzymes, linear/circular topology, methylation caveats, `conceptual_gel_estimate`.
+- [DONE] **Primer Lab** (`dna/primers.py`): Salt-adjusted Tm/GC/3'-clamp/dimer/hairpin analyzer, binding scan, and lightweight pair designer.
+- [DONE] **Genome / Annotation Track & Collision-Free ORF Lanes**: Greedy interval lane packer + zoomable linear/circular inline-SVG track.
+- [DONE] **Lightweight Phylogeny** (`comparison/phylo.py`): UPGMA/NJ dendrogram, Newick export, Jukes–Cantor saturation guard (`lightweight_distance_tree`).
+- [DONE] SW `v26`, `SUTRA_VERSION` `0.20.0` (485 tests passing).
+
+## Recommended next milestone (v0.21+)
 
 **M-CHEMISTRY-VIZ / M-BATCH-SCALE / M-KNOWLEDGE-GRAPH.**
 

@@ -3,6 +3,18 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.20.0] — 2026-12-22 (M-SEQ-LAB-PHYLO)
+
+### Added & Changed
+- **M-SEQ-LAB-PHYLO**:
+  - Added pure-Python `dna/restriction.py` (24 Type II enzymes with IUPAC matching, methylation caveats, linear/circular topology including origin-spanning cuts, and log10 virtual agarose gel tagged `conceptual_gel_estimate`).
+  - Added pure-Python `dna/primers.py` (length, GC%, 3' GC clamp, homopolymer flag, salt-adjusted Tm estimate vs. Wallace rule, heuristic hairpin/dimer checks, IUPAC both-strand binding scan, amplicon check, and lightweight sliding-window pair designer).
+  - Added pure-Python `comparison/phylo.py` (UPGMA & Neighbor-Joining over `comparison.msa.compute_star_msa`, p-distance and Jukes–Cantor with `p >= 0.75` saturation guard, Newick export, tagged `lightweight_distance_tree`).
+  - Upgraded `renderOrfTrack()` in `frontend/app.js` to a collision-aware greedy interval lane packer with dynamic track height.
+  - Added FastAPI endpoints `GET /api/v1/dna/restriction/enzymes`, `POST /api/v1/dna/restriction/digest`, `POST /api/v1/dna/primers/analyze`, `POST /api/v1/dna/primers/design`, and `POST /api/v1/compare/phylo`.
+  - Added **Restriction & Gel**, **Primer Lab**, and **Annotation Track** (zoomable linear/circular SVG overlaying ORFs, cuts, and GFF/BED annotations) inside Sequence Analysis, plus **Phylogenetic Tree** dendrogram & Newick download inside `Reports & Workflows -> Multi-Seq Conservation`.
+  - Bumped `SUTRA_VERSION` to `0.20.0` and Service Worker to `sutra-app-shell-v26` (485 tests passing).
+
 ## [0.19.0] — 2026-12-22 (M-FORMATS-QC-PLUGINS)
 
 ### Added & Changed

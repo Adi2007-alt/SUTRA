@@ -694,8 +694,8 @@ def explain_structure_part(
         )
         what_if = (
             f"Removing {rn} from this local preview clears the pocket visually; actual biological "
-            "consequences depend on whether {rn} is an essential functional ligand or an additive."
-        ).format(rn=rn)
+            f"consequences depend on whether {rn} is an essential functional ligand or an additive."
+        )
         suggested_actions.append({
             "id": "remove_ligand",
             "label": f"Remove {rn} from 3D Preview",

@@ -44,7 +44,7 @@ that vision into ordered, dependency-aware, testable milestones.
   notifications with quick-switch chips, Active Trace handoffs, and universal JSON exports.
 - Quality & CI: AST architecture boundary tests, full insulin end-to-end smoke test,
   bio-explain & UX-reset contract tests, and `.github/workflows/ci.yml` (Python 3.12–3.14 + Node JS check).
-- Tests: 374 total, all passing (0 errors, 1 known Starlette httpx deprecation warning).
+- Tests: 380 total, all passing (0 errors, 1 known Starlette httpx deprecation warning).
 - Git: clean history, one commit per verified unit of work.
 
 ## Architecture decisions locked in now

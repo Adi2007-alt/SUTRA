@@ -1435,7 +1435,7 @@
     if (unequalNotice) {
       if (data.length_a !== data.length_b) {
         unequalNotice.style.display = "block";
-        unequalNotice.innerHTML = `<em>Notice:</em> Sequences differ in length (${data.length_a} nt vs ${data.length_b} nt). Only the overlapping region (first ${data.compared_length} nt) was compared.`;
+        unequalNotice.innerHTML = `<em>Notice:</em> Sequences differ in length (${escHtml(data.length_a)} nt vs ${escHtml(data.length_b)} nt). Only the overlapping region (first ${escHtml(data.compared_length)} nt) was compared.`;
       } else {
         unequalNotice.style.display = "none";
       }
@@ -1891,9 +1891,9 @@
 
     if (heroNotes) {
       if (codon.is_stop) {
-        heroNotes.innerHTML = `<strong>Stop Signal (${codon.stop_name}):</strong> Nonsense codon causing release-factor binding and termination of peptide synthesis.`;
+        heroNotes.innerHTML = `<strong>Stop Signal (${escHtml(codon.stop_name)}):</strong> Nonsense codon causing release-factor binding and termination of peptide synthesis.`;
       } else if (aa) {
-        heroNotes.innerHTML = `<strong>Biochemical Notes:</strong> ${aa.notes}`;
+        heroNotes.innerHTML = `<strong>Biochemical Notes:</strong> ${escHtml(aa.notes)}`;
       }
     }
   }
@@ -4726,8 +4726,9 @@
       if (!lastStructData) return;
       const naChain = (lastStructData.chains || []).find((c) => c.molecule_type === "dna" || c.molecule_type === "rna");
       if (!naChain) return;
-      const rnaSeqEl = document.getElementById("rnaSeqInput");
-      if (rnaSeqEl) rnaSeqEl.value = naChain.sequence;
+      setRnaInputMode("paste");
+      if (rnaDnaInput) rnaDnaInput.value = naChain.sequence;
+      if (rnaPasteSeqId) rnaPasteSeqId.value = `${lastStructData.pdb_id || "STRUCT"}_${naChain.chain_id}`;
       setActiveTrace([
         { label: `Structure:${naChain.chain_id} (${naChain.molecule_type.toUpperCase()})`, view: "structure" },
         { label: `Central Dogma / RNA (${naChain.length} nt)`, view: "rna" },

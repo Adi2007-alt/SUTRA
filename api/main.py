@@ -709,6 +709,135 @@ async def analyze_mutation_endpoint(
             p.unlink(missing_ok=True)
 
 
+# =========================================================================
+# M-PROTEIN-CHEMISTRY: Protein Physicochemical Analysis Endpoint
+# =========================================================================
+
+
+@app.post("/api/v1/protein/analyze")
+async def analyze_protein_endpoint(
+    file: UploadFile = File(None),
+    sequence: str = Form(default=None),
+    dna_sequence: str = Form(default=None),
+    sequence_id: str = Form(default=None),
+    window_size: str = Form(default="9"),
+    ph: str = Form(default="7.4"),
+    allow_ambiguous: bool = Form(default=True),
+    strip_trailing_stop: bool = Form(default=True),
+    translate_dna: bool = Form(default=False),
+) -> dict:
+    """Analyze physicochemical properties of a protein sequence.
+
+    Accepts one of:
+      1. FASTA upload (`file`, optional `sequence_id`).
+      2. Raw protein sequence (`sequence`).
+      3. Raw DNA sequence (`dna_sequence`, auto-translated via NCBI Table 1).
+         If `translate_dna=True` with `file` or `sequence`, translates input DNA
+         before running protein property analysis.
+    """
+    from protein.properties import analyze_protein_properties
+    from protein.translator import translate as translate_dna_seq
+    from rna.transcription import normalize_dna_string
+    from core.sequence import VALID_DNA_CHARACTERS
+
+    try:
+        parsed_window = int(window_size.strip()) if window_size and window_size.strip() else 9
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="window_size must be an integer.") from exc
+
+    try:
+        parsed_ph = float(ph.strip()) if ph and ph.strip() else 7.4
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="ph must be a number between 0 and 14.") from exc
+
+    def _translate_or_400(raw_dna: str) -> str:
+        cleaned = normalize_dna_string(raw_dna)
+        if not cleaned:
+            raise HTTPException(status_code=400, detail="DNA sequence is empty.")
+        invalid = sorted({b for b in cleaned if b not in VALID_DNA_CHARACTERS})
+        if invalid:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid DNA character(s) for translation: {', '.join(invalid)}.",
+            )
+        translated = translate_dna_seq(cleaned, include_stop=False)
+        if not translated:
+            raise HTTPException(
+                status_code=400,
+                detail="Translated protein sequence is empty (input too short or starts with stop codon).",
+            )
+        return translated
+
+    tmp_path = None
+    try:
+        desc = ""
+        source_label = "direct-input"
+        seq_id = (sequence_id or "PROTEIN").strip() or "PROTEIN"
+
+        if file is not None and file.filename:
+            contents = await file.read()
+            with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
+                tmp.write(contents)
+                tmp_path = Path(tmp.name)
+            try:
+                sequences = read_fasta(tmp_path)
+            except FastaParseError as exc:
+                raise HTTPException(status_code=400, detail=f"FASTA parse error: {exc}")
+
+            if sequence_id:
+                matching = [s for s in sequences if s.id == sequence_id]
+                if not matching:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Sequence '{sequence_id}' not found in file.",
+                    )
+                seq_obj = matching[0]
+            else:
+                seq_obj = sequences[0]
+
+            seq_id = seq_obj.id
+            desc = seq_obj.description
+            source_label = file.filename
+            if translate_dna:
+                protein_input = _translate_or_400(seq_obj.seq)
+                source_label = f"{file.filename} (translated DNA)"
+            else:
+                protein_input = seq_obj.seq
+        elif dna_sequence is not None and dna_sequence.strip():
+            protein_input = _translate_or_400(dna_sequence)
+            source_label = "translated-dna"
+            desc = "Auto-translated from DNA input (NCBI Table 1)"
+        elif sequence is not None and sequence.strip():
+            if translate_dna:
+                protein_input = _translate_or_400(sequence)
+                source_label = "translated-dna"
+                desc = "Auto-translated from DNA input (NCBI Table 1)"
+            else:
+                protein_input = sequence
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Provide a protein FASTA 'file', raw protein 'sequence', or raw 'dna_sequence'.",
+            )
+
+        try:
+            return analyze_protein_properties(
+                sequence=protein_input,
+                sequence_id=seq_id,
+                description=desc,
+                source=source_label,
+                window_size=parsed_window,
+                ph=parsed_ph,
+                allow_ambiguous=allow_ambiguous,
+                strip_trailing_stop=strip_trailing_stop,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

@@ -65,12 +65,14 @@
   const navCodonBtn = document.getElementById("navCodonBtn");
   const navRnaBtn = document.getElementById("navRnaBtn");
   const navMutationBtn = document.getElementById("navMutationBtn");
+  const navProteinBtn = document.getElementById("navProteinBtn");
 
   const viewAnalysis = document.getElementById("viewAnalysis");
   const viewCompare = document.getElementById("viewCompare");
   const viewCodons = document.getElementById("viewCodons");
   const viewRna = document.getElementById("viewRna");
   const viewMutation = document.getElementById("viewMutation");
+  const viewProtein = document.getElementById("viewProtein");
 
   const navItems = [
     { name: "analysis", btn: navAnalysisBtn, panel: viewAnalysis },
@@ -78,6 +80,7 @@
     { name: "codons", btn: navCodonBtn, panel: viewCodons },
     { name: "rna", btn: navRnaBtn, panel: viewRna },
     { name: "mutation", btn: navMutationBtn, panel: viewMutation },
+    { name: "protein", btn: navProteinBtn, panel: viewProtein },
   ];
 
   function switchView(viewName, updateHash = true) {
@@ -149,7 +152,7 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (hash === "compare" || hash === "codons" || hash === "analysis" || hash === "rna" || hash === "mutation") {
+    if (hash === "compare" || hash === "codons" || hash === "analysis" || hash === "rna" || hash === "mutation" || hash === "protein") {
       switchView(hash, false);
     }
   });
@@ -2778,6 +2781,362 @@
   }
 
   // =========================================================================
+  // 8b. Protein Explorer (M-PROTEIN-CHEMISTRY)
+  // =========================================================================
+
+  function escHtml(val) {
+    return String(val == null ? "" : val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  let protSrcMode = "paste";
+  let lastProtResult = null;
+
+  const protSrcPasteBtn = document.getElementById("protSrcPasteBtn");
+  const protSrcFastaBtn = document.getElementById("protSrcFastaBtn");
+  const protSrcDnaBtn = document.getElementById("protSrcDnaBtn");
+  const protPastePanel = document.getElementById("protPastePanel");
+  const protFastaPanel = document.getElementById("protFastaPanel");
+  const protDnaPanel = document.getElementById("protDnaPanel");
+  const protSeqInput = document.getElementById("protSeqInput");
+  const protFastaInput = document.getElementById("protFastaInput");
+  const protFastaTranslateCheck = document.getElementById("protFastaTranslateCheck");
+  const protDnaInput = document.getElementById("protDnaInput");
+  const protSeqIdInput = document.getElementById("protSeqIdInput");
+  const protWindowInput = document.getElementById("protWindowInput");
+  const protPhInput = document.getElementById("protPhInput");
+  const protAnalyzeBtn = document.getElementById("protAnalyzeBtn");
+  const protLoadSampleBtn = document.getElementById("protLoadSampleBtn");
+  const protStatus = document.getElementById("protStatus");
+  const protError = document.getElementById("protError");
+  const protResultsCard = document.getElementById("protResultsCard");
+
+  function setProtSrcMode(mode) {
+    protSrcMode = mode;
+    if (protSrcPasteBtn) protSrcPasteBtn.classList.toggle("active", mode === "paste");
+    if (protSrcFastaBtn) protSrcFastaBtn.classList.toggle("active", mode === "fasta");
+    if (protSrcDnaBtn) protSrcDnaBtn.classList.toggle("active", mode === "dna");
+    if (protPastePanel) protPastePanel.style.display = mode === "paste" ? "block" : "none";
+    if (protFastaPanel) protFastaPanel.style.display = mode === "fasta" ? "block" : "none";
+    if (protDnaPanel) protDnaPanel.style.display = mode === "dna" ? "block" : "none";
+  }
+
+  if (protSrcPasteBtn) protSrcPasteBtn.addEventListener("click", () => setProtSrcMode("paste"));
+  if (protSrcFastaBtn) protSrcFastaBtn.addEventListener("click", () => setProtSrcMode("fasta"));
+  if (protSrcDnaBtn) protSrcDnaBtn.addEventListener("click", () => setProtSrcMode("dna"));
+
+  if (protLoadSampleBtn) {
+    protLoadSampleBtn.addEventListener("click", () => {
+      setProtSrcMode("paste");
+      if (protSeqInput) {
+        protSeqInput.value = "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN";
+      }
+      if (protSeqIdInput) protSeqIdInput.value = "NP_000198.1";
+      if (protWindowInput) protWindowInput.value = "9";
+      if (protPhInput) protPhInput.value = "7.4";
+    });
+  }
+
+  async function runProteinAnalysis(scrollToResults = true) {
+    if (protError) protError.textContent = "";
+    if (protResultsCard) protResultsCard.style.display = "none";
+
+    const formData = new FormData();
+    formData.append("window_size", protWindowInput ? protWindowInput.value.trim() || "9" : "9");
+    formData.append("ph", protPhInput ? protPhInput.value.trim() || "7.4" : "7.4");
+    if (protSeqIdInput && protSeqIdInput.value.trim()) {
+      formData.append("sequence_id", protSeqIdInput.value.trim());
+    }
+
+    if (protSrcMode === "fasta") {
+      const file = protFastaInput && protFastaInput.files ? protFastaInput.files[0] : null;
+      if (!file) {
+        if (protError) protError.textContent = "Please select a protein FASTA file.";
+        return;
+      }
+      formData.append("file", file);
+      if (protFastaTranslateCheck && protFastaTranslateCheck.checked) {
+        formData.append("translate_dna", "true");
+      }
+    } else if (protSrcMode === "dna") {
+      const dnaRaw = protDnaInput ? protDnaInput.value.trim() : "";
+      if (!dnaRaw) {
+        if (protError) protError.textContent = "Please enter a coding DNA sequence to translate.";
+        return;
+      }
+      formData.append("dna_sequence", dnaRaw);
+    } else {
+      const seqRaw = protSeqInput ? protSeqInput.value.trim() : "";
+      if (!seqRaw) {
+        if (protError) protError.textContent = "Please enter a protein sequence.";
+        return;
+      }
+      formData.append("sequence", seqRaw);
+    }
+
+    if (protStatus) protStatus.textContent = "Computing protein properties...";
+    if (protAnalyzeBtn) protAnalyzeBtn.disabled = true;
+
+    try {
+      const response = await fetch(`${API_URL}/api/v1/protein/analyze`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        if (protError) protError.textContent = `Error: ${data.detail || "Protein analysis failed."}`;
+        if (protStatus) protStatus.textContent = "";
+        return;
+      }
+      lastProtResult = data;
+      renderProteinResults(data);
+      if (protStatus) protStatus.textContent = `Analyzed ${data.sequence_id} (${data.length} aa, ${data.molecular_weight.average_kda.toFixed(2)} kDa).`;
+      if (protResultsCard) {
+        protResultsCard.style.display = "block";
+        if (scrollToResults) protResultsCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } catch (err) {
+      if (protError) {
+        protError.textContent = `SŪTRA backend unreachable at ${API_URL}. Ensure the FastAPI server is running. (${err.message})`;
+      }
+      if (protStatus) protStatus.textContent = "";
+    } finally {
+      if (protAnalyzeBtn) protAnalyzeBtn.disabled = false;
+    }
+  }
+
+  if (protAnalyzeBtn) {
+    protAnalyzeBtn.addEventListener("click", () => runProteinAnalysis(true));
+  }
+
+  function drawHydropathyChart(hydro) {
+    const canvas = document.getElementById("protHydroCanvas");
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const profile = (hydro && hydro.profile) || [];
+    if (!profile.length) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "13px sans-serif";
+      ctx.fillText("No hydropathy profile points available.", 20, h / 2);
+      return;
+    }
+
+    const padL = 48;
+    const padR = 20;
+    const padT = 18;
+    const padB = 34;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const yMin = -4.5;
+    const yMax = 4.5;
+    const toY = (val) => padT + ((yMax - val) / (yMax - yMin)) * plotH;
+    const zeroY = toY(0);
+
+    // Background grid
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#64748b";
+    ctx.font = "11px sans-serif";
+    [-4, -2, 0, 2, 4].forEach((tick) => {
+      const y = toY(tick);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
+      ctx.stroke();
+      ctx.fillText(String(tick), 14, y + 4);
+    });
+
+    // Zero baseline
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(padL, zeroY);
+    ctx.lineTo(w - padR, zeroY);
+    ctx.stroke();
+
+    // Draw profile area + line
+    const n = profile.length;
+    const toX = (i) => (n === 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW);
+
+    // Subtle colored bars for small/medium sequences
+    const barW = Math.max(2, Math.min(12, plotW / n - 1));
+    profile.forEach((pt, i) => {
+      if (pt.score == null) return;
+      const x = toX(i);
+      const y = toY(pt.score);
+      ctx.fillStyle = pt.score >= 0 ? "rgba(217, 119, 6, 0.25)" : "rgba(13, 148, 136, 0.25)";
+      const top = Math.min(y, zeroY);
+      const bh = Math.abs(zeroY - y);
+      ctx.fillRect(x - barW / 2, top, barW, bh);
+    });
+
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let started = false;
+    profile.forEach((pt, i) => {
+      if (pt.score == null) { started = false; return; }
+      const x = toX(i);
+      const y = toY(pt.score);
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else { ctx.lineTo(x, y); }
+    });
+    ctx.stroke();
+
+    // X-axis ticks
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    const step = Math.max(1, Math.ceil(n / 10));
+    for (let i = 0; i < n; i += step) {
+      ctx.fillText(String(profile[i].position), toX(i) - 6, h - 10);
+    }
+    if (n > 1) {
+      ctx.fillText(String(profile[n - 1].position), toX(n - 1) - 10, h - 10);
+    }
+    ctx.fillText("Residue position (window center)", padL + plotW / 2 - 80, h - 1);
+  }
+
+  function renderProteinResults(data) {
+    const title = document.getElementById("protResultTitle");
+    if (title) title.textContent = `${data.sequence_id} — Physicochemical Summary`;
+    const sub = document.getElementById("protResultSub");
+    if (sub) sub.textContent = data.description || `${data.length} amino acid residues`;
+    const provBadge = document.getElementById("protProvenanceBadge");
+    if (provBadge && data.provenance) {
+      provBadge.textContent = `Source: ${data.provenance.source}`;
+    }
+
+    const statsGrid = document.getElementById("protStatsGrid");
+    if (statsGrid) {
+      const ext = data.extinction_coefficient;
+      statsGrid.innerHTML = `
+        <div class="stat-box"><div class="label">Length</div><div class="value">${data.length} aa</div></div>
+        <div class="stat-box"><div class="label">MW (average)</div><div class="value">${data.molecular_weight.average_kda.toFixed(2)} kDa</div><div style="font-size:11px;color:#64748b;">${data.molecular_weight.average_da.toLocaleString()} Da</div></div>
+        <div class="stat-box"><div class="label">Theoretical pI</div><div class="value">${data.isoelectric_point.toFixed(2)}</div><div style="font-size:11px;color:#64748b;">EMBOSS pKa</div></div>
+        <div class="stat-box"><div class="label">Net Charge @ pH 7.4</div><div class="value">${data.net_charge_at_7_4 >= 0 ? "+" : ""}${data.net_charge_at_7_4.toFixed(2)}</div><div style="font-size:11px;color:#64748b;">@ pH ${data.ph}: ${data.net_charge_at_ph >= 0 ? "+" : ""}${data.net_charge_at_ph.toFixed(2)}</div></div>
+        <div class="stat-box"><div class="label">GRAVY</div><div class="value">${data.gravy.toFixed(3)}</div><div style="font-size:11px;color:#64748b;">Aromaticity: ${(data.aromaticity * 100).toFixed(1)}%</div></div>
+        <div class="stat-box"><div class="label">Ext. Coeff (280 nm)</div><div class="value">${ext.oxidized_m_inv_cm_inv.toLocaleString()}</div><div style="font-size:11px;color:#64748b;">Red: ${ext.reduced_m_inv_cm_inv.toLocaleString()} M⁻¹cm⁻¹</div></div>
+      `;
+    }
+
+    const classPills = document.getElementById("protClassPills");
+    if (classPills) {
+      classPills.innerHTML = (data.class_breakdown || []).map((c) => {
+        const cls = `prot-class-${escHtml(c.side_chain_class)}`;
+        const label = c.side_chain_class.charAt(0).toUpperCase() + c.side_chain_class.slice(1);
+        return `<span class="prot-class-pill ${cls}">${escHtml(label)}: ${c.count} (${c.percent}%)</span>`;
+      }).join("");
+    }
+
+    const compGrid = document.getElementById("protCompGrid");
+    if (compGrid) {
+      const maxPct = Math.max(1, ...(data.composition || []).map((c) => c.percent));
+      compGrid.innerHTML = (data.composition || []).map((c) => {
+        const widthPct = (c.percent / maxPct) * 100;
+        const cls = `prot-class-${escHtml(c.side_chain_class)}`;
+        return `
+          <div class="prot-comp-row">
+            <span class="prot-comp-code ${cls}" title="${escHtml(c.name)}">${escHtml(c.code_1)}</span>
+            <span style="min-width:28px; color:#334155;">${escHtml(c.code_3)}</span>
+            <div class="prot-comp-bar-wrap"><div class="prot-comp-bar" style="width:${widthPct.toFixed(1)}%;"></div></div>
+            <span style="min-width:54px; text-align:right; color:#475569; font-variant-numeric:tabular-nums;">${c.count} (${c.percent}%)</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const hydroSub = document.getElementById("protHydroSubtitle");
+    if (hydroSub && data.hydropathy) {
+      hydroSub.textContent = `Window: ${data.hydropathy.window_effective} aa • GRAVY: ${data.hydropathy.gravy.toFixed(3)}`;
+    }
+    drawHydropathyChart(data.hydropathy);
+
+    const strip = document.getElementById("protResidueStrip");
+    const inspector = document.getElementById("protResidueInspector");
+    if (strip) {
+      strip.innerHTML = "";
+      const refMap = data.residue_reference || {};
+      const seqStr = data.sequence || "";
+      const maxButtons = Math.min(seqStr.length, 1500);
+      for (let i = 0; i < maxButtons; i++) {
+        const ch = seqStr[i];
+        const ref = refMap[ch] || { side_chain_class: "ambiguous", name: ch, code_3: ch };
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `prot-residue-btn prot-class-${ref.side_chain_class}`;
+        btn.textContent = ch;
+        btn.title = `${i + 1}: ${ref.name || ch} (${ref.code_3 || ch})`;
+        btn.addEventListener("click", () => {
+          strip.querySelectorAll(".prot-residue-btn.selected").forEach((el) => el.classList.remove("selected"));
+          btn.classList.add("selected");
+          showResidueInspector(ch, i + 1, ref);
+        });
+        strip.appendChild(btn);
+      }
+      if (seqStr.length > maxButtons) {
+        const note = document.createElement("span");
+        note.style.cssText = "font-size:12px; color:#64748b; padding:6px;";
+        note.textContent = `Showing first ${maxButtons} of ${seqStr.length} residues.`;
+        strip.appendChild(note);
+      }
+      if (inspector) inspector.style.display = "none";
+      if (seqStr.length > 0 && strip.firstChild && strip.firstChild.click) {
+        strip.firstChild.click();
+      }
+    }
+
+    const provMeta = document.getElementById("protProvenanceMeta");
+    if (provMeta && data.provenance) {
+      provMeta.textContent = `${data.provenance.computed_by} • ${data.provenance.timestamp_utc} • Window=${data.provenance.parameters.window_size}, pH=${data.provenance.parameters.ph}`;
+    }
+    const assumpList = document.getElementById("protAssumptionsList");
+    if (assumpList && data.provenance) {
+      assumpList.innerHTML = (data.provenance.assumptions || [])
+        .map((a) => `<li>${escHtml(a)}</li>`)
+        .join("");
+    }
+  }
+
+  function showResidueInspector(code, pos, ref) {
+    const inspector = document.getElementById("protResidueInspector");
+    if (!inspector) return;
+    inspector.style.display = "block";
+    const title = document.getElementById("protInspTitle");
+    if (title) title.textContent = `${code} / ${ref.code_3 || code} — ${ref.name || "Unknown"}`;
+    const posEl = document.getElementById("protInspPos");
+    if (posEl) posEl.textContent = `Position ${pos}`;
+    const badge = document.getElementById("protInspClassBadge");
+    if (badge) {
+      const cls = ref.side_chain_class || "ambiguous";
+      badge.className = `prot-class-pill prot-class-${cls}`;
+      badge.textContent = cls.charAt(0).toUpperCase() + cls.slice(1);
+    }
+    const grid = document.getElementById("protInspGrid");
+    if (grid) {
+      const avgMass = ref.avg_residue_mass != null ? `${ref.avg_residue_mass.toFixed(4)} Da` : "N/A";
+      const monoMass = ref.monoisotopic_residue_mass != null ? `${ref.monoisotopic_residue_mass.toFixed(5)} Da` : "N/A";
+      const hydro = ref.hydropathy != null ? String(ref.hydropathy) : "N/A";
+      const pkaSide = ref.pka_side_chain != null ? String(ref.pka_side_chain) : "None";
+      grid.innerHTML = `
+        <div class="prot-inspector-item"><div class="prot-inspector-label">Residue Formula</div><div class="prot-inspector-val mono">${escHtml(ref.formula_residue || "N/A")}</div></div>
+        <div class="prot-inspector-item"><div class="prot-inspector-label">Free AA Formula</div><div class="prot-inspector-val mono">${escHtml(ref.formula_free || "N/A")}</div></div>
+        <div class="prot-inspector-item"><div class="prot-inspector-label">Avg Residue Mass</div><div class="prot-inspector-val">${escHtml(avgMass)}</div></div>
+        <div class="prot-inspector-item"><div class="prot-inspector-label">Monoisotopic Mass</div><div class="prot-inspector-val">${escHtml(monoMass)}</div></div>
+        <div class="prot-inspector-item"><div class="prot-inspector-label">Kyte-Doolittle Hydropathy</div><div class="prot-inspector-val">${escHtml(hydro)}</div></div>
+        <div class="prot-inspector-item"><div class="prot-inspector-label">Side-Chain pKa</div><div class="prot-inspector-val">${escHtml(pkaSide)}</div></div>
+      `;
+    }
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -2793,7 +3152,7 @@
 
     // 3. Resolve initial view from URL hash
     const initialHash = (window.location.hash || "").replace("#", "");
-    if (initialHash === "compare" || initialHash === "codons" || initialHash === "analysis" || initialHash === "rna" || initialHash === "mutation") {
+    if (initialHash === "compare" || initialHash === "codons" || initialHash === "analysis" || initialHash === "rna" || initialHash === "mutation" || initialHash === "protein") {
       switchView(initialHash, false);
     } else {
       switchView("analysis", false);

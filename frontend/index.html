@@ -1100,6 +1100,136 @@
   .mut-codon-col .mc-mut { color: #0369a1; font-weight: 700; }
   .mut-codon-col.aa-changed .mc-mut-aa { color: #b91c1c; font-weight: 800; }
   .mut-codon-col.dna-changed:not(.aa-changed) .mc-mut { color: #b45309; }
+
+  /* Protein Explorer (M-PROTEIN-CHEMISTRY) */
+  .prot-class-nonpolar { background: #e2e8f0; color: #1e293b; border-color: #cbd5e1; }
+  .prot-class-polar    { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .prot-class-acidic   { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+  .prot-class-basic    { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+  .prot-class-aromatic { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
+  .prot-class-ambiguous { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+
+  .prot-comp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .prot-comp-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+  .prot-comp-code {
+    width: 24px;
+    text-align: center;
+    font-weight: 700;
+    border-radius: 4px;
+    padding: 1px 0;
+    border: 1px solid transparent;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .prot-comp-bar-wrap {
+    flex: 1;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .prot-comp-bar {
+    height: 100%;
+    border-radius: 4px;
+    background: #1a56db;
+  }
+  .prot-residue-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 10px;
+    padding: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .prot-residue-btn {
+    width: 24px;
+    height: 28px;
+    padding: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .prot-residue-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.14);
+  }
+  .prot-residue-btn.selected {
+    outline: 2px solid #0f172a;
+    outline-offset: 1px;
+    transform: scale(1.08);
+  }
+  .prot-hydro-canvas-wrap {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 10px;
+    overflow-x: auto;
+  }
+  .prot-class-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .prot-class-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .prot-inspector-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .prot-inspector-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .prot-inspector-label {
+    font-size: 11px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .prot-inspector-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    margin-top: 2px;
+  }
 </style>
 </head>
 <body>
@@ -1122,6 +1252,7 @@
     <button class="nav-btn" id="navCodonBtn" role="tab" aria-selected="false" aria-controls="viewCodons" data-view="codons" tabindex="-1">Codon Explorer</button>
     <button class="nav-btn" id="navRnaBtn" role="tab" aria-selected="false" aria-controls="viewRna" data-view="rna" tabindex="-1">Central Dogma / RNA</button>
     <button class="nav-btn" id="navMutationBtn" role="tab" aria-selected="false" aria-controls="viewMutation" data-view="mutation" tabindex="-1">Mutation Lab</button>
+    <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" tabindex="-1">Protein Explorer</button>
   </nav>
 
   <!-- Sequence Analysis View -->
@@ -1893,6 +2024,131 @@
         <h3 style="margin: 0 0 6px; font-size: 14px; color: #1a2634;">Provenance &amp; Documented Biological Assumptions</h3>
         <div id="mutProvenanceMeta" style="font-size: 12px; color: #334155; margin-bottom: 6px;"></div>
         <ul class="rna-assumptions-list" id="mutAssumptionsList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Protein Explorer View (M-PROTEIN-CHEMISTRY) -->
+  <div class="view-panel" id="viewProtein" role="region" aria-label="Protein Explorer View" style="display:none;">
+    <div class="card">
+      <h2 style="margin-top:0;">Protein Explorer</h2>
+      <p style="font-size:13px; color:#52606d; margin-top:4px;">
+        Compute physicochemical properties, amino acid composition, Kyte-Doolittle hydropathy profile,
+        isoelectric point (pI), net charge, and UV extinction coefficient (280 nm) from a protein sequence,
+        FASTA file, or DNA sequence (auto-translated via NCBI Table 1).
+      </p>
+
+      <div class="compare-mode-toggle" style="margin-top:12px;">
+        <button type="button" class="compare-mode-btn active" id="protSrcPasteBtn" data-prot-src="paste">Paste Protein</button>
+        <button type="button" class="compare-mode-btn" id="protSrcFastaBtn" data-prot-src="fasta">Upload FASTA</button>
+        <button type="button" class="compare-mode-btn" id="protSrcDnaBtn" data-prot-src="dna">Auto-Translate DNA</button>
+      </div>
+
+      <div id="protPastePanel" style="margin-top:12px;">
+        <label for="protSeqInput" style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">Protein sequence (1-letter amino acid codes)</label>
+        <textarea id="protSeqInput" rows="4" class="mono" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;" placeholder="e.g. MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN"></textarea>
+      </div>
+
+      <div id="protFastaPanel" style="display:none; margin-top:12px;">
+        <label for="protFastaInput" style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">Protein FASTA file</label>
+        <input type="file" id="protFastaInput" accept=".fasta,.fa,.faa,.txt">
+        <div style="margin-top:8px;">
+          <label style="font-size:12px; color:#334155;">
+            <input type="checkbox" id="protFastaTranslateCheck"> Translate file as DNA before analysis
+          </label>
+        </div>
+      </div>
+
+      <div id="protDnaPanel" style="display:none; margin-top:12px;">
+        <label for="protDnaInput" style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">Coding DNA sequence (5'&rarr;3', NCBI Table 1)</label>
+        <textarea id="protDnaInput" rows="4" class="mono" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;" placeholder="e.g. ATGGCCCTGTGGATGCGCCTCCTGCCCCTG..."></textarea>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; align-items:flex-end;">
+        <div>
+          <label for="protSeqIdInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Sequence ID</label>
+          <input type="text" id="protSeqIdInput" placeholder="e.g. NP_000198.1" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:180px;">
+        </div>
+        <div>
+          <label for="protWindowInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Hydropathy Window</label>
+          <input type="number" id="protWindowInput" value="9" min="1" max="51" step="2" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:90px;">
+        </div>
+        <div>
+          <label for="protPhInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Target pH</label>
+          <input type="number" id="protPhInput" value="7.4" min="0" max="14" step="0.1" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:90px;">
+        </div>
+        <button type="button" id="protAnalyzeBtn" style="padding:8px 18px; font-weight:600;">Analyze Protein</button>
+        <button type="button" id="protLoadSampleBtn" class="export-btn" style="padding:8px 14px;">Load Preproinsulin Sample</button>
+      </div>
+
+      <div id="protStatus" style="margin-top:10px; font-size:13px; color:#475569;"></div>
+      <div id="protError" style="margin-top:8px; font-size:13px; color:#b91c1c;"></div>
+    </div>
+
+    <div id="protResultsCard" class="card" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <h2 id="protResultTitle" style="margin:0; border:none; padding:0;">Protein Properties</h2>
+          <div id="protResultSub" style="font-size:12px; color:#64748b; margin-top:2px;"></div>
+        </div>
+        <span class="mut-notation-chip" id="protProvenanceBadge"></span>
+      </div>
+
+      <div class="overview-grid" id="protStatsGrid" style="margin-top:16px;"></div>
+
+      <div style="margin-top:18px;">
+        <h3 style="margin:0 0 6px; font-size:15px; color:#1a2634;">Side-Chain Chemical Classes</h3>
+        <div class="prot-class-pills" id="protClassPills"></div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <h3 style="margin:0 0 6px; font-size:15px; color:#1a2634;">Amino Acid Composition</h3>
+        <div class="prot-comp-grid" id="protCompGrid"></div>
+      </div>
+
+      <div style="margin-top:22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0; font-size:15px; color:#1a2634;">Kyte-Doolittle Hydropathy Profile</h3>
+          <span id="protHydroSubtitle" style="font-size:12px; color:#64748b;"></span>
+        </div>
+        <div class="prot-hydro-canvas-wrap">
+          <canvas id="protHydroCanvas" width="900" height="220" style="width:100%; max-width:960px; height:220px; display:block;"></canvas>
+        </div>
+        <div style="font-size:11px; color:#64748b; margin-top:4px;">
+          Positive scores (&gt; 0, blue/amber) indicate hydrophobic regions; negative scores (&lt; 0, teal/slate) indicate hydrophilic regions.
+        </div>
+      </div>
+
+      <div style="margin-top:22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0; font-size:15px; color:#1a2634;">Interactive Residue Strip</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; font-size:11px;">
+            <span class="prot-class-pill prot-class-nonpolar">Nonpolar</span>
+            <span class="prot-class-pill prot-class-polar">Polar</span>
+            <span class="prot-class-pill prot-class-acidic">Acidic</span>
+            <span class="prot-class-pill prot-class-basic">Basic</span>
+            <span class="prot-class-pill prot-class-aromatic">Aromatic</span>
+          </div>
+        </div>
+        <p style="font-size:12px; color:#64748b; margin:4px 0 0;">Click any residue to inspect its chemical formula, mass, class, pKa values, and hydropathy index.</p>
+        <div class="prot-residue-strip" id="protResidueStrip"></div>
+
+        <div id="protResidueInspector" class="codon-inspector-panel" style="display:none; margin-top:12px; padding:14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong id="protInspTitle" style="font-size:15px; color:#0f172a;"></strong>
+              <span id="protInspPos" style="font-size:12px; color:#64748b; margin-left:8px;"></span>
+            </div>
+            <span id="protInspClassBadge" class="prot-class-pill"></span>
+          </div>
+          <div class="prot-inspector-grid" id="protInspGrid"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
+        <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Provenance &amp; Documented Scientific Assumptions</h3>
+        <div id="protProvenanceMeta" style="font-size:12px; color:#334155; margin-bottom:6px;"></div>
+        <ul class="rna-assumptions-list" id="protAssumptionsList"></ul>
       </div>
     </div>
   </div>

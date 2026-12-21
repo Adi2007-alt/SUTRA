@@ -813,3 +813,70 @@ def test_mutation_api_error_cases():
         )
         assert res_404.status_code == 404
 
+
+# =========================================================================
+# M-PROTEIN-CHEMISTRY: /api/v1/protein/analyze API Tests
+# =========================================================================
+
+
+def test_protein_api_raw_preproinsulin():
+    prot = (
+        "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAED"
+        "LQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN"
+    )
+    res = client.post(
+        "/api/v1/protein/analyze",
+        data={
+            "sequence": prot,
+            "sequence_id": "NP_000198.1",
+            "window_size": "9",
+            "ph": "7.4",
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["sequence_id"] == "NP_000198.1"
+    assert data["length"] == 110
+    assert data["aa_counts"]["C"] == 6
+    assert 11.95 <= data["molecular_weight"]["average_kda"] <= 12.01
+    assert data["extinction_coefficient"]["oxidized_m_inv_cm_inv"] == 17335
+    assert "provenance" in data
+
+
+def test_protein_api_fasta_upload_and_dna_translation():
+    fasta_bytes = b">NP_000198.1 test insulin\nMALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAED\nLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN\n"
+    res = client.post(
+        "/api/v1/protein/analyze",
+        files={"file": ("insulin_prot.fasta", fasta_bytes, "text/plain")},
+    )
+    assert res.status_code == 200
+    assert res.json()["length"] == 110
+    assert res.json()["sequence_id"] == "NP_000198.1"
+
+    # Auto-translate DNA input
+    res_dna = client.post(
+        "/api/v1/protein/analyze",
+        data={"dna_sequence": "ATGGCCCTGTGGATGCGCCTCCTGCCCCTGTAG", "sequence_id": "DNA_DEMO"},
+    )
+    assert res_dna.status_code == 200
+    assert res_dna.json()["sequence"] == "MALWMRLLPL"
+    assert res_dna.json()["length"] == 10
+
+
+def test_protein_api_invalid_requests():
+    # Missing input
+    assert client.post("/api/v1/protein/analyze", data={}).status_code == 400
+    # Invalid character
+    assert client.post("/api/v1/protein/analyze", data={"sequence": "AC123"}).status_code == 400
+    # Invalid window_size
+    assert client.post("/api/v1/protein/analyze", data={"sequence": "ACDE", "window_size": "abc"}).status_code == 400
+    # Invalid pH
+    assert client.post("/api/v1/protein/analyze", data={"sequence": "ACDE", "ph": "20"}).status_code == 400
+    # Unknown FASTA sequence_id
+    fasta_bytes = b">SEQ1\nACDEF\n"
+    assert client.post(
+        "/api/v1/protein/analyze",
+        files={"file": ("test.fasta", fasta_bytes, "text/plain")},
+        data={"sequence_id": "MISSING"},
+    ).status_code == 404
+

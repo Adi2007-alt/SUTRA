@@ -103,9 +103,17 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   translation, codon alignment, and provenance metadata), thin
   `POST /api/v1/rna/transcribe` endpoint, Central Dogma / RNA dashboard tab,
   service worker v6, and 28 new unit/NCBI-insulin/API tests (216 passing).
-- M-PROTEIN-ANALYSIS: Molecular weight, amino acid composition,
-  basic motif search on translated proteins. Builds on existing
-  translator.py, no engine rewrite.
+- [DONE] M-PROTEIN-CHEMISTRY: Protein & Chemistry physicochemical engine
+  (SŪTRA v0.6). Added pure-Python `protein/chemistry.py` (20 standard amino
+  acid reference table with formulas, average/monoisotopic residue masses,
+  side-chain classes, EMBOSS pKa constants, and Kyte-Doolittle hydropathy)
+  and `protein/properties.py` (validation with optional ambiguity handling,
+  composition, class breakdown, MW accounting for peptide-bond water loss,
+  theoretical pI via bisection, net charge @ pH 7.4/configurable, GRAVY,
+  sliding-window hydropathy profile, aromaticity, Pace et al. 280 nm
+  extinction coefficient, and full provenance). Added `POST /api/v1/protein/analyze`,
+  interactive Protein Explorer tab (SW v8), and 16 new unit/preproinsulin/API
+  tests (254 passing).
 - [DONE] M-MUTATION-LAB: Mutation consequence pipeline (Wildtype vs. Mutant
   DNA -> mRNA -> Protein). Added independent `mutation/` package supporting
   single-edit mode (1-based substitution, insertion, deletion) and WT/MUT pair

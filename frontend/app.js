@@ -25,6 +25,27 @@
 
   const API_URL = getApiBase();
 
+  function escHtml(val) {
+    return String(val == null ? "" : val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  async function safeParseJson(response) {
+    const text = await response.text();
+    if (!text) return {};
+    try {
+      return JSON.parse(text);
+    } catch (_) {
+      return {
+        detail: `Server returned non-JSON response (HTTP ${response.status} ${response.statusText || "Error"}).`,
+      };
+    }
+  }
+
   // =========================================================================
   // 2. Global State Variables
   // =========================================================================
@@ -222,7 +243,7 @@
 
       try {
         const response = await fetch(`${API_URL}/api/v1/analyze`, { method: "POST", body: formData });
-        const data = await response.json();
+        const data = await safeParseJson(response);
 
         if (!response.ok) {
           if (errorDiv) errorDiv.textContent = `Error: ${data.detail || "Unknown error during analysis."}`;
@@ -264,12 +285,13 @@
 
     const columns = Object.keys(results[0]);
     let html = "<thead><tr>";
-    for (const col of columns) html += `<th scope=\"col\">${col}</th>`;
+    for (const col of columns) html += `<th scope=\"col\">${escHtml(col)}</th>`;
     html += "</tr></thead><tbody>";
 
     for (const row of results) {
-      html += `<tr class=\"clickable-row\" data-seq-id=\"${row.sequence_id}\" tabindex=\"0\" role=\"button\" aria-label=\"View analysis for ${row.sequence_id}\">`;
-      for (const col of columns) html += `<td>${row[col]}</td>`;
+      const safeId = escHtml(row.sequence_id);
+      html += `<tr class=\"clickable-row\" data-seq-id=\"${safeId}\" tabindex=\"0\" role=\"button\" aria-label=\"View analysis for ${safeId}\">`;
+      for (const col of columns) html += `<td>${escHtml(row[col])}</td>`;
       html += "</tr>";
     }
     html += "</tbody>";
@@ -360,7 +382,7 @@
 
     try {
       const response = await fetch(`${API_URL}/api/v1/analyze/detail`, { method: "POST", body: formData });
-      const data = await response.json();
+      const data = await safeParseJson(response);
 
       if (!response.ok) {
         if (detailTitle) detailTitle.textContent = "Error";
@@ -604,7 +626,7 @@
 
       const box = document.createElement("div");
       box.className = "codon-box" + (stopCodons.has(codon) ? " stop" : "");
-      box.innerHTML = `<div class="nt">${codon}</div><div class="aa">${aa}</div>`;
+      box.innerHTML = `<div class="nt">${escHtml(codon)}</div><div class="aa">${escHtml(aa)}</div>`;
       strip.appendChild(box);
     }
   }
@@ -619,7 +641,7 @@
 
     let html = "<thead><tr><th scope=\"col\">Codon</th><th scope=\"col\">Amino Acid</th><th scope=\"col\">Count</th><th scope=\"col\">Percent</th></tr></thead><tbody>";
     for (const c of codonUsage) {
-      html += `<tr><td class="mono"><strong>${c.codon}</strong></td><td>${c.amino_acid}</td><td>${c.count}</td><td>${c.percent.toFixed(2)}%</td></tr>`;
+      html += `<tr><td class="mono"><strong>${escHtml(c.codon)}</strong></td><td>${escHtml(c.amino_acid)}</td><td>${escHtml(c.count)}</td><td>${Number(c.percent).toFixed(2)}%</td></tr>`;
     }
     html += "</tbody>";
     table.innerHTML = html;
@@ -1106,7 +1128,7 @@
         body: formData,
       });
 
-      const data = await response.json();
+      const data = await safeParseJson(response);
 
       if (!response.ok) {
         showComparisonError(`Error: ${data.detail || "Comparison failed."}`);
@@ -1407,7 +1429,7 @@
     if (inspNts) {
       const baseA = seqAStr && index < seqAStr.length ? seqAStr[index] : "?";
       const baseB = seqBStr && index < seqBStr.length ? seqBStr[index] : "?";
-      inspNts.innerHTML = `<strong>${seqAId}:</strong> <span style=\"color:${isMatch ? "#27ae60" : "#e74c3c"}; font-weight: bold;\">${baseA}</span> &nbsp;&nbsp;|&nbsp;&nbsp; <strong>${seqBId}:</strong> <span style=\"color:${isMatch ? "#27ae60" : "#e74c3c"}; font-weight: bold;\">${baseB}</span>`;
+      inspNts.innerHTML = `<strong>${escHtml(seqAId)}:</strong> <span style=\"color:${isMatch ? "#27ae60" : "#e74c3c"}; font-weight: bold;\">${escHtml(baseA)}</span> &nbsp;&nbsp;|&nbsp;&nbsp; <strong>${escHtml(seqBId)}:</strong> <span style=\"color:${isMatch ? "#27ae60" : "#e74c3c"}; font-weight: bold;\">${escHtml(baseB)}</span>`;
     }
   }
 
@@ -2188,7 +2210,7 @@
           method: "POST",
           body: formData,
         });
-        const data = await response.json();
+        const data = await safeParseJson(response);
 
         if (!response.ok) {
           if (rnaError) rnaError.textContent = `Error: ${data.detail || "Transcription failed."}`;
@@ -2324,7 +2346,7 @@
     const prov = data.provenance || {};
     const provMeta = document.getElementById("rnaProvenanceMeta");
     if (provMeta) {
-      provMeta.innerHTML = `<strong>Source:</strong> ${prov.source || "unknown"} &nbsp;|&nbsp; <strong>Origin:</strong> <code>${prov.origin_tag || "computed-by-SUTRA"}</code> &nbsp;|&nbsp; <strong>Genetic Code:</strong> ${prov.genetic_code || ""} &nbsp;|&nbsp; <strong>Strand Policy:</strong> ${prov.strand_policy || ""}`;
+      provMeta.innerHTML = `<strong>Source:</strong> ${escHtml(prov.source || "unknown")} &nbsp;|&nbsp; <strong>Origin:</strong> <code>${escHtml(prov.origin_tag || "computed-by-SUTRA")}</code> &nbsp;|&nbsp; <strong>Genetic Code:</strong> ${escHtml(prov.genetic_code || "")} &nbsp;|&nbsp; <strong>Strand Policy:</strong> ${escHtml(prov.strand_policy || "")}`;
     }
     const assumptionsList = document.getElementById("rnaAssumptionsList");
     if (assumptionsList) {
@@ -2381,10 +2403,10 @@
         );
 
         col.innerHTML = `
-          <span class="rc-idx">${c.codon_index}</span>
-          <span class="rc-dna">${c.dna_codon}</span>
-          <span class="rc-rna">${c.rna_codon}</span>
-          <span class="rc-aa">${c.amino_acid_code3}</span>
+          <span class="rc-idx">${escHtml(c.codon_index)}</span>
+          <span class="rc-dna">${escHtml(c.dna_codon)}</span>
+          <span class="rc-rna">${escHtml(c.rna_codon)}</span>
+          <span class="rc-aa">${escHtml(c.amino_acid_code3)}</span>
         `;
 
         const activate = () => {
@@ -2451,7 +2473,7 @@
 
     if (inspMeta) {
       const beyondNote = c.beyond_stop ? " • <em>After first stop codon (not translated under stop-at-first-stop policy)</em>" : "";
-      inspMeta.innerHTML = `<strong>Codon #${c.codon_index}</strong> &nbsp;|&nbsp; mRNA positions <strong>${c.nt_start}–${c.nt_end}</strong> (1-based inclusive) &nbsp;|&nbsp; Group: ${c.chemical_group_label} &nbsp;|&nbsp; Degeneracy: ${c.degeneracy ? `${c.degeneracy}-fold` : "N/A"}${beyondNote}`;
+      inspMeta.innerHTML = `<strong>Codon #${escHtml(c.codon_index)}</strong> &nbsp;|&nbsp; mRNA positions <strong>${escHtml(c.nt_start)}–${escHtml(c.nt_end)}</strong> (1-based inclusive) &nbsp;|&nbsp; Group: ${escHtml(c.chemical_group_label)} &nbsp;|&nbsp; Degeneracy: ${c.degeneracy ? `${escHtml(c.degeneracy)}-fold` : "N/A"}${beyondNote}`;
     }
 
     if (rnaOpenInExplorerBtn) {
@@ -2769,7 +2791,7 @@
           method: "POST",
           body: formData,
         });
-        const data = await response.json();
+        const data = await safeParseJson(response);
         if (!response.ok) {
           if (mutError) mutError.textContent = `Error: ${data.detail || "Mutation analysis failed."}`;
           if (mutStatus) mutStatus.textContent = "";
@@ -2851,13 +2873,13 @@
     if (extra) {
       const notes = [];
       if (data.property_change) {
-        notes.push(`<strong>Amino acid property change:</strong> ${data.property_change.summary}`);
+        notes.push(`<strong>Amino acid property change:</strong> ${escHtml(data.property_change.summary)}`);
       }
       if (data.frameshift_info) {
         const fi = data.frameshift_info;
         notes.push(
           `<strong>Frameshift details:</strong> Premature stop detected: <strong>${fi.premature_stop_detected ? "Yes" : "No"}</strong>` +
-          (fi.mut_stop_codon ? ` (MUT stop ${fi.mut_stop_codon} at codon #${fi.mut_stop_codon_index})` : " (no downstream stop in input)")
+          (fi.mut_stop_codon ? ` (MUT stop ${escHtml(fi.mut_stop_codon)} at codon #${escHtml(fi.mut_stop_codon_index)})` : " (no downstream stop in input)")
         );
       }
       if (notes.length) {
@@ -2890,7 +2912,7 @@
     const prov = data.provenance || {};
     const provMeta = document.getElementById("mutProvenanceMeta");
     if (provMeta) {
-      provMeta.innerHTML = `<strong>Source:</strong> ${prov.source || "unknown"} &nbsp;|&nbsp; <strong>Origin:</strong> <code>${prov.origin_tag || "computed-by-SUTRA"}</code> &nbsp;|&nbsp; <strong>Genetic Code:</strong> ${prov.genetic_code || ""} &nbsp;|&nbsp; <strong>Strand:</strong> ${prov.strand_policy || ""}`;
+      provMeta.innerHTML = `<strong>Source:</strong> ${escHtml(prov.source || "unknown")} &nbsp;|&nbsp; <strong>Origin:</strong> <code>${escHtml(prov.origin_tag || "computed-by-SUTRA")}</code> &nbsp;|&nbsp; <strong>Genetic Code:</strong> ${escHtml(prov.genetic_code || "")} &nbsp;|&nbsp; <strong>Strand:</strong> ${escHtml(prov.strand_policy || "")}`;
     }
     const list = document.getElementById("mutAssumptionsList");
     if (list) {
@@ -2936,11 +2958,11 @@
         else if (c.dna_changed) col.classList.add("dna-changed");
         col.title = `Codon ${c.codon_index}: WT ${c.wt_dna_codon}/${c.wt_rna_codon} (${c.wt_aa_code3}) vs MUT ${c.mut_dna_codon}/${c.mut_rna_codon} (${c.mut_aa_code3})`;
         col.innerHTML = `
-          <span class="mc-row mc-idx">${c.codon_index}</span>
-          <span class="mc-row mc-wt">${c.wt_dna_codon}/${c.wt_rna_codon}</span>
-          <span class="mc-row mc-wt">${c.wt_aa_code3}</span>
-          <span class="mc-row mc-mut">${c.mut_dna_codon}/${c.mut_rna_codon}</span>
-          <span class="mc-row mc-mut-aa">${c.mut_aa_code3}</span>
+          <span class="mc-row mc-idx">${escHtml(c.codon_index)}</span>
+          <span class="mc-row mc-wt">${escHtml(c.wt_dna_codon)}/${escHtml(c.wt_rna_codon)}</span>
+          <span class="mc-row mc-wt">${escHtml(c.wt_aa_code3)}</span>
+          <span class="mc-row mc-mut">${escHtml(c.mut_dna_codon)}/${escHtml(c.mut_rna_codon)}</span>
+          <span class="mc-row mc-mut-aa">${escHtml(c.mut_aa_code3)}</span>
         `;
         row.appendChild(col);
       });
@@ -3006,15 +3028,6 @@
   // =========================================================================
   // 8b. Protein Explorer (M-PROTEIN-CHEMISTRY)
   // =========================================================================
-
-  function escHtml(val) {
-    return String(val == null ? "" : val)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
 
   let protSrcMode = "paste";
   let lastProtResult = null;
@@ -3109,7 +3122,7 @@
         method: "POST",
         body: formData,
       });
-      const data = await response.json();
+      const data = await safeParseJson(response);
       if (!response.ok) {
         if (protError) protError.textContent = `Error: ${data.detail || "Protein analysis failed."}`;
         if (protStatus) protStatus.textContent = "";

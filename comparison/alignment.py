@@ -18,6 +18,7 @@ DOCUMENTED IDENTITY METRICS:
       only.
 """
 
+import math
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -239,6 +240,15 @@ def align_sequences(
         raise ValueError(
             f"Invalid alignment mode '{mode}'. Expected 'global' or 'local'."
         )
+
+    for name, val in (
+        ("match_score", match_score),
+        ("mismatch_score", mismatch_score),
+        ("gap_open", gap_open),
+        ("gap_extend", gap_extend),
+    ):
+        if not math.isfinite(val):
+            raise ValueError(f"{name} must be a finite number, got {val}.")
 
     if gap_open > 0:
         raise ValueError(f"gap_open must be <= 0 (penalty), got {gap_open}.")

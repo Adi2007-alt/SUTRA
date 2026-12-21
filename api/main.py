@@ -7,9 +7,12 @@ No biological algorithm is implemented here.
 """
 
 import json
+import math
+import os
+import re
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,13 +22,62 @@ from file_io.fasta import read_fasta, FastaParseError
 from file_io.validation import validate_sequences
 from core.batch import analyze_batch
 
+# Configurable upload size guard (default 10 MB) to prevent unbounded memory use.
+MAX_UPLOAD_BYTES = int(os.environ.get("SUTRA_MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
+_UPLOAD_CHUNK_SIZE = 65536
+
+
+def _sanitize_upload_filename(filename: Optional[str], fallback: str = "upload") -> str:
+    """Strip directory paths, null bytes, and control characters from upload names."""
+    if not filename or not isinstance(filename, str):
+        return fallback
+    # Handle both POSIX and Windows separators regardless of host OS
+    base = filename.replace("\\", "/").split("/")[-1]
+    base = "".join(ch if (32 <= ord(ch) != 127) else "_" for ch in base)
+    base = re.sub(r"\.\.+", "_", base).strip(" ._")
+    return base[:120] if base else fallback
+
+
+async def _read_upload_bounded(upload: UploadFile, max_bytes: Optional[int] = None) -> bytes:
+    """Read an uploaded file up to max_bytes, raising HTTP 413 if exceeded."""
+    limit = MAX_UPLOAD_BYTES if max_bytes is None else max_bytes
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await upload.read(_UPLOAD_CHUNK_SIZE)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > limit:
+            limit_mb = limit / (1024 * 1024)
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded file exceeds maximum allowed size ({limit_mb:.1f} MB).",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _safe_json_dumps(obj: Any, indent: int = 2) -> str:
+    """Serialize JSON strictly rejecting NaN/Infinity values."""
+    try:
+        return json.dumps(obj, indent=indent, allow_nan=False)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Payload contains non-JSON-compliant numeric value (NaN/Infinity): {exc}",
+        ) from exc
+
+
 app = FastAPI(title="SUTRA API", version="0.1.0")
 
 # Allow requests from a local frontend dev server during development.
-# This will be tightened once the frontend's actual origin is fixed.
+# Configurable via SUTRA_CORS_ORIGINS (comma-separated).
+_cors_raw = os.environ.get("SUTRA_CORS_ORIGINS", "*").strip()
+_cors_origins = [o.strip() for o in _cors_raw.split(",") if o.strip()] or ["*"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -48,7 +100,7 @@ async def analyze_fasta(file: UploadFile = File(...)) -> dict:
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file provided.")
 
-    contents = await file.read()
+    contents = await _read_upload_bounded(file)
 
     # read_fasta expects a file path, so write the upload to a temp file
     # rather than changing the engine's interface to accept raw bytes.
@@ -99,7 +151,7 @@ async def analyze_fasta_detail(file: UploadFile = File(...), sequence_id: str = 
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file provided.")
 
-    contents = await file.read()
+    contents = await _read_upload_bounded(file)
 
     with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
         tmp.write(contents)
@@ -118,6 +170,15 @@ async def analyze_fasta_detail(file: UploadFile = File(...), sequence_id: str = 
             seq = matching[0]
         else:
             seq = sequences[0]
+
+        if seq.length == 0:
+            raise HTTPException(status_code=400, detail=f"Sequence '{seq.id}' is empty.")
+        invalid_chars = seq.invalid_characters()
+        if invalid_chars:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Sequence '{seq.id}' contains invalid character(s): {', '.join(sorted(invalid_chars))}.",
+            )
 
         stats = basic_stats(seq)
         orfs = six_frame_orfs(seq.seq, min_length=1)
@@ -187,7 +248,7 @@ async def compare_sequences_endpoint(
     if not file_a.filename:
         raise HTTPException(status_code=400, detail="file_a is required.")
 
-    contents_a = await file_a.read()
+    contents_a = await _read_upload_bounded(file_a)
     with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
         tmp.write(contents_a)
         tmp_path_a = Path(tmp.name)
@@ -201,7 +262,7 @@ async def compare_sequences_endpoint(
 
         if file_b is not None and file_b.filename:
             # Mode 1: two separate files
-            contents_b = await file_b.read()
+            contents_b = await _read_upload_bounded(file_b)
             with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
                 tmp.write(contents_b)
                 tmp_path_b = Path(tmp.name)
@@ -336,7 +397,7 @@ def export_analysis_json_endpoint(payload: dict = Body(...)) -> Response:
 
     seq_id = payload.get("sequence_id", "sequence")
     filename = sanitize_filename(f"sutra_{seq_id}_analysis", default="sutra_analysis", extension=".json")
-    content = json.dumps(exported, indent=2)
+    content = _safe_json_dumps(exported, indent=2)
 
     return Response(
         content=content,
@@ -416,7 +477,7 @@ def export_compare_json_endpoint(payload: dict = Body(...)) -> Response:
     seq_a = payload.get("sequence_a_id", "A")
     seq_b = payload.get("sequence_b_id", "B")
     filename = sanitize_filename(f"sutra_compare_{seq_a}_vs_{seq_b}", default="sutra_compare", extension=".json")
-    content = json.dumps(exported, indent=2)
+    content = _safe_json_dumps(exported, indent=2)
 
     return Response(
         content=content,
@@ -531,7 +592,7 @@ async def transcribe_rna_endpoint(
     tmp_path = None
     try:
         if file is not None and file.filename:
-            contents = await file.read()
+            contents = await _read_upload_bounded(file)
             with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
                 tmp.write(contents)
                 tmp_path = Path(tmp.name)
@@ -555,7 +616,7 @@ async def transcribe_rna_endpoint(
             dna_input = seq_obj.seq
             seq_id = seq_obj.id
             desc = seq_obj.description
-            source_label = file.filename
+            source_label = _sanitize_upload_filename(file.filename, fallback="upload.fasta")
         elif sequence is not None and sequence.strip():
             dna_input = sequence
             seq_id = (sequence_id or "INPUT").strip() or "INPUT"
@@ -635,7 +696,7 @@ async def analyze_mutation_endpoint(
     tmp_paths: list[Path] = []
     try:
         async def _load_fasta_seq(upload: UploadFile, desired_id: str | None, label: str):
-            contents = await upload.read()
+            contents = await _read_upload_bounded(upload)
             with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
                 tmp.write(contents)
                 tpath = Path(tmp.name)
@@ -658,7 +719,7 @@ async def analyze_mutation_endpoint(
             wt_obj = await _load_fasta_seq(wt_file, wt_sequence_id, "wt_file")
             wt_dna = wt_obj.seq
             wt_id = wt_obj.id
-            source_label = wt_file.filename
+            source_label = _sanitize_upload_filename(wt_file.filename, fallback="wildtype.fasta")
         elif wt_sequence is not None and wt_sequence.strip():
             wt_dna = wt_sequence
             wt_id = (wt_sequence_id or "WILDTYPE").strip() or "WILDTYPE"
@@ -749,6 +810,8 @@ async def analyze_protein_endpoint(
         parsed_ph = float(ph.strip()) if ph and ph.strip() else 7.4
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="ph must be a number between 0 and 14.") from exc
+    if not math.isfinite(parsed_ph):
+        raise HTTPException(status_code=400, detail="ph must be a finite number between 0 and 14.")
 
     def _translate_or_400(raw_dna: str) -> str:
         cleaned = normalize_dna_string(raw_dna)
@@ -775,7 +838,7 @@ async def analyze_protein_endpoint(
         seq_id = (sequence_id or "PROTEIN").strip() or "PROTEIN"
 
         if file is not None and file.filename:
-            contents = await file.read()
+            contents = await _read_upload_bounded(file)
             with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
                 tmp.write(contents)
                 tmp_path = Path(tmp.name)
@@ -797,10 +860,11 @@ async def analyze_protein_endpoint(
 
             seq_id = seq_obj.id
             desc = seq_obj.description
-            source_label = file.filename
+            safe_name = _sanitize_upload_filename(file.filename, fallback="protein.fasta")
+            source_label = safe_name
             if translate_dna:
                 protein_input = _translate_or_400(seq_obj.seq)
-                source_label = f"{file.filename} (translated DNA)"
+                source_label = f"{safe_name} (translated DNA)"
             else:
                 protein_input = seq_obj.seq
         elif dna_sequence is not None and dna_sequence.strip():
@@ -870,9 +934,12 @@ async def align_sequences_endpoint(
 
     def _parse_float(raw: str, name: str) -> float:
         try:
-            return float(raw.strip())
+            val = float(raw.strip())
         except (ValueError, AttributeError) as exc:
             raise HTTPException(status_code=400, detail=f"{name} must be a valid number.") from exc
+        if not math.isfinite(val):
+            raise HTTPException(status_code=400, detail=f"{name} must be a finite number.")
+        return val
 
     parsed_match = _parse_float(match_score, "match_score")
     parsed_mismatch = _parse_float(mismatch_score, "mismatch_score")
@@ -882,7 +949,7 @@ async def align_sequences_endpoint(
     tmp_paths: list[Path] = []
     try:
         async def _load_fasta(upload: UploadFile, label: str):
-            contents = await upload.read()
+            contents = await _read_upload_bounded(upload)
             with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
                 tmp.write(contents)
                 tpath = Path(tmp.name)

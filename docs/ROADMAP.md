@@ -129,6 +129,16 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   (267 passing). Confirmed global alignment of full human vs. mouse insulin
   mRNAs achieves 69.90% aligned (79.33% ungapped) identity vs. 26.24% naive
   positional overlap.
+- [DONE] M-AUDIT-HARDENING: Full codebase audit & security hardening.
+  Added bounded file uploads (10 MB configurable via `SUTRA_MAX_UPLOAD_BYTES`,
+  HTTP 413), upload filename sanitization (path traversal/null-byte/CRLF),
+  strict UTF-8/null-byte checks in `file_io/fasta.py`, duplicate-empty-ID
+  validation, `/api/v1/analyze/detail` validation guard, finite-number
+  checks in `comparison/alignment.py` and `protein/properties.py`,
+  strict JSON serialization (`allow_nan=False`), configurable CORS origins,
+  pinned `httpx` in `requirements.txt`, hoisted `escHtml` + `safeParseJson`
+  across `frontend/app.js` fixing unescaped `innerHTML` insertions and
+  non-JSON HTTP error handling (SW v11). 282 tests passing.
 - [DONE] M-TRACE: Cross-module SŪTRA Trace workflow (SW v10). Added compact
   Active Trace breadcrumb bar with clickable jump-back steps and Clear button,
   plus seamless handoffs: ORF Explorer -> RNA Tab / Mutation Lab / Protein Explorer,

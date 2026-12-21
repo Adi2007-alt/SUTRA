@@ -64,11 +64,11 @@ def validate_sequences(sequences: list[Sequence]) -> ValidationReport:
     seen_ids: dict[str, int] = {}
 
     for seq in sequences:
+        seen_ids[seq.id] = seen_ids.get(seq.id, 0) + 1
+
         if seq.length == 0:
             report.errors.append(f"Sequence '{seq.id}' is empty.")
             continue
-
-        seen_ids[seq.id] = seen_ids.get(seq.id, 0) + 1
 
         invalid = seq.invalid_characters()
         if invalid:

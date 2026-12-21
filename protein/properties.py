@@ -7,6 +7,7 @@ equations, GRAVY score, sliding-window Kyte-Doolittle hydropathy profile,
 aromaticity, and Pace et al. (1995) molar extinction coefficients at 280 nm.
 """
 
+import math
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -112,8 +113,8 @@ def net_charge_at_ph(sequence: str, ph: float = 7.4) -> float:
 
     Uses standard Henderson-Hasselbalch equations with EMBOSS pKa constants.
     """
-    if ph < 0.0 or ph > 14.0:
-        raise ValueError(f"pH must be between 0.0 and 14.0, got {ph}.")
+    if not math.isfinite(ph) or ph < 0.0 or ph > 14.0:
+        raise ValueError(f"ph must be a finite number between 0.0 and 14.0, got {ph}.")
     if not sequence:
         return 0.0
 
@@ -327,8 +328,8 @@ def analyze_protein_properties(
     """
     if window_size < 1:
         raise ValueError(f"window_size must be >= 1, got {window_size}.")
-    if ph < 0.0 or ph > 14.0:
-        raise ValueError(f"ph must be between 0.0 and 14.0, got {ph}.")
+    if not math.isfinite(ph) or ph < 0.0 or ph > 14.0:
+        raise ValueError(f"ph must be a finite number between 0.0 and 14.0, got {ph}.")
 
     validation = validate_protein_sequence(
         sequence,

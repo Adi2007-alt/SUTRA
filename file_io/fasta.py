@@ -39,7 +39,19 @@ def read_fasta(filepath: Union[str, Path]) -> list[Sequence]:
     if not filepath.exists():
         raise FileNotFoundError(f"FASTA file not found: {filepath}")
 
-    text = filepath.read_text()
+    try:
+        raw_bytes = filepath.read_bytes()
+    except OSError as exc:
+        raise FastaParseError(f"Unable to read file {filepath}: {exc}") from exc
+
+    if b"\x00" in raw_bytes:
+        raise FastaParseError(f"File contains null bytes and is not valid FASTA text: {filepath}")
+
+    try:
+        text = raw_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise FastaParseError(f"File is not valid UTF-8 text: {filepath} ({exc.reason})") from exc
+
     if not text.strip():
         raise FastaParseError(f"File is empty: {filepath}")
 

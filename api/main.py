@@ -2656,6 +2656,67 @@ def get_biology_organism_detail(organism_id: str):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+# =========================================================================
+# M-PATHWAYS-KG (v0.17.0): Pathways, Knowledge Graph & Biological Story
+# =========================================================================
+
+@app.get("/api/v1/knowledge/pathways")
+def get_knowledge_pathways():
+    """Return all curated educational biological pathway summaries."""
+    from knowledge import EVIDENCE_TYPE, list_pathways
+
+    return {"schema_version": "1.0", "evidence_type": EVIDENCE_TYPE, "items": list_pathways()}
+
+
+@app.get("/api/v1/knowledge/pathways/{pathway_id}")
+def get_knowledge_pathway_detail(pathway_id: str):
+    """Return full reaction steps for a curated biological pathway."""
+    from knowledge import get_pathway
+
+    try:
+        return get_pathway(pathway_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/knowledge/graph/query")
+def query_knowledge_graph(payload: dict[str, Any] = Body(...)):
+    """Query the typed Biological Knowledge Graph (full, search, neighbors, or trace)."""
+    from knowledge import build_default_knowledge_graph
+
+    action = str(payload.get("action") or "summary").strip().lower()
+    session_ctx = payload.get("session_context")
+    g = build_default_knowledge_graph(session_context=session_ctx if isinstance(session_ctx, dict) else None)
+
+    if action == "summary":
+        return g.to_summary()
+    if action == "search":
+        return {"query": str(payload.get("query") or ""), "results": g.search(str(payload.get("query") or ""))}
+    if action == "neighbors":
+        node_id = str(payload.get("node_id") or "")
+        try:
+            return g.neighbors(node_id, depth=int(payload.get("depth", 1)))
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if action == "trace":
+        src = str(payload.get("source_id") or "")
+        tgt = str(payload.get("target_id") or "")
+        return g.trace_between(src, tgt)
+    raise HTTPException(status_code=400, detail=f"Unknown graph action '{action}'. Use summary, search, neighbors, or trace.")
+
+
+@app.post("/api/v1/knowledge/story")
+def build_biological_story_endpoint(payload: dict[str, Any] = Body(...)):
+    """Generate a deterministic, provenance-tagged Biological Story dossier."""
+    from knowledge import generate_biological_story
+
+    query = str(payload.get("query") or payload.get("entity") or "").strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="query is required to generate a Biological Story.")
+    session_ctx = payload.get("session_context")
+    return generate_biological_story(query, session_context=session_ctx if isinstance(session_ctx, dict) else None)
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

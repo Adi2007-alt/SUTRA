@@ -221,6 +221,7 @@
   const navDamageBtn = document.getElementById("navDamageBtn");
   const navProteinBtn = document.getElementById("navProteinBtn");
   const navStructureBtn = document.getElementById("navStructureBtn");
+  const navPathwaysBtn = document.getElementById("navPathwaysBtn");
   const navDatabasesBtn = document.getElementById("navDatabasesBtn");
   const navHistoryBtn = document.getElementById("navHistoryBtn");
   const navLibraryBtn = document.getElementById("navLibraryBtn");
@@ -234,6 +235,7 @@
   const viewDamage = document.getElementById("viewDamage");
   const viewProtein = document.getElementById("viewProtein");
   const viewStructure = document.getElementById("viewStructure");
+  const viewPathways = document.getElementById("viewPathways");
   const viewDatabases = document.getElementById("viewDatabases");
   const viewHistory = document.getElementById("viewHistory");
   const viewLibrary = document.getElementById("viewLibrary");
@@ -248,6 +250,7 @@
     { name: "damage", btn: navDamageBtn, panel: viewDamage },
     { name: "protein", btn: navProteinBtn, panel: viewProtein },
     { name: "structure", btn: navStructureBtn, panel: viewStructure },
+    { name: "pathways", btn: navPathwaysBtn, panel: viewPathways },
     { name: "databases", btn: navDatabasesBtn, panel: viewDatabases },
     { name: "history", btn: navHistoryBtn, panel: viewHistory },
     { name: "library", btn: navLibraryBtn, panel: viewLibrary },
@@ -332,7 +335,7 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (["compare", "codons", "analysis", "biology", "rna", "mutation", "damage", "protein", "structure", "databases", "history", "library"].includes(hash)) {
+    if (["compare", "codons", "analysis", "biology", "rna", "mutation", "damage", "protein", "structure", "pathways", "databases", "history", "library"].includes(hash)) {
       switchView(hash, false);
     }
   });
@@ -9011,6 +9014,200 @@
   }
 
   // =========================================================================
+  // 8e. Pathways, Knowledge Graph & Biological Story (v0.17.0 M-PATHWAYS-KG)
+  // =========================================================================
+
+  function initPathwaysKnowledgeGraph() {
+    const subBtns = document.querySelectorAll("[data-kg-sub]");
+    const panels = {
+      pathways: document.getElementById("kgSubPathways"),
+      graph: document.getElementById("kgSubGraph"),
+      story: document.getElementById("kgSubStory"),
+      search: document.getElementById("kgSubSearch"),
+    };
+    const pwCards = document.getElementById("kgPathwayCards");
+    const pwDetail = document.getElementById("kgPathwayDetail");
+    const svgVp = document.getElementById("kgSvgViewport");
+    const nodeInsp = document.getElementById("kgNodeInspector");
+    if (!pwCards || !svgVp) return;
+
+    let graphCache = null;
+    let kgZoom = 1.0;
+    let highlightIds = new Set();
+
+    const typeColors = {
+      organism: "#dbeafe", cell: "#e0f2fe", organelle: "#cffafe", gene: "#ede9fe",
+      dna: "#dbeafe", rna: "#fce7f3", codon: "#fef3c7", amino_acid: "#fef9c3",
+      protein: "#dcfce7", structure: "#bbf7d0", ligand: "#fed7aa", reaction: "#f1f5f9",
+      pathway: "#d1fae5", damage: "#fee2e2", repair: "#e0e7ff",
+    };
+
+    async function loadPathwayList() {
+      try {
+        const res = await fetch("/api/v1/knowledge/pathways");
+        const data = await res.json();
+        pwCards.innerHTML = (data.items || []).map((p) => `<button type="button" class="damage-pw-card" data-kg-pw="${escHtml(p.id)}">
+          <strong style="font-size:13px; color:#0f172a;">${escHtml(p.name)}</strong>
+          <div style="font-size:11px; color:#64748b; margin-top:2px;">${escHtml(p.compartment)} &middot; ${p.reaction_count} step(s)</div>
+          <div style="font-size:11.5px; color:#334155; margin-top:4px;">${escHtml(p.summary)}</div>
+        </button>`).join("");
+        pwCards.querySelectorAll("[data-kg-pw]").forEach((btn) => {
+          btn.addEventListener("click", () => loadPathwayDetail(btn.getAttribute("data-kg-pw")));
+        });
+        if (data.items && data.items[0]) loadPathwayDetail(data.items[0].id);
+      } catch (e) {
+        pwCards.textContent = "Failed to load pathways.";
+      }
+    }
+
+    async function loadPathwayDetail(pid) {
+      try {
+        const res = await fetch(`/api/v1/knowledge/pathways/${encodeURIComponent(pid)}`);
+        const p = await res.json();
+        const flowSvg = (p.reactions || []).map((r, i) => {
+          const x = 16 + i * 200;
+          return `<g><rect x="${x}" y="18" width="170" height="72" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="${x + 85}" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">${escHtml(r.name.slice(0, 26))}</text>
+            <text x="${x + 85}" y="56" text-anchor="middle" font-size="9.5" fill="#475569">${escHtml(r.enzyme.slice(0, 28))}</text>
+            <text x="${x + 85}" y="74" text-anchor="middle" font-size="9" fill="#0369a1">${escHtml(r.compartment)}</text></g>` +
+            (i < p.reactions.length - 1 ? `<line x1="${x + 170}" y1="54" x2="${x + 200}" y2="54" stroke="#64748b" stroke-width="2" marker-end="url(#kgArr)"/>` : "");
+        }).join("");
+        const rxnRows = (p.reactions || []).map((r) => `<tr>
+          <td><strong>${escHtml(r.name)}</strong></td>
+          <td>${escHtml(r.enzyme)}</td>
+          <td>${escHtml((r.substrates || []).join(", "))}</td>
+          <td>${escHtml((r.products || []).join(", "))}</td>
+          <td>${escHtml((r.cofactors || []).join(", ") || "—")}</td>
+          <td class="mono" style="font-size:10.5px;">${escHtml((r.external_refs || []).join(", "))}</td>
+        </tr>`).join("");
+        pwDetail.innerHTML = `<div style="font-size:12px; color:#334155; margin-bottom:8px;"><strong>${escHtml(p.name)}</strong> — ${escHtml(p.stoichiometry_note || "")} <span class="prov-badge prov-curated" style="margin-left:6px;">CURATED EDUCATIONAL</span></div>
+          <div style="overflow-x:auto; margin-bottom:8px;"><svg viewBox="0 0 ${Math.max(420, p.reactions.length * 205)}" width="100%" style="max-width:860px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px;"><defs><marker id="kgArr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker></defs>${flowSvg}</svg></div>
+          <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#f1f5f9;"><th>Step</th><th>Enzyme / Complex</th><th>Substrates</th><th>Products</th><th>Cofactors</th><th>Refs</th></tr></thead><tbody>${rxnRows}</tbody></table></div>`;
+      } catch (e) {
+        pwDetail.textContent = "Failed to load pathway details.";
+      }
+    }
+
+    function renderGraphSvg() {
+      if (!graphCache) return;
+      const nodes = graphCache.nodes || [];
+      const edges = graphCache.edges || [];
+      const cols = 7;
+      const pos = {};
+      nodes.forEach((n, i) => {
+        pos[n.id] = { x: 95 + (i % cols) * 145, y: 55 + Math.floor(i / cols) * 86 };
+      });
+      const w = Math.max(980, cols * 150 + 60);
+      const h = Math.max(360, Math.ceil(nodes.length / cols) * 90 + 60);
+      const edgeSvg = edges.map((e) => {
+        const a = pos[e.source], b = pos[e.target];
+        if (!a || !b) return "";
+        const hi = highlightIds.has(e.source) && highlightIds.has(e.target);
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${hi ? "#dc2626" : "#cbd5e1"}" stroke-width="${hi ? 3 : 1.2}"/>`;
+      }).join("");
+      const nodeSvg = nodes.map((n) => {
+        const p = pos[n.id];
+        const hi = highlightIds.has(n.id);
+        const fill = typeColors[n.node_type] || "#f1f5f9";
+        return `<g class="kg-node" data-kg-nid="${escHtml(n.id)}" style="cursor:pointer;">
+          <rect x="${p.x - 62}" y="${p.y - 20}" width="124" height="40" rx="8" fill="${fill}" stroke="${hi ? "#dc2626" : "#475569"}" stroke-width="${hi ? 3 : 1.2}"/>
+          <text x="${p.x}" y="${p.y - 3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${escHtml(n.label.slice(0, 19))}</text>
+          <text x="${p.x}" y="${p.y + 11}" text-anchor="middle" font-size="8.5" fill="#475569">${escHtml(n.node_type)}</text>
+        </g>`;
+      }).join("");
+      svgVp.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:${Math.round(w * kgZoom)}px; height:auto; display:block;">${edgeSvg}${nodeSvg}</svg>`;
+      svgVp.querySelectorAll("[data-kg-nid]").forEach((g) => {
+        g.addEventListener("click", () => {
+          const nid = g.getAttribute("data-kg-nid");
+          const node = nodes.find((x) => x.id === nid);
+          if (node && nodeInsp) {
+            nodeInsp.innerHTML = `<strong>${escHtml(node.label)}</strong> (<code>${escHtml(node.id)}</code>) &middot; type: <strong>${escHtml(node.node_type)}</strong> &middot; <span class="prov-badge prov-curated" style="font-size:9px;">${escHtml(node.evidence_type)}</span><div style="margin-top:4px; color:#334155;">${escHtml(node.summary)}</div>`;
+          }
+        });
+      });
+    }
+
+    async function ensureGraphLoaded() {
+      if (graphCache) { renderGraphSvg(); return; }
+      const res = await fetch("/api/v1/knowledge/graph/query", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "summary" }),
+      });
+      graphCache = await res.json();
+      renderGraphSvg();
+    }
+
+    document.getElementById("kgTraceBtn")?.addEventListener("click", async () => {
+      const src = document.getElementById("kgTraceSrc")?.value.trim() || "organism:human";
+      const tgt = document.getElementById("kgTraceTgt")?.value.trim() || "ligand:ZN";
+      const out = document.getElementById("kgTraceOutput");
+      const res = await fetch("/api/v1/knowledge/graph/query", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "trace", source_id: src, target_id: tgt }),
+      });
+      const data = await res.json();
+      highlightIds = new Set((data.path || []).map((n) => n.id));
+      renderGraphSvg();
+      if (out) {
+        out.innerHTML = data.found
+          ? `<strong>Trace (${data.path.length} nodes):</strong> ${data.path.map((n) => `<span class="prov-badge prov-computed">${escHtml(n.label)}</span>`).join(" &rarr; ")}`
+          : `<span style="color:#b91c1c;">${escHtml(data.reason || "No path found.")}</span>`;
+      }
+    });
+    document.getElementById("kgZoomInBtn")?.addEventListener("click", () => { kgZoom = Math.min(2.2, kgZoom + 0.2); renderGraphSvg(); });
+    document.getElementById("kgZoomOutBtn")?.addEventListener("click", () => { kgZoom = Math.max(0.5, kgZoom - 0.2); renderGraphSvg(); });
+    document.getElementById("kgResetViewBtn")?.addEventListener("click", () => { kgZoom = 1.0; highlightIds.clear(); renderGraphSvg(); });
+
+    document.getElementById("kgStoryRunBtn")?.addEventListener("click", async () => {
+      const q = document.getElementById("kgStoryQuery")?.value.trim() || "";
+      const out = document.getElementById("kgStoryOutput");
+      if (!out) return;
+      const res = await fetch("/api/v1/knowledge/story", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }),
+      });
+      const data = await res.json();
+      if (!res.ok) { out.textContent = data.detail || "Error building story."; return; }
+      const cards = (data.stages || []).map((st) => `<div style="padding:8px 10px; border-radius:6px; border:1px solid ${st.status === "linked" ? "#93c5fd" : "#e2e8f0"}; background:${st.status === "linked" ? "#eff6ff" : "#f8fafc"};">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:12px;">${escHtml(st.stage_label)}</strong>
+          <span class="prov-badge ${st.status === "linked" ? "prov-curated" : "prov-inferred"}" style="font-size:9px;">${st.status === "linked" ? escHtml(st.evidence_type) : "MISSING LINK"}</span>
+        </div>
+        <div style="font-size:11.5px; color:#334155; margin-top:3px;">${st.node ? `<strong>${escHtml(st.node.label)}:</strong> ` : ""}${escHtml(st.note)}</div>
+      </div>`).join("");
+      out.innerHTML = `<div style="font-size:12px; color:#475569; margin-bottom:8px;">${escHtml(data.disclaimer)}</div><div class="damage-pathway-grid">${cards}</div>`;
+    });
+
+    document.getElementById("kgSearchBtn")?.addEventListener("click", async () => {
+      const q = document.getElementById("kgSearchInput")?.value.trim() || "";
+      const out = document.getElementById("kgSearchResults");
+      if (!out) return;
+      const res = await fetch("/api/v1/knowledge/graph/query", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "search", query: q }),
+      });
+      const data = await res.json();
+      out.innerHTML = (data.results || []).length
+        ? `<div class="damage-pathway-grid">${data.results.map((n) => `<div style="padding:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;"><strong>${escHtml(n.label)}</strong> <span class="prov-badge prov-curated" style="font-size:9px;">${escHtml(n.node_type)}</span><div style="font-size:11px; color:#475569; margin-top:3px;">${escHtml(n.summary)}</div><div class="mono" style="font-size:10px; color:#64748b; margin-top:2px;">${escHtml(n.id)}</div></div>`).join("")}</div>`
+        : "No matching graph nodes found (deterministic search never fabricates entities).";
+    });
+
+    subBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-kg-sub");
+        subBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        Object.keys(panels).forEach((k) => { if (panels[k]) panels[k].style.display = k === key ? "block" : "none"; });
+        if (key === "graph") ensureGraphLoaded();
+      });
+    });
+
+    document.getElementById("clearPathwaysBtn")?.addEventListener("click", () => {
+      highlightIds.clear();
+      ["kgTraceSrc", "kgTraceTgt", "kgSearchInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+      ["kgTraceOutput", "kgStoryOutput", "kgSearchResults"].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+      if (graphCache) renderGraphSvg();
+    });
+
+    loadPathwayList();
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -9023,6 +9220,7 @@
     initDamageRepairLab();
     initDogmaSimNcrna();
     initCellOrganismExplorer();
+    initPathwaysKnowledgeGraph();
 
     // 2. Synchronize reference data with backend asynchronously
     syncCodonReferenceDataFromBackend();

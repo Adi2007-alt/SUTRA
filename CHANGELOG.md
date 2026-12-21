@@ -3,6 +3,14 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.17.0] — 2026-12-21 (M-PATHWAYS-KG)
+
+### Added & Changed
+- **M-PATHWAYS-KG**: Added pure-Python `knowledge/` package (`pathways.py`, `graph.py`, `story.py`) with zero web-framework imports (added to `ENGINE_PACKAGES` in `tests/test_architecture.py`). Includes 4 curated educational pathways (`central_dogma`, `dna_damage_response`, `glycolysis`, `insulin_synthesis_signaling`) with reaction enzymes/substrates/products/cofactors/external reference hints, a typed Biological Knowledge Graph (`KnowledgeNode`, `KnowledgeEdge`) with integrity validation, BFS shortest-path Trace, neighborhood expansion, deterministic keyword search, dynamic session context ingestion, and grounded **Biological Story** generator with honest gap markers.
+- Added API endpoints `GET /api/v1/knowledge/pathways`, `GET /api/v1/knowledge/pathways/{pathway_id}`, `POST /api/v1/knowledge/graph/query`, and `POST /api/v1/knowledge/story`.
+- Added **Pathways & Graph** tab with 4 inner sub-tabs (`Pathway & Reactions`, `Knowledge Graph`, `Biological Story`, `Smart Search`), inline-SVG pathway flow & zoomable node-click knowledge graph viewer with shortest-path highlighting, and Clear Tab control.
+- Bumped `SUTRA_VERSION` to `0.17.0` and Service Worker to `sutra-app-shell-v23` (445 tests passing).
+
 ## [0.16.0] — 2026-12-21 (M-CELL-ORGANISM)
 
 ### Added & Changed

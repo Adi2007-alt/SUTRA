@@ -2292,6 +2292,7 @@
     <button class="nav-btn" id="navDamageBtn" role="tab" aria-selected="false" aria-controls="viewDamage" data-view="damage" tabindex="-1">Damage &amp; Repair</button>
     <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" tabindex="-1">Protein Explorer</button>
     <button class="nav-btn" id="navStructureBtn" role="tab" aria-selected="false" aria-controls="viewStructure" data-view="structure" tabindex="-1">Structure 3D</button>
+    <button class="nav-btn" id="navPathwaysBtn" role="tab" aria-selected="false" aria-controls="viewPathways" data-view="pathways" tabindex="-1">Pathways &amp; Graph</button>
     <button class="nav-btn" id="navDatabasesBtn" role="tab" aria-selected="false" aria-controls="viewDatabases" data-view="databases" tabindex="-1">Databases</button>
     <button class="nav-btn" id="navHistoryBtn" role="tab" aria-selected="false" aria-controls="viewHistory" data-view="history" tabindex="-1">History</button>
     <button class="nav-btn" id="navLibraryBtn" role="tab" aria-selected="false" aria-controls="viewLibrary" data-view="library" tabindex="-1">Data Library</button>
@@ -4488,6 +4489,61 @@
         </div>
       </div>
       <div id="bioOrganismsWorkspace" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Pathways, Knowledge Graph & Biological Story View (v0.17.0 M-PATHWAYS-KG) -->
+  <div id="viewPathways" class="view-panel" role="tabpanel" aria-labelledby="navPathwaysBtn" style="display:none;">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Pathways and Graph Reset Controls">
+      <span class="tab-clear-hint">Curated pathways, interactive typed Biological Knowledge Graph, shortest-path Trace, and grounded Biological Story.</span>
+      <button type="button" class="btn-clear-soft" id="clearPathwaysBtn">Clear Tab</button>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:18px;">Pathways, Knowledge Graph &amp; Biological Story</h2>
+        <span class="prov-badge prov-curated">CURATED &amp; DETERMINISTIC</span>
+      </div>
+      <div class="sub-nav-bar" id="kgSubNavBar" role="tablist">
+        <button type="button" class="sub-nav-btn active" data-kg-sub="pathways">Pathway &amp; Reactions</button>
+        <button type="button" class="sub-nav-btn" data-kg-sub="graph">Knowledge Graph</button>
+        <button type="button" class="sub-nav-btn" data-kg-sub="story">Biological Story</button>
+        <button type="button" class="sub-nav-btn" data-kg-sub="search">Smart Search</button>
+      </div>
+
+      <div id="kgSubPathways">
+        <div id="kgPathwayCards" class="damage-pathway-grid" style="margin-bottom:12px;"></div>
+        <div id="kgPathwayDetail"></div>
+      </div>
+
+      <div id="kgSubGraph" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
+          <input type="text" id="kgTraceSrc" placeholder="From node ID (e.g. organism:human)" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; min-width:200px;">
+          <input type="text" id="kgTraceTgt" placeholder="To node ID (e.g. ligand:ZN)" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; min-width:200px;">
+          <button type="button" id="kgTraceBtn" class="btn-primary">Trace Shortest Path</button>
+          <button type="button" id="kgZoomInBtn" class="export-btn">+</button>
+          <button type="button" id="kgZoomOutBtn" class="export-btn">&minus;</button>
+          <button type="button" id="kgResetViewBtn" class="export-btn">Reset View</button>
+        </div>
+        <div id="kgTraceOutput" style="font-size:12px; margin-bottom:8px;"></div>
+        <div id="kgSvgViewport" style="overflow:auto; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; max-height:420px; padding:8px;"></div>
+        <div id="kgNodeInspector" style="margin-top:8px; font-size:12px; background:#fff; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">Click any node in the graph to inspect its provenance and type.</div>
+      </div>
+
+      <div id="kgSubStory" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <input type="text" id="kgStoryQuery" value="insulin" placeholder="Entity query (e.g. insulin, repair, glycolysis)" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px; min-width:240px;">
+          <button type="button" id="kgStoryRunBtn" class="btn-primary">Build Biological Story</button>
+        </div>
+        <div id="kgStoryOutput"></div>
+      </div>
+
+      <div id="kgSubSearch" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <input type="text" id="kgSearchInput" placeholder="e.g. DNA repair, insulin, cysteine, mitochondrion" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px; min-width:260px;">
+          <button type="button" id="kgSearchBtn" class="btn-primary">Search Graph</button>
+        </div>
+        <div id="kgSearchResults" style="font-size:12px;"></div>
+      </div>
     </div>
   </div>
 

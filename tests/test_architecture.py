@@ -20,6 +20,7 @@ ENGINE_PACKAGES = (
     "mutation",
     "damage",
     "biology",
+    "knowledge",
     "protein",
     "comparison",
     "structure",

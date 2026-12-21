@@ -1810,8 +1810,9 @@ async def import_library_files_endpoint(
     files: list[UploadFile] = File(...),
     tags: Optional[str] = Form(None),
 ) -> dict:
-    """Bulk import one or more files with automatic format & data_type classification."""
-    from databases.store import DatasetTooLargeError, classify_uploaded_file, get_default_store
+    """Universal bulk import (single files, multi-file batches, website JSON, and safe .zip archives)."""
+    from databases.store import DatasetTooLargeError, get_default_store
+    from file_io.universal_import import process_upload_payload
 
     if not files:
         raise HTTPException(status_code=400, detail="No files provided.")
@@ -1819,6 +1820,10 @@ async def import_library_files_endpoint(
     extra_tags = [t.strip() for t in (tags or "").split(",") if t.strip()]
     store = get_default_store()
     imported: list[dict[str, Any]] = []
+    report: list[dict[str, Any]] = []
+    zip_reports: list[dict[str, Any]] = []
+    warned_count = 0
+    skipped_count = 0
 
     for upload in files:
         safe_name = _sanitize_upload_filename(upload.filename, fallback="imported_file")
@@ -1836,31 +1841,67 @@ async def import_library_files_endpoint(
                 )
             chunks.append(chunk)
         raw = b"".join(chunks)
-        if b"\x00" in raw:
-            raise HTTPException(status_code=400, detail=f"File '{safe_name}' contains binary null bytes.")
-        try:
-            text = raw.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            raise HTTPException(status_code=400, detail=f"File '{safe_name}' is not valid UTF-8 text.")
 
-        dtype, fmt, auto_tags = classify_uploaded_file(safe_name, text)
-        merged_tags = sorted(set(auto_tags + extra_tags))
-        try:
-            saved = store.save_dataset(
-                label=safe_name,
-                content_text=text,
-                data_type=dtype,
-                source="upload",
-                provider=None,
-                accession=None,
-                metadata={"original_filename": safe_name, "format": fmt},
-                tags=merged_tags,
-            )
-            imported.append(saved)
-        except DatasetTooLargeError as exc:
-            raise HTTPException(status_code=413, detail=str(exc))
+        descriptors, zip_sec = process_upload_payload(safe_name, raw)
+        if zip_sec is not None:
+            zip_reports.append(zip_sec)
 
-    return {"imported_count": len(imported), "items": imported}
+        for desc in descriptors:
+            status = desc["status"]
+            dataset_id: Optional[str] = None
+            content_text = desc.get("content_text")
+
+            if status in ("imported", "warning") and content_text is not None:
+                merged_tags = sorted(set((desc.get("tags") or []) + extra_tags))
+                meta = {
+                    "original_filename": desc["filename"],
+                    "format": desc["detected_format"],
+                    "summary": desc["summary"],
+                    **(desc.get("extra_meta") or {}),
+                }
+                if desc.get("archive_member"):
+                    meta["archive_member"] = desc["archive_member"]
+                try:
+                    saved = store.save_dataset(
+                        label=desc["filename"],
+                        content_text=content_text,
+                        data_type=desc["data_type"],
+                        source="upload",
+                        provider=None,
+                        accession=None,
+                        metadata=meta,
+                        tags=merged_tags,
+                    )
+                    dataset_id = saved["id"]
+                    imported.append(saved)
+                    if status == "warning":
+                        warned_count += 1
+                except DatasetTooLargeError as exc:
+                    status = "skipped"
+                    desc["warnings"].append(str(exc))
+                    skipped_count += 1
+            else:
+                skipped_count += 1
+
+            report.append({
+                "filename": desc["filename"],
+                "detected_format": desc["detected_format"],
+                "data_type": desc["data_type"],
+                "status": status,
+                "summary": desc["summary"],
+                "warnings": desc.get("warnings") or [],
+                "dataset_id": dataset_id,
+                "sha256": desc.get("sha256") or "",
+            })
+
+    return {
+        "imported_count": len(imported),
+        "warned_count": warned_count,
+        "skipped_count": skipped_count,
+        "items": imported,
+        "report": report,
+        "zip_security": zip_reports,
+    }
 
 
 @app.delete("/api/v1/library/{dataset_id}")

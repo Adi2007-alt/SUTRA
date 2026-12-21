@@ -232,6 +232,11 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 3 - depends on Tier 2 and/or external data
 
+- [DONE] M-UNIVERSAL-IMPORT: Universal format detector, website JSON router
+  (UniProt, RCSB, AlphaFold, Reactome, PubChem, ChEBI, Rhea, SŪTRA export),
+  and safe bulk ZIP importer (`file_io/universal_import.py`) with Zip Slip,
+  symlink, file-count (100), single-file (10 MB), and total uncompressed
+  (50 MB) zip-bomb guards integrated into `POST /api/v1/library/import`.
 - [DONE] M-STRUCTURE-ALL: Full biomolecular & small-molecule Structure 3D
   support (`structure/small_molecule.py` for SDF/MOL V2000-V3000/MOL2/XYZ,
   `structure/parser.py` DNA/RNA/hybrid/ligand/solvent classification + nucleic

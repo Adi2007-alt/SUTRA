@@ -3,6 +3,14 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.12.0] — 2026-12-21 (M-TEST-AUDIT-V12, M-CLEAR-ALL-TABS, M-UNIVERSAL-COMPARE, M-UX-LEARN-POLISH-V12)
+
+### Added & Changed
+- **M-UX-LEARN-POLISH-V12**: Added header **`Learning` / `Research` mode** toggle (persisted safely in `localStorage`), collapsible **"How was this calculated?"** method transparency cards (GC%/Wallace Tm, identity denominators, CA/P RMSD, no-fake-Tanimoto, MW/pI/hydropathy/extinction, evidence badges), Workflow Quick Strips on starter tabs, responsive narrow-screen nav wrapping, `SUTRA_VERSION` bump to `0.12.0`, Service Worker bump to `v18`, and updated docs (392 tests passing).
+- **M-UNIVERSAL-COMPARE**: Added pure-Python `comparison/universal.py` (schema-v1 envelope with SHA-256 input hashes, assumptions, limitations, provenance) covering **DNA**, **RNA** (logged `T→U`), **Protein** (MW/pI/charge/GRAVY/aromaticity/Cys/class deltas & substitution highlights), **Small Molecule** (`SDF`/`MOL`/`MOL2`/`XYZ` & JSON metadata; explicitly reports Tanimoto not computed without RDKit), and **3D Structure** (`PDB`/`mmCIF` metadata/ligand/disulfide/gap diff, chain alignment, NumPy Kabsch rigid-body `CA`/`P` RMSD with reflection correction & <3-atom graceful note). Added `POST /api/v1/compare/universal` (JSON/multipart/Data Library IDs) and `GET /api/v1/compare/samples/{entity_type}` (leaving legacy `/api/v1/compare` and `/api/v1/align` untouched). Unified top nav `Compare` tab with entity pills, Library pickers, dual `3Dmol.js` canvases, and JSON export. Added `tests/test_universal_compare.py`.
+- **M-CLEAR-ALL-TABS**: Added consistent Clear/Reset bars across all 10 tabs, non-destructive filter clears + confirmed destructive clears on History/Data Library/SQLite cache, `Delete Selected` (with confirm), and header `Reset Workspace` (clears in-memory session state without deleting SQLite Library/History).
+- **M-TEST-AUDIT-V12**: Audited v0.11 features, ran `TestClient` smoke pass, fixed stale `rnaSeqInput` handoff ID in Structure 3D -> RNA (`rnaDnaInput`), escaped 3 `innerHTML` interpolations with `escHtml()`, fixed `structure/bio_explain.py` ligand-braces `.format()` edge case, and added `tests/test_v12_audit.py`.
+
 ## [0.11.0] — 2026-12-21 (M-UX-RESET-V11)
 
 ### Added & Changed

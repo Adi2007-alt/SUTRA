@@ -244,6 +244,8 @@ def test_v11_frontend_ux_reset_contracts():
     assert "Data Library (Details / Export)" in js
     assert "Open ->" in js
 
-    # Toast container & SW cache bump
+    # Toast container & SW cache bump (v17 or newer)
+    import re
     assert 'id="sutraToastContainer"' in html
-    assert "sutra-app-shell-v17" in sw
+    m = re.search(r"sutra-app-shell-v(\d+)", sw)
+    assert m and int(m.group(1)) >= 17

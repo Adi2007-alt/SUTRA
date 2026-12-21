@@ -7047,6 +7047,48 @@
   ucSyncModeUI();
 
   // =========================================================================
+  // 8k. Learning / Research Mode & Workflow Quick Strip (M-UX-LEARN-POLISH-V12)
+  // =========================================================================
+
+  const MODE_STORAGE_KEY = "sutra_ui_mode";
+  const modeLearningBtn = document.getElementById("modeLearningBtn");
+  const modeResearchBtn = document.getElementById("modeResearchBtn");
+
+  function applyUiMode(mode) {
+    const chosen = mode === "research" ? "research" : "learning";
+    document.body.classList.toggle("research-mode", chosen === "research");
+    if (modeLearningBtn) modeLearningBtn.classList.toggle("active", chosen === "learning");
+    if (modeResearchBtn) modeResearchBtn.classList.toggle("active", chosen === "research");
+    try {
+      window.localStorage.setItem(MODE_STORAGE_KEY, chosen);
+    } catch (_) {}
+  }
+
+  let initialMode = "learning";
+  try {
+    const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
+    if (saved === "research" || saved === "learning") initialMode = saved;
+  } catch (_) {}
+  applyUiMode(initialMode);
+
+  if (modeLearningBtn) modeLearningBtn.addEventListener("click", () => applyUiMode("learning"));
+  if (modeResearchBtn) modeResearchBtn.addEventListener("click", () => applyUiMode("research"));
+
+  document.querySelectorAll("[data-quick-nav]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-quick-nav");
+      if (target) switchView(target);
+    });
+  });
+  document.querySelectorAll("[data-quick-action]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const action = btn.getAttribute("data-quick-action");
+      if (action === "uc-sample" && ucLoadSampleBtn) ucLoadSampleBtn.click();
+      else if (action === "struct-sample" && structLoadSampleBtn) structLoadSampleBtn.click();
+    });
+  });
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 

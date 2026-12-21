@@ -28,23 +28,27 @@ that vision into ordered, dependency-aware, testable milestones.
   with lazy SQLite TTL cache, `visualization/`, `reporting/`).
 - Platform Foundation: Dataset, Workspace, provenance auditing, and ZIP export foundation.
 - API: FastAPI versioned routes (`/api/v1/health`, `/analyze`, `/analyze/detail`,
-  `/compare`, `/align`, `/rna/transcribe`, `/mutation/analyze`, `/protein/analyze`,
+  `/compare`, `/compare/universal`, `/compare/samples/{entity_type}`, `/align`, `/rna/transcribe`, `/mutation/analyze`, `/protein/analyze`,
   `/genetic-codes`, `/codons`, `/amino-acids`, `/structure/sample`, `/structure/samples`,
   `/structure/parse`, `/structure/edit`, `/structure/measure`, `/structure/explain`,
   `/structure/map-sequence`, `/db/providers`, `/db/universal-search`, `/db/fetch`,
   `/db/ncbi/{acc}`, `/db/uniprot/{acc}`, `/db/pdb/{id}`, `/db/cache/stats`, `/db/cache`,
   `/history*`, `/library*`, and all `/export/*` routes).
-- Frontend: responsive vanilla JS PWA (service worker v17) covering Sequence Analysis,
-  Comparison & Gapped Alignment, Codon Explorer, Central Dogma / RNA, Mutation Lab,
+- Frontend: responsive vanilla JS PWA (service worker v18) covering Sequence Analysis,
+  unified **Compare** (DNA, RNA, Protein, Small Molecule, 3D Structure with dual 3Dmol.js),
+  Codon Explorer, Central Dogma / RNA, Mutation Lab,
   Protein Explorer, viewer-first Structure 3D (2-column 3Dmol.js v2.5.5 + Interactive
   Part Inspector with click-to-explain, direct live PDB buttons, non-destructive edits),
   4-box auto-routing Databases tab (NCBI, UniProt, RCSB PDB, Universal Search),
   persistent Fetch History tab with Destination Picker dropdown, Unified Data Library
-  tab (multi-file/ZIP import, smart routing, Bulk Export ZIP), top-right toast
-  notifications with quick-switch chips, Active Trace handoffs, and universal JSON exports.
+  tab (multi-file/ZIP import, smart routing, Bulk Export ZIP, Delete Selected), consistent
+  Clear/Reset bars across all 10 tabs, header `Reset Workspace` & `Learning`/`Research`
+  mode toggle, collapsible calculation transparency cards, Workflow Quick Strips,
+  top-right toast notifications with quick-switch chips, Active Trace handoffs, and
+  universal JSON exports.
 - Quality & CI: AST architecture boundary tests, full insulin end-to-end smoke test,
   bio-explain & UX-reset contract tests, and `.github/workflows/ci.yml` (Python 3.12–3.14 + Node JS check).
-- Tests: 380 total, all passing (0 errors, 1 known Starlette httpx deprecation warning).
+- Tests: 392 total, all passing (0 errors, 1 known Starlette httpx deprecation warning).
 - Git: clean history, one commit per verified unit of work.
 
 ## Architecture decisions locked in now
@@ -74,7 +78,8 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 - [DONE] M-TEST-AUDIT-V12: Audited v0.11 features, fixed stale `rnaSeqInput` handoff ID, escaped 3 `innerHTML` interpolations, fixed `bio_explain.py` ligand-braces `.format()` edge case, added live smoke & DOM-ID regression tests (`tests/test_v12_audit.py`). 380 tests passing.
 - [DONE] M-CLEAR-ALL-TABS: Added consistent Clear/Reset bars across all 10 tabs, non-destructive filter resets + confirmed destructive actions on History/Data Library/SQLite cache, Delete Selected (with confirm), and header `Reset Workspace` action.
-- [DONE] M-UNIVERSAL-COMPARE: Added pure-Python `comparison/universal.py` (DNA, RNA with logged T→U, Protein with MW/pI/charge/GRAVY/class deltas & substitutions, Small Molecule SDF/MOL/MOL2/XYZ/JSON with element diff & no fake Tanimoto, 3D Structure PDB/mmCIF with chain alignment & NumPy Kabsch CA/P RMSD), `/api/v1/compare/universal` + `/api/v1/compare/samples/{entity_type}`, unified `Compare` tab with dual 3Dmol.js views & Library pickers, and `tests/test_universal_compare.py`. 391 tests passing.
+- [DONE] M-UNIVERSAL-COMPARE: Added pure-Python `comparison/universal.py` (DNA, RNA with logged T→U, Protein with MW/pI/charge/GRAVY/class deltas & substitutions, Small Molecule SDF/MOL/MOL2/XYZ/JSON with element diff & no fake Tanimoto, 3D Structure PDB/mmCIF with chain alignment & NumPy Kabsch CA/P RMSD), `/api/v1/compare/universal` + `/api/v1/compare/samples/{entity_type}`, unified `Compare` tab with dual 3Dmol.js views & Library pickers, and `tests/test_universal_compare.py`. 392 tests passing.
+- [DONE] M-UX-LEARN-POLISH-V12: Added header `Learning`/`Research` mode toggle (`localStorage`), collapsible "How was this calculated?" transparency cards, Workflow Quick Strips, responsive narrow-screen nav wrapping, SW v18, `SUTRA_VERSION = 0.12.0`, and updated README/CHANGELOG/ROADMAP.
 - [DONE] M-API-V1: Moved all routes under /api/v1/. 117 tests
   passing. Frontend updated to match.
 - [DONE] M-PWA: Added manifest.json, icon.svg, sw.js. Service

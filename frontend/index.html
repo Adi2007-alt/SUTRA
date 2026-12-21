@@ -1921,6 +1921,81 @@
     padding: 1px 5px;
     border-radius: 4px;
   }
+
+  /* Learning / Research Mode & Transparency Cards (M-UX-LEARN-POLISH-V12) */
+  .mode-toggle-group {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .mode-toggle-btn {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.88);
+    border: none;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .mode-toggle-btn.active {
+    background: #ffffff;
+    color: #1e3a8a;
+  }
+  body.research-mode .learn-hint,
+  body.research-mode .method-card-learn {
+    display: none !important;
+  }
+  .method-card-learn {
+    margin-top: 10px;
+    margin-bottom: 12px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #1e3a8a;
+    line-height: 1.5;
+  }
+  .method-card-learn summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #1d4ed8;
+  }
+  .workflow-quick-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    padding: 7px 11px;
+    background: #f0f9ff;
+    border: 1px dashed #7dd3fc;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #0369a1;
+  }
+  .quick-strip-btn {
+    background: #ffffff;
+    color: #0369a1;
+    border: 1px solid #7dd3fc;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .quick-strip-btn:hover {
+    background: #e0f2fe;
+  }
+  @media (max-width: 720px) {
+    .main-nav { flex-wrap: wrap; overflow-x: visible; }
+    .nav-btn { padding: 7px 9px; font-size: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -1933,6 +2008,10 @@
     </div>
     <p class="tagline" style="margin:0;">Biotechnology &amp; Sequence Analysis Platform</p>
     <div class="header-actions">
+      <div class="mode-toggle-group" role="group" aria-label="Interface Verbosity Mode">
+        <button type="button" id="modeLearningBtn" class="mode-toggle-btn active" title="Show plain-English explanations and collapsible calculation method cards">Learning</button>
+        <button type="button" id="modeResearchBtn" class="mode-toggle-btn" title="Compact view hiding verbose educational hints">Research</button>
+      </div>
       <button type="button" id="resetWorkspaceBtn" class="btn-reset-workspace" title="Clear Active Trace, in-memory Trace History, and active tab outputs/errors without deleting saved SQLite History or Data Library records.">Reset Workspace</button>
     </div>
   </div>
@@ -1979,6 +2058,20 @@
       <span class="tab-clear-hint">Upload a FASTA file to inspect composition, ORFs, translation, codon usage, and reverse complement.</span>
       <button type="button" class="btn-clear-soft" id="clearAnalysisBtn">Clear Analysis</button>
     </div>
+    <div class="workflow-quick-strip learn-hint">
+      <strong>Quick start:</strong>
+      <button type="button" class="quick-strip-btn" data-quick-nav="databases">Fetch from Databases</button>
+      <button type="button" class="quick-strip-btn" data-quick-nav="library">Open Data Library</button>
+      <button type="button" class="quick-strip-btn" data-quick-nav="compare">Open Universal Compare</button>
+    </div>
+    <details class="method-card-learn">
+      <summary>How was this calculated? (GC%, AT%, Tm &amp; ORFs)</summary>
+      <ul style="margin:6px 0 0; padding-left:18px;">
+        <li><strong>GC% / AT%:</strong> Computed over unambiguous standard bases (<code>G+C</code> or <code>A+T</code> divided by total length; ambiguous IUPAC codes like <code>N</code> are counted separately).</li>
+        <li><strong>Wallace Tm:</strong> <code>4*(G+C) + 2*(A+T)</code> °C — a quick classroom estimate reliable mainly for short oligos (&lt;20 nt), not salt-corrected PCR primer design.</li>
+        <li><strong>ORFs:</strong> Six-frame scanning (3 forward, 3 reverse) between start (<code>ATG</code>) and stop codons (<code>TAA/TAG/TGA</code>) under NCBI Table 1.</li>
+      </ul>
+    </details>
     <div class="upload-box" id="dropZone">
       <p>Drag and drop a FASTA file here, or:</p>
       <input type="file" id="fileInput" accept=".fasta,.fa,.txt">
@@ -2071,6 +2164,20 @@
       <span class="tab-clear-hint">Unified comparison workspace for DNA, RNA, Protein, Small Molecule, and 3D Structure.</span>
       <button type="button" class="btn-clear-soft" id="clearCompareBtn">Clear Comparison</button>
     </div>
+    <div class="workflow-quick-strip learn-hint">
+      <strong>Next step:</strong>
+      <button type="button" class="quick-strip-btn" data-quick-action="uc-sample">Load Sample Pair</button>
+      <button type="button" class="quick-strip-btn" data-quick-nav="databases">Fetch from Databases</button>
+      <button type="button" class="quick-strip-btn" data-quick-nav="library">Open Data Library</button>
+    </div>
+    <details class="method-card-learn">
+      <summary>How was this calculated? (Identity denominators, RMSD &amp; Tanimoto)</summary>
+      <ul style="margin:6px 0 0; padding-left:18px;">
+        <li><strong>Percent Identity (Aligned vs. Ungapped):</strong> Aligned identity divides matches by total alignment columns <em>including gaps</em>; ungapped identity divides matches by <code>matches + mismatches</code> (excluding gaps).</li>
+        <li><strong>CA / P RMSD (Å):</strong> Rigid-body Kabsch SVD superposition across sequence-aligned <code>CA</code> atoms (proteins) or <code>P</code> atoms (DNA/RNA) with reflection correction. Requires at least 3 matched atom pairs.</li>
+        <li><strong>Small-Molecule Similarity:</strong> Explicit element, formula, atom/bond, bounding-box, and IUPAC average MW deltas are computed. Fingerprint Tanimoto similarity is <em>never fabricated</em> when no fingerprint library (e.g. RDKit) is installed.</li>
+      </ul>
+    </details>
 
     <!-- Universal Compare Card -->
     <div class="card" id="ucWorkspaceCard" style="margin-bottom:16px;">
@@ -3024,6 +3131,15 @@
       <span class="tab-clear-hint">Clears sequence/file input, summary metrics, charts, residue strip, and inspector.</span>
       <button type="button" class="btn-clear-soft" id="clearProteinBtn">Clear Protein Explorer</button>
     </div>
+    <details class="method-card-learn">
+      <summary>How was this calculated? (MW, pI, Hydropathy &amp; 280 nm Extinction)</summary>
+      <ul style="margin:6px 0 0; padding-left:18px;">
+        <li><strong>Molecular Weight:</strong> Sum of IUPAC dehydrated average residue masses plus one terminal H₂O (18.01528 Da).</li>
+        <li><strong>Theoretical pI &amp; Net Charge:</strong> Henderson-Hasselbalch bisection using EMBOSS pKa constants (unmodified linear chain estimate).</li>
+        <li><strong>GRAVY / Hydropathy:</strong> Mean Kyte-Doolittle index (positive = hydrophobic, negative = hydrophilic); sliding window averages consecutive residues.</li>
+        <li><strong>Extinction at 280 nm:</strong> Pace et al. (1995): <code>5500*W + 1490*Y</code> (reduced), plus <code>125*(C // 2)</code> when assuming maximal disulfide pairing.</li>
+      </ul>
+    </details>
     <div class="card">
       <h2 style="margin-top:0;">Protein Explorer</h2>
       <p style="font-size:13px; color:#52606d; margin-top:4px;">
@@ -3174,6 +3290,20 @@
       <span class="tab-clear-hint">Clears loaded structure, 3D viewer, paste box, local edits, measure ruler, and part inspector.</span>
       <button type="button" class="btn-clear-soft" id="clearStructureBtn">Clear Structure 3D</button>
     </div>
+    <div class="workflow-quick-strip learn-hint">
+      <strong>Quick start:</strong>
+      <button type="button" class="quick-strip-btn" data-quick-action="struct-sample">Load Sample Structure</button>
+      <button type="button" class="quick-strip-btn" data-quick-nav="databases">Fetch from Databases</button>
+      <button type="button" class="quick-strip-btn" data-quick-nav="library">Open Data Library</button>
+    </div>
+    <details class="method-card-learn">
+      <summary>What do the Evidence Badges mean?</summary>
+      <ul style="margin:6px 0 0; padding-left:18px;">
+        <li><strong>Curated Annotation:</strong> Matched directly to a UniProtKB feature entry (active site, disulfide, domain) fetched or loaded in this session.</li>
+        <li><strong>Structure-Derived:</strong> Measured directly from the loaded coordinates (disulfide SG–SG bonds, coordinating atoms within 3.2 Å, or numbering gaps).</li>
+        <li><strong>General Biochemistry:</strong> Textbook structural role for that amino acid, nucleotide, ion, cofactor, or water molecule — educational context, not a proven clinical/folding prediction.</li>
+      </ul>
+    </details>
     <!-- Compact Top Loader Bar -->
     <div class="card struct-compact-loader">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">

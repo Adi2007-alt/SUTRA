@@ -1,4 +1,4 @@
-# SŪTRA v0.10.0 — Computational Biology & Sequence Analysis Workbench
+# SŪTRA v0.12.0 — Computational Biology & Sequence Analysis Workbench
 
 **SŪTRA** is a modular, provenance-first computational biology toolkit and
 interactive web dashboard spanning **DNA -> RNA -> Mutation -> Protein ->
@@ -11,7 +11,10 @@ Web App (`frontend/`) directly.
 
 ---
 
-## Key Features (v0.10.0)
+## Key Features (v0.12.0)
+
+- **Universal Compare (`comparison/universal.py`, `/api/v1/compare/universal`)**: Unified `Compare` tab supporting **DNA**, **RNA** (with logged `T→U` conversion), **Protein** (MW, pI, net charge, GRAVY, aromaticity, Cys, class deltas & substitutions), **Small Molecule** (`SDF`/`MOL`/`MOL2`/`XYZ` & PubChem/ChEBI JSON — explicit element/formula/atom/bond/MW deltas, **never** fabricating Tanimoto without RDKit), and **3D Structure** (`PDB`/`mmCIF` metadata/ligand/disulfide/gap diffs, chain alignment, **NumPy Kabsch CA/P RMSD** with reflection correction, and dual `3Dmol.js` viewers). Supports Paste/Upload, offline sample pairs (`/api/v1/compare/samples/{entity_type}`), Data Library dropdowns, and schema-v1 JSON export with SHA-256 hashes.
+- **Consistent Clear / Reset Controls & Learning/Research Mode**: Every tab features a uniform Clear/Reset bar (instant non-destructive filter clears vs. confirmed destructive deletes on History/Library/SQLite cache), header **`Reset Workspace`** (preserves SQLite records), **`Learning` / `Research` mode** toggle (`localStorage`), collapsible **"How was this calculated?"** method cards, and Workflow Quick Strips.
 
 - **Universal Database Search (`databases/universal_search.py`)**: Concurrent ID + free-text name search across 11 name-capable providers (`NCBI`, `UniProt`, `RCSB PDB`, `ENA`, `Ensembl`, `Reactome`, `Rhea`, `ChEBI 2.0`, `PubChem`, `InterPro`, `Europe PMC`) plus ID-only `AlphaFold DB` (honestly tagged *ID lookup only — use UniProt name hit to jump here*), strict anti-SSRF filtering, `ThreadPoolExecutor(max_workers=8)` with per-provider timeouts, ranked results, provider status breakdown, and smart cross-provider 400 suggestions.
 - **Structure 3D — All Biomolecules & Small Molecules (`structure/`)**: Parses **proteins, DNA, RNA, hybrid complexes, ligands, ions, waters**, and **small molecules** (`PDB`, `mmCIF`, `SDF` V2000/V3000, `MOL`, `MOL2`, `XYZ`). Includes DNA/RNA sequence extraction with honest modified nucleotide mapping, smart auto-styling (base coloring `A`/`T`/`U`/`G`/`C`, CPK elements, Cartoon/Ball-and-Stick/Stick/Sphere), visibility toggles, interactive Atom/Residue Inspector & **2-click Å distance ruler**, and **non-destructive local editing** (`locally_edited` provenance badge).
@@ -46,7 +49,7 @@ pip install -r requirements.txt
 ```
 
 Open **http://127.0.0.1:8000/** in your browser. FastAPI serves both the
-`/api/v1/*` API and the frontend static app shell (`manifest.json`, `sw.js` v16).
+`/api/v1/*` API and the frontend static app shell (`manifest.json`, `sw.js` v18).
 
 ### Run the Phase 1 CLI
 

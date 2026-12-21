@@ -90,3 +90,34 @@ def test_frontend_innerhtml_interpolation_escaped():
     for line_no, line in enumerate(js.splitlines(), 1):
         if "unequalNotice.innerHTML" in line or "heroNotes.innerHTML" in line:
             assert "escHtml(" in line, f"Line {line_no} missing escHtml(): {line}"
+
+
+def test_v12_clear_controls_learn_mode_and_version():
+    """Confirm v0.12.0 version, SW v18, Learning/Research toggle, and Clear controls on all tabs."""
+    from core.version import SUTRA_VERSION
+
+    html = HTML_PATH.read_text(encoding="utf-8")
+    sw = (ROOT / "frontend" / "sw.js").read_text(encoding="utf-8")
+    assert SUTRA_VERSION == "0.12.0"
+    assert "sutra-app-shell-v18" in sw
+
+    expected_ids = [
+        "resetWorkspaceBtn",
+        "modeLearningBtn",
+        "modeResearchBtn",
+        "clearAnalysisBtn",
+        "clearCompareBtn",
+        "clearCodonsBtn",
+        "clearRnaBtn",
+        "clearMutationBtn",
+        "clearProteinBtn",
+        "clearStructureBtn",
+        "clearDatabasesBtn",
+        "histClearFiltersBtn",
+        "histClearAllBtn",
+        "libClearFiltersBtn",
+        "libDeleteSelectedBtn",
+    ]
+    for elem_id in expected_ids:
+        assert f'id="{elem_id}"' in html, f"Missing expected v0.12 control: {elem_id}"
+

@@ -1438,6 +1438,20 @@ async def export_structure_gif_endpoint(request: Request) -> Response:
     )
 
 
+@app.get("/api/v1/structure/process/{entity_key}")
+def get_structure_process_endpoint(
+    entity_key: str,
+    molecule_type: Optional[str] = None,
+) -> dict:
+    """Return a conceptual step-by-step biological process timeline for an entity."""
+    from structure.process_models import get_process_animation
+
+    clean_key = (entity_key or "").strip()
+    if not clean_key or len(clean_key) > 32:
+        raise HTTPException(status_code=400, detail="entity_key must be 1..32 characters.")
+    return get_process_animation(clean_key, molecule_type=molecule_type)
+
+
 @app.post("/api/v1/structure/map-sequence")
 async def map_sequence_to_structure_endpoint(
     protein_sequence: str = Form(...),

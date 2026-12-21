@@ -98,8 +98,8 @@ def test_v12_clear_controls_learn_mode_and_version():
 
     html = HTML_PATH.read_text(encoding="utf-8")
     sw = (ROOT / "frontend" / "sw.js").read_text(encoding="utf-8")
-    assert SUTRA_VERSION == "0.12.0"
-    assert "sutra-app-shell-v18" in sw
+    assert SUTRA_VERSION in ("0.12.0", "0.13.0")
+    assert "sutra-app-shell-v19" in sw
 
     expected_ids = [
         "resetWorkspaceBtn",

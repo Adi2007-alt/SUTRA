@@ -300,12 +300,18 @@ Every new engine module needs, before merge:
 - A manual browser verification step with a screenshot or explicit
   confirmation before the milestone is marked complete.
 
-## Recommended next milestone (v0.9+)
+## Completed in v0.13.0 (M-STRUCT-INTERACT-V13)
 
-**M-CHEMISTRY-VIZ / M-BATCH-SCALE / M-EDU-MODE.**
+- [DONE] **M-STRUCT-STYLE-FIX**: Fixed 3D click-selection sphere override (preserves Cartoon, Cylinder/Tube, Ball & Stick, Stick, Sphere), added opt-in sphere override checkbox (default unchecked), and added color-coded DNA/RNA nucleotide base picker (`All A`/`T`/`G`/`C`/`U`) with Watson–Crick H-bond summaries.
+- [DONE] **M-STRUCT-MOTION-EXPORT**: Added 3D turntable rotation, Focus Tour with captions, speed selector (`1×`/`2×`/`4×`), honest static-coordinates badge, WebM capture with fallback notice, and bounded Pillow PNG-to-GIF export (`POST /api/v1/structure/export-gif`).
+- [DONE] **M-BIO-PROCESS-ANIM**: Added pure-Python `structure/process_models.py`, `GET /api/v1/structure/process/{entity_key}`, offline inline-SVG "How It Works" conceptual animation player (Play/Pause/Prev/Next/Reset/Speed/Dots/GIF export, `prefers-reduced-motion` compliant), SW `v19`, and `SUTRA_VERSION` `0.13.0`.
 
-SŪTRA v0.8.0 is complete and verified on `main` (305 passing tests, SW v14,
-CI workflow, AST architecture checks). Future v0.9+ scope includes static 2D
-chemical structure SVGs, chunked large-file batch job queue with real progress
-(no fake ETA), pathways/knowledge graph, cell/organism models, optional R
-integration, and retrieval-grounded AI explanations.
+## Recommended next milestone (v0.14+)
+
+**M-CHEMISTRY-VIZ / M-BATCH-SCALE / M-KNOWLEDGE-GRAPH.**
+
+SŪTRA v0.13.0 builds on v0.12.0 with interactive shape-preserving 3D
+selection, motion/GIF/WebM export, and offline conceptual biology animations.
+Future scope includes static 2D chemical structure SVGs, chunked large-file
+batch job queue with real progress, pathways/knowledge graph, cell/organism
+models, optional R integration, and retrieval-grounded AI explanations.

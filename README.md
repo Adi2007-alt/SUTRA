@@ -1,4 +1,4 @@
-# SŪTRA v0.12.0 — Computational Biology & Sequence Analysis Workbench
+# SŪTRA v0.13.0 — Computational Biology & Sequence Analysis Workbench
 
 **SŪTRA** is a modular, provenance-first computational biology toolkit and
 interactive web dashboard spanning **DNA -> RNA -> Mutation -> Protein ->
@@ -11,7 +11,11 @@ Web App (`frontend/`) directly.
 
 ---
 
-## Key Features (v0.12.0)
+## Key Features (v0.13.0)
+
+- **3D Selection-Shape Fix & Base Highlighting (`frontend/app.js`, `frontend/index.html`)**: Clicking any atom, residue, helix, chain, ion, water, or DNA/RNA base preserves its active 3D representation (`Cartoon`, `Cylinder / Tube`, `Ball & Stick`, `Stick`, `Sphere`) instead of forcing `{ sphere }`, adding high-contrast color highlight, floating label, and optional subtle VDW surface glow. Includes opt-in **`Override selection as sphere`** (unchecked by default) and a color-coded **Nucleotide Base Picker** (`All A`, `All T`, `All G`, `All C`, `All U`) showing Watson–Crick pairing partner & H-bond count.
+- **3D Viewer Motion & Bounded Video/GIF Export (`structure/gif_export.py`, `POST /api/v1/structure/export-gif`)**: Adds smooth turntable **Play / Pause Rotation**, **Focus Tour** (disulfides/ions/ligands/base pairs with captions), speed selector (`1×`/`2×`/`4×`), explicit static-coordinates badge, client-side **Export Video (WebM)** via `canvas.captureStream()` + `MediaRecorder` (with honest browser-support fallback), and server-side **Export GIF** (Pillow-powered with strict caps: max 36 frames, max 800×800 px, max 8 MB payload, HTTP 400/413/501 guards).
+- **Offline "How It Works" Conceptual Animations (`structure/process_models.py`, `GET /api/v1/structure/process/{entity_key}`)**: Interactive inline SVG animation player inside the Structure 3D Part Inspector illustrating DNA base pairing/replication/transcription, RNA codon translation, all 20 amino acids, disulfide S–S formation, metal-ion coordination, water solvation, and ligand recognition — tagged `conceptual_animation` with Play/Pause/Prev/Next/Reset, `1×`/`2×`/`4×`, step timeline dots, `prefers-reduced-motion` support, and GIF export.
 
 - **Universal Compare (`comparison/universal.py`, `/api/v1/compare/universal`)**: Unified `Compare` tab supporting **DNA**, **RNA** (with logged `T→U` conversion), **Protein** (MW, pI, net charge, GRAVY, aromaticity, Cys, class deltas & substitutions), **Small Molecule** (`SDF`/`MOL`/`MOL2`/`XYZ` & PubChem/ChEBI JSON — explicit element/formula/atom/bond/MW deltas, **never** fabricating Tanimoto without RDKit), and **3D Structure** (`PDB`/`mmCIF` metadata/ligand/disulfide/gap diffs, chain alignment, **NumPy Kabsch CA/P RMSD** with reflection correction, and dual `3Dmol.js` viewers). Supports Paste/Upload, offline sample pairs (`/api/v1/compare/samples/{entity_type}`), Data Library dropdowns, and schema-v1 JSON export with SHA-256 hashes.
 - **Consistent Clear / Reset Controls & Learning/Research Mode**: Every tab features a uniform Clear/Reset bar (instant non-destructive filter clears vs. confirmed destructive deletes on History/Library/SQLite cache), header **`Reset Workspace`** (preserves SQLite records), **`Learning` / `Research` mode** toggle (`localStorage`), collapsible **"How was this calculated?"** method cards, and Workflow Quick Strips.

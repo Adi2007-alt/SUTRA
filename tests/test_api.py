@@ -984,3 +984,21 @@ def test_structure_export_gif_endpoint():
     )
     assert bad.status_code == 400
 
+
+def test_structure_process_endpoint():
+    """Verify /api/v1/structure/process/{entity_key} returns calibrated conceptual timelines."""
+    res_dna = client.get("/api/v1/structure/process/DA")
+    assert res_dna.status_code == 200
+    d = res_dna.json()
+    assert d["evidence_type"] == "conceptual_animation"
+    assert d["metadata"]["pair_dna"] == "T"
+    assert d["metadata"]["pair_rna"] == "U"
+
+    res_zn = client.get("/api/v1/structure/process/ZN")
+    assert res_zn.status_code == 200
+    assert res_zn.json()["category"] == "ION / COFACTOR"
+
+    res_lig = client.get("/api/v1/structure/process/MYLIG")
+    assert res_lig.status_code == 200
+    assert res_lig.json()["category"] == "LIGAND"
+

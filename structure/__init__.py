@@ -42,6 +42,12 @@ from structure.gif_export import (
     assemble_gif_from_data_urls,
     is_pillow_available,
 )
+from structure.process_models import (
+    CONCEPTUAL_DISCLAIMER,
+    EVIDENCE_TYPE as PROCESS_EVIDENCE_TYPE,
+    get_process_animation,
+    list_supported_process_keys,
+)
 
 __all__ = [
     "ChainInfo",
@@ -71,4 +77,8 @@ __all__ = [
     "GifPayloadTooLargeError",
     "assemble_gif_from_data_urls",
     "is_pillow_available",
+    "CONCEPTUAL_DISCLAIMER",
+    "PROCESS_EVIDENCE_TYPE",
+    "get_process_animation",
+    "list_supported_process_keys",
 ]

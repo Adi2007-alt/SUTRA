@@ -4162,7 +4162,364 @@
 
     if (discEl) discEl.textContent = explain.disclaimer || "";
     highlightExplanationIn3D(explain.selection, bonds);
+    const selInfo = explain.selection || {};
+    const processKey = explain.category === "DISULFIDE"
+      ? "DISULFIDE"
+      : (selInfo.resname || "LIGAND");
+    const procMolType = explain.category === "RNA BASE" ? "rna" : (explain.category === "DNA BASE" ? "dna" : "");
+    loadProcessAnimationForEntity(processKey, procMolType);
   }
+
+  // =========================================================================
+  // Conceptual "How It Works" Process Animation Player (M-BIO-PROCESS-ANIM)
+  // =========================================================================
+
+  let structProcData = null;
+  let structProcStepIdx = 0;
+  let structProcTimerId = null;
+
+  function _procReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function _procSpeed() {
+    const el = document.getElementById("structProcSpeedSelect");
+    const v = Number((el && el.value) || 1);
+    return Number.isFinite(v) && v > 0 ? v : 1;
+  }
+
+  function stopProcessAnimation() {
+    if (structProcTimerId != null) {
+      clearTimeout(structProcTimerId);
+      structProcTimerId = null;
+    }
+    const st = document.getElementById("structProcessStatus");
+    if (st && structProcData) st.textContent = `Step ${structProcStepIdx + 1}/${structProcData.steps.length} (paused)`;
+  }
+
+  function buildProcessSvg(data, step) {
+    const dt = data.diagram_type || "ligand";
+    const vs = (step && step.visual_state) || "";
+    const meta = data.metadata || {};
+    const stepNo = (step && step.step_number) || 1;
+    const pulseCls = _procReducedMotion() ? "" : "proc-pulse";
+
+    const header = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 180" width="380" height="180" font-family="system-ui, -apple-system, sans-serif">
+      <rect width="380" height="180" fill="#0b1120"/>
+      <text x="12" y="18" fill="#64748b" font-size="10" font-weight="600">STEP ${escHtml(stepNo)}: ${escHtml(String((step && step.phase) || "").toUpperCase())}</text>`;
+
+    if (dt === "dna_pair") {
+      const b = escHtml(meta.base || "C");
+      const bColor = escHtml(meta.color || "#3b82f6");
+      const pDna = escHtml(meta.pair_dna || "G");
+      const pRna = escHtml(meta.pair_rna || "G");
+      const pColor = escHtml((BASE_METADATA[meta.pair_dna] && BASE_METADATA[meta.pair_dna].color) || "#eab308");
+      const rColor = escHtml((BASE_METADATA[meta.pair_rna] && BASE_METADATA[meta.pair_rna].color) || pColor);
+      const hb = Number(meta.h_bonds || 3);
+      const showRna = vs === "transcription";
+      const showRep = vs === "replication";
+      const rightBase = showRna ? pRna : pDna;
+      const rightCol = showRna ? rColor : pColor;
+      const sep = (showRep || showRna) ? 28 : 0;
+      const hbYs = hb === 2 ? [80, 108] : [74, 94, 114];
+      const hbLines = hbYs.map((y) =>
+        `<line x1="158" y1="${y}" x2="${222 + (sep > 0 ? -12 : 0)}" y2="${y}" stroke="${vs === "hbond_form" || showRep || showRna ? "#fef08a" : "#475569"}" stroke-width="2.5" stroke-dasharray="5 4" class="${pulseCls}"/>`
+      ).join("");
+      const enzLabel = showRna ? "RNA Pol" : (showRep ? "DNA Pol" : "");
+      const enzBadge = enzLabel
+        ? `<rect x="148" y="136" width="84" height="24" rx="12" fill="${showRna ? "#7c3aed" : "#0284c7"}" opacity="0.92"/>
+           <text x="190" y="152" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">${enzLabel}</text>`
+        : "";
+      const strandLabelR = showRna ? "mRNA (5'→3')" : (showRep ? "New DNA (5'→3')" : "Strand 2 (3'→5')");
+      return `${header}
+        <line x1="56" y1="36" x2="56" y2="158" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+        <text x="56" y="30" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">Template (5'→3')</text>
+        <line x1="${324 - 0}" y1="36" x2="${324 - 0}" y2="158" stroke="${showRna ? "#c084fc" : "#4ade80"}" stroke-width="6" stroke-linecap="round"/>
+        <text x="324" y="30" text-anchor="middle" fill="${showRna ? "#d8b4fe" : "#86efac"}" font-size="10" font-weight="700">${strandLabelR}</text>
+        <rect x="64" y="64" width="94" height="60" rx="10" fill="${bColor}" opacity="0.92"/>
+        <text x="111" y="102" text-anchor="middle" fill="#0f172a" font-size="24" font-weight="800">${b}</text>
+        ${hbLines}
+        <text x="190" y="56" text-anchor="middle" fill="#fde047" font-size="10" font-weight="700">${escHtml(hb)} H-bonds</text>
+        <rect x="${222}" y="64" width="94" height="60" rx="10" fill="${rightCol}" opacity="${stepNo === 1 ? 0.6 : 0.95}"/>
+        <text x="269" y="102" text-anchor="middle" fill="#0f172a" font-size="24" font-weight="800">${rightBase}</text>
+        ${enzBadge}
+      </svg>`;
+    }
+
+    if (dt === "rna_translation") {
+      const codon = escHtml(meta.example_codon || "AUG");
+      const anti = escHtml(meta.example_anticodon || "UAC");
+      const aa = escHtml(meta.example_aa || "Met");
+      const bColor = escHtml(meta.color || "#f97316");
+      const riboOp = stepNo >= 2 ? 0.9 : 0.25;
+      const trnaY = stepNo >= 3 ? 64 : 30;
+      const showChain = stepNo >= 4;
+      return `${header}
+        ${stepNo >= 2 ? `<rect x="112" y="36" width="156" height="122" rx="22" fill="#1e293b" stroke="#64748b" stroke-width="2" opacity="${riboOp}"/>` : ""}
+        <line x1="28" y1="138" x2="352" y2="138" stroke="#f97316" stroke-width="5" stroke-linecap="round"/>
+        <text x="34" y="158" fill="#fdba74" font-size="10" font-weight="700">mRNA 5' → 3'</text>
+        <rect x="136" y="114" width="108" height="32" rx="6" fill="${bColor}"/>
+        <text x="190" y="135" text-anchor="middle" fill="#0f172a" font-size="15" font-weight="800" letter-spacing="4">${codon}</text>
+        ${stepNo >= 3 ? `
+          <rect x="150" y="${trnaY}" width="80" height="30" rx="6" fill="#38bdf8"/>
+          <text x="190" y="${trnaY + 20}" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="800" letter-spacing="3">${anti}</text>
+          <line x1="168" y1="${trnaY + 30}" x2="168" y2="114" stroke="#fef08a" stroke-width="2" stroke-dasharray="4 3" class="${pulseCls}"/>
+          <line x1="190" y1="${trnaY + 30}" x2="190" y2="114" stroke="#fef08a" stroke-width="2" stroke-dasharray="4 3" class="${pulseCls}"/>
+          <line x1="212" y1="${trnaY + 30}" x2="212" y2="114" stroke="#fef08a" stroke-width="2" stroke-dasharray="4 3" class="${pulseCls}"/>
+          <circle cx="190" cy="46" r="14" fill="#4ade80"/>
+          <text x="190" y="50" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800">${aa.slice(0, 3)}</text>
+        ` : ""}
+        ${showChain ? `
+          <circle cx="152" cy="46" r="11" fill="#a78bfa"/><line x1="163" y1="46" x2="176" y2="46" stroke="#e2e8f0" stroke-width="2"/>
+          <circle cx="122" cy="46" r="11" fill="#38bdf8"/><line x1="133" y1="46" x2="141" y2="46" stroke="#e2e8f0" stroke-width="2"/>
+          <text x="275" y="48" fill="#86efac" font-size="10" font-weight="700">+ ${aa} added</text>
+        ` : ""}
+      </svg>`;
+    }
+
+    if (dt === "disulfide") {
+      const gap = stepNo === 1 ? 66 : (stepNo === 2 ? 42 : 24);
+      const bonded = stepNo >= 3;
+      return `${header}
+        <path d="M 32 135 Q 80 35 ${190 - gap} 92" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 348 135 Q 300 35 ${190 + gap} 92" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="${190 - gap}" cy="92" r="17" fill="#f97316"/>
+        <text x="${190 - gap}" y="96" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800">${bonded ? "S" : "SH"}</text>
+        <circle cx="${190 + gap}" cy="92" r="17" fill="#f97316"/>
+        <text x="${190 + gap}" y="96" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800">${bonded ? "S" : "SH"}</text>
+        ${bonded
+          ? `<line x1="${190 - gap + 16}" y1="92" x2="${190 + gap - 16}" y2="92" stroke="#fef08a" stroke-width="6" class="${pulseCls}"/>
+             <text x="190" y="64" text-anchor="middle" fill="#fde047" font-size="11" font-weight="700">Covalent S–S (~2.05 Å)</text>`
+          : `<line x1="${190 - gap + 18}" y1="92" x2="${190 + gap - 18}" y2="92" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4" class="${pulseCls}"/>
+             <text x="190" y="64" text-anchor="middle" fill="#cbd5e1" font-size="10">${stepNo === 2 ? "Oxidation (−2H)" : "CYS thiols approaching"}</text>`}
+        <text x="190" y="156" text-anchor="middle" fill="#94a3b8" font-size="10">${stepNo === 4 ? "Locks folded loops against unfolding" : "Chain A / Loop 1  ↔  Chain B / Loop 2"}</text>
+      </svg>`;
+    }
+
+    if (dt === "metal_ion") {
+      const sym = escHtml(meta.ion_symbol || "ZN");
+      const col = escHtml(meta.color || "#64748b");
+      const showBonds = stepNo >= 2 && vs !== "removed";
+      const coords = [[86, 54, "HIS"], [294, 54, "HIS"], [86, 134, "CYS"], [294, 134, "CYS"]];
+      const ionOp = vs === "removed" ? 0.25 : 1;
+      return `${header}
+        ${coords.map(([x, y, lbl]) => `
+          ${showBonds ? `<line x1="${x}" y1="${y}" x2="190" y2="94" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 4" class="${pulseCls}"/>` : ""}
+          <circle cx="${x}" cy="${y}" r="18" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">${lbl}</text>
+        `).join("")}
+        <circle cx="190" cy="94" r="24" fill="${col}" opacity="${ionOp}" stroke="${vs === "removed" ? "#ef4444" : "#fef08a"}" stroke-width="3"/>
+        <text x="190" y="99" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">${sym}</text>
+        <text x="190" y="164" text-anchor="middle" fill="#cbd5e1" font-size="10">${escHtml(meta.geometry || "Coordination")} shell${vs === "removed" ? " (ion stripped)" : ""}</text>
+      </svg>`;
+    }
+
+    if (dt === "water") {
+      return `${header}
+        ${stepNo >= 2 ? `
+          <line x1="115" y1="86" x2="164" y2="92" stroke="#7dd3fc" stroke-width="2.5" stroke-dasharray="4 4" class="${pulseCls}"/>
+          <line x1="216" y1="92" x2="265" y2="86" stroke="#7dd3fc" stroke-width="2.5" stroke-dasharray="4 4" class="${pulseCls}"/>
+          <rect x="44" y="66" width="72" height="40" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="80" y="90" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">Polar C=O</text>
+          <rect x="264" y="66" width="72" height="40" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="300" y="90" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">Polar N–H</text>
+        ` : ""}
+        <circle cx="190" cy="92" r="22" fill="#2563eb"/>
+        <text x="190" y="96" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">O δ−</text>
+        <circle cx="164" cy="122" r="11" fill="#93c5fd"/><text x="164" y="126" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800">H+</text>
+        <circle cx="216" cy="122" r="11" fill="#93c5fd"/><text x="216" y="126" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800">H+</text>
+        <text x="190" y="160" text-anchor="middle" fill="#bae6fd" font-size="10">${stepNo === 4 ? "Hydrophobic residues pack inward away from H₂O" : "Dynamic H-bond solvation & bridging"}</text>
+      </svg>`;
+    }
+
+    if (dt === "amino_acid") {
+      const code = escHtml(meta.resname || "ALA");
+      const col = escHtml(meta.color || "#f59e0b");
+      const lbl = escHtml(meta.label || "Side chain");
+      const pep = stepNo >= 2;
+      return `${header}
+        <line x1="48" y1="112" x2="332" y2="112" stroke="${pep ? "#38bdf8" : "#475569"}" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="190" cy="112" r="16" fill="#0ea5e9"/>
+        <text x="190" y="116" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="800">Cα</text>
+        <line x1="190" y1="96" x2="190" y2="68" stroke="#e2e8f0" stroke-width="4"/>
+        <circle cx="190" cy="56" r="22" fill="${col}"/>
+        <text x="190" y="60" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="800">${code}</text>
+        ${pep ? `
+          <rect x="64" y="96" width="54" height="32" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="91" y="116" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">N–H</text>
+          <rect x="262" y="96" width="54" height="32" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="289" y="116" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">C=O</text>
+          <line x1="118" y1="112" x2="174" y2="112" stroke="#fef08a" stroke-width="2" stroke-dasharray="4 3" class="${pulseCls}"/>
+          <line x1="206" y1="112" x2="262" y2="112" stroke="#fef08a" stroke-width="2" stroke-dasharray="4 3" class="${pulseCls}"/>
+        ` : ""}
+        <text x="190" y="156" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">${lbl}${stepNo >= 3 ? " — contributes to local fold" : ""}</text>
+      </svg>`;
+    }
+
+    // Default: ligand binding pocket
+    const ligName = escHtml(meta.ligand_key || data.canonical_key || "LIG");
+    const lx = stepNo === 1 ? 112 : 190;
+    return `${header}
+      <path d="M 122 50 Q 122 146 190 146 Q 258 146 258 50" fill="none" stroke="#64748b" stroke-width="10" stroke-linecap="round"/>
+      <rect x="${lx - 30}" y="76" width="60" height="36" rx="10" fill="#14b8a6"/>
+      <text x="${lx}" y="98" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800">${ligName.slice(0, 6)}</text>
+      ${stepNo >= 3 ? `
+        <line x1="142" y1="94" x2="160" y2="94" stroke="#fef08a" stroke-width="2.5" stroke-dasharray="4 3" class="${pulseCls}"/>
+        <line x1="220" y1="94" x2="238" y2="94" stroke="#fef08a" stroke-width="2.5" stroke-dasharray="4 3" class="${pulseCls}"/>
+        <line x1="190" y1="112" x2="190" y2="138" stroke="#fef08a" stroke-width="2.5" stroke-dasharray="4 3" class="${pulseCls}"/>
+      ` : ""}
+      <text x="190" y="166" text-anchor="middle" fill="#cbd5e1" font-size="10">Non-covalent pocket recognition (conceptual)</text>
+    </svg>`;
+  }
+
+  function renderProcessStep(idx) {
+    if (!structProcData || !Array.isArray(structProcData.steps) || !structProcData.steps.length) return;
+    const total = structProcData.steps.length;
+    structProcStepIdx = ((idx % total) + total) % total;
+    const step = structProcData.steps[structProcStepIdx];
+    const svgWrap = document.getElementById("structProcessSvgWrap");
+    const stepTitle = document.getElementById("structProcessStepTitle");
+    const stepCaption = document.getElementById("structProcessStepCaption");
+    const dotsWrap = document.getElementById("structProcessDots");
+    const st = document.getElementById("structProcessStatus");
+
+    if (svgWrap) svgWrap.innerHTML = buildProcessSvg(structProcData, step);
+    if (stepTitle) stepTitle.textContent = step.title || "";
+    if (stepCaption) stepCaption.textContent = step.caption || "";
+    if (st) st.textContent = `Step ${structProcStepIdx + 1}/${total}`;
+    if (dotsWrap) {
+      dotsWrap.innerHTML = "";
+      structProcData.steps.forEach((s, i) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "process-dot" + (i === structProcStepIdx ? " active" : "");
+        dot.title = `${s.step_number}. ${s.phase}`;
+        dot.setAttribute("aria-label", `Go to step ${i + 1}: ${s.phase}`);
+        dot.addEventListener("click", () => {
+          stopProcessAnimation();
+          renderProcessStep(i);
+        });
+        dotsWrap.appendChild(dot);
+      });
+    }
+  }
+
+  function playProcessAnimation() {
+    if (!structProcData || !Array.isArray(structProcData.steps) || !structProcData.steps.length) return;
+    stopProcessAnimation();
+    const advance = () => {
+      if (!structProcData) return;
+      renderProcessStep(structProcStepIdx);
+      const step = structProcData.steps[structProcStepIdx];
+      const baseMs = Number((step && step.duration_ms) || 1800);
+      const waitMs = Math.max(350, Math.round(baseMs / _procSpeed()));
+      const st = document.getElementById("structProcessStatus");
+      if (st) st.textContent = `Playing ${structProcStepIdx + 1}/${structProcData.steps.length} (${_procSpeed()}×)`;
+      structProcTimerId = setTimeout(() => {
+        structProcStepIdx = (structProcStepIdx + 1) % structProcData.steps.length;
+        advance();
+      }, waitMs);
+    };
+    advance();
+  }
+
+  async function loadProcessAnimationForEntity(entityKey, moleculeType = "") {
+    const panel = document.getElementById("structProcessPanel");
+    if (!panel) return;
+    stopProcessAnimation();
+    try {
+      const qs = moleculeType ? `?molecule_type=${encodeURIComponent(moleculeType)}` : "";
+      const resp = await fetch(`${API_URL}/api/v1/structure/process/${encodeURIComponent(entityKey)}${qs}`);
+      if (!resp.ok) {
+        panel.style.display = "none";
+        return;
+      }
+      const data = await safeParseJson(resp);
+      structProcData = data;
+      structProcStepIdx = 0;
+      panel.style.display = "flex";
+      const t = document.getElementById("structProcessTitle");
+      const d = document.getElementById("structProcessDisclaimer");
+      if (t) t.textContent = data.title || "Biological Process";
+      if (d) d.textContent = data.disclaimer || "";
+      renderProcessStep(0);
+      // Honor prefers-reduced-motion: do not auto-play when reduced motion is requested
+      if (_procReducedMotion()) {
+        const st = document.getElementById("structProcessStatus");
+        if (st) st.textContent = `Step 1/${(data.steps || []).length} (reduced motion)`;
+      }
+    } catch (_) {
+      panel.style.display = "none";
+    }
+  }
+
+  function rasterizeSvgToPngDataUrl(svgString, width = 480, height = 228) {
+    return new Promise((resolve, reject) => {
+      const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement("canvas");
+        cv.width = width;
+        cv.height = height;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#0b1120";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL("image/png"));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Could not rasterize process SVG frame."));
+      };
+      img.src = url;
+    });
+  }
+
+  (function bindProcessAnimationControls() {
+    const playBtn = document.getElementById("structProcPlayBtn");
+    const pauseBtn = document.getElementById("structProcPauseBtn");
+    const prevBtn = document.getElementById("structProcPrevBtn");
+    const nextBtn = document.getElementById("structProcNextBtn");
+    const resetBtn = document.getElementById("structProcResetBtn");
+    const speedSel = document.getElementById("structProcSpeedSelect");
+    const gifBtn = document.getElementById("structProcExportGifBtn");
+
+    if (playBtn) playBtn.addEventListener("click", playProcessAnimation);
+    if (pauseBtn) pauseBtn.addEventListener("click", stopProcessAnimation);
+    if (prevBtn) prevBtn.addEventListener("click", () => { stopProcessAnimation(); renderProcessStep(structProcStepIdx - 1); });
+    if (nextBtn) nextBtn.addEventListener("click", () => { stopProcessAnimation(); renderProcessStep(structProcStepIdx + 1); });
+    if (resetBtn) resetBtn.addEventListener("click", () => { stopProcessAnimation(); renderProcessStep(0); });
+    if (speedSel) speedSel.addEventListener("change", () => { if (structProcTimerId != null) playProcessAnimation(); });
+    if (gifBtn) {
+      gifBtn.addEventListener("click", async () => {
+        if (!structProcData || !Array.isArray(structProcData.steps) || !structProcData.steps.length) return;
+        const st = document.getElementById("structProcessStatus");
+        gifBtn.disabled = true;
+        try {
+          const frames = [];
+          for (const step of structProcData.steps) {
+            const svg = buildProcessSvg(structProcData, step);
+            const png = await rasterizeSvgToPngDataUrl(svg, 480, 228);
+            frames.push(png);
+          }
+          const durationMs = Math.max(200, Math.round(1400 / _procSpeed()));
+          const safe = String(structProcData.canonical_key || "process").replace(/[^a-zA-Z0-9_-]/g, "_");
+          await postFramesForGif(frames, `sutra_process_${safe}.gif`, durationMs);
+          if (st) st.textContent = `Exported ${frames.length}-step GIF`;
+        } catch (err) {
+          if (st) st.textContent = `GIF error: ${err.message}`;
+        } finally {
+          gifBtn.disabled = false;
+        }
+      });
+    }
+  })();
 
   async function requestExplainForPart(params) {
     const chain = String(params.chain || "A");
@@ -7058,6 +7415,9 @@
 
   function clearStructureView() {
     stopStructMotion();
+    if (typeof stopProcessAnimation === "function") stopProcessAnimation();
+    structProcData = null;
+    _hide("structProcessPanel");
     lastStructData = null;
     lastStructText = "";
     lastStructFormat = "pdb";

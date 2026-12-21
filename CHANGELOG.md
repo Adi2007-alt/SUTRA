@@ -3,6 +3,13 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.13.0] — 2026-12-21 (M-STRUCT-STYLE-FIX, M-STRUCT-MOTION-EXPORT, M-BIO-PROCESS-ANIM)
+
+### Added & Changed
+- **M-BIO-PROCESS-ANIM**: Added pure-Python `structure/process_models.py` (DNA/RNA bases, all 20 standard amino acids, disulfide S–S, metal ions, water, ligand fallback; all tagged `evidence_type: "conceptual_animation"` with explicit disclaimer distinguishing teaching animations from experimental trajectories/MD). Added `GET /api/v1/structure/process/{entity_key}` ahead of static mounts. Built offline inline-SVG **"How It Works"** animation player inside the Structure 3D Part Inspector with Play/Pause/Prev/Next/Reset, `1×`/`2×`/`4×` speed, clickable step dots, `prefers-reduced-motion` respect, and GIF export via `/api/v1/structure/export-gif`. Bumped `SUTRA_VERSION` to `0.13.0` and Service Worker to `sutra-app-shell-v19`.
+- **M-STRUCT-MOTION-EXPORT**: Added pure-Python `structure/gif_export.py` (Pillow-powered, strict caps: max 36 frames, max 800×800 px, max 8 MB payload, HTTP 400/413/501 guards) and `POST /api/v1/structure/export-gif`. Added Structure 3D Motion toolbar (**Play / Pause Rotation**, **Focus Tour**, `1×`/`2×`/`4×` speed, static-coordinates badge), **Export Video (WebM)** (`canvas.captureStream()` + `MediaRecorder` w/ fallback notice), and **Export GIF**.
+- **M-STRUCT-STYLE-FIX**: Fixed 3D click-selection shape override bug via `buildShapePreservingSpec()`; added **`Cylinder / Tube`** style (`cartoon: { tubes: true }` / `style: "trace"`), opt-in **`Override selection as sphere`** (unchecked by default), floating selection label + subtle VDW glow, and dedicated color-coded **Nucleotide Base Picker** (`All A`, `All T`, `All G`, `All C`, `All U`) with pairing/H-bond summary.
+
 ## [0.12.0] — 2026-12-21 (M-TEST-AUDIT-V12, M-CLEAR-ALL-TABS, M-UNIVERSAL-COMPARE, M-UX-LEARN-POLISH-V12)
 
 ### Added & Changed

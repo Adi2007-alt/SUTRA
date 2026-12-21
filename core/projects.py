@@ -56,8 +56,11 @@ class ProjectStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(str(path), timeout=15.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
         key = str(path.resolve())
         if key not in self._initialized_paths:
+            conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS projects (
@@ -74,6 +77,12 @@ class ProjectStore:
                     updated_at TEXT NOT NULL
                 )
                 """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_projects_updated ON projects(updated_at DESC)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_projects_created ON projects(created_at DESC)"
             )
             conn.commit()
             self._initialized_paths.add(key)

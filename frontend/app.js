@@ -46,6 +46,58 @@
     }
   }
 
+  // Session-level in-memory cache + in-flight promise deduplicator for static GETs
+  const _apiMemCache = new Map();
+  const _apiInflightGets = new Map();
+  const _structExplainCache = new Map();
+  let _structExplainAbort = null;
+  let _univSearchAbort = null;
+  let _histFetchAbort = null;
+  let _libFetchAbort = null;
+  let _kgSearchAbort = null;
+  let _codonsBackendSynced = false;
+
+  async function fetchJsonCached(url) {
+    if (_apiMemCache.has(url)) {
+      return _apiMemCache.get(url);
+    }
+    if (_apiInflightGets.has(url)) {
+      return _apiInflightGets.get(url);
+    }
+    const promise = (async () => {
+      const resp = await fetch(url);
+      if (!resp.ok) {
+        const errData = await safeParseJson(resp);
+        const err = new Error(errData.detail || `HTTP ${resp.status}`);
+        err.status = resp.status;
+        throw err;
+      }
+      const data = await safeParseJson(resp);
+      _apiMemCache.set(url, data);
+      return data;
+    })().finally(() => {
+      _apiInflightGets.delete(url);
+    });
+    _apiInflightGets.set(url, promise);
+    return promise;
+  }
+
+  function debounce(fn, delayMs = 200) {
+    let timer = null;
+    return function (...args) {
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        fn.apply(this, args);
+      }, delayMs);
+    };
+  }
+
+  function setLoadingStatus(el, label) {
+    if (!el) return;
+    el.innerHTML = `<span class="sutra-inline-spinner" aria-hidden="true"></span>${escHtml(label)}`;
+  }
+
   function showToast(message, chips = [], durationMs = 7500) {
     const container = document.getElementById("sutraToastContainer");
     if (!container) return;
@@ -298,6 +350,10 @@
       }
     } else if (target.name === "codons") {
       ensureCodonExplorerReady();
+    } else if (target.name === "biology") {
+      if (typeof window.__sutraEnsureBiologyLoaded === "function") window.__sutraEnsureBiologyLoaded();
+    } else if (target.name === "pathways") {
+      if (typeof window.__sutraEnsurePathwaysLoaded === "function") window.__sutraEnsurePathwaysLoaded();
     } else if (target.name === "compare") {
       if (typeof window.__sutraRefreshUcLibrary === "function") window.__sutraRefreshUcLibrary();
     } else if (target.name === "databases") {
@@ -344,7 +400,7 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (["compare", "codons", "analysis", "biology", "rna", "mutation", "damage", "protein", "structure", "pathways", "reports", "databases", "history", "library"].includes(hash)) {
+    if (["home", "compare", "codons", "analysis", "biology", "rna", "mutation", "damage", "protein", "structure", "pathways", "reports", "projects", "databases", "history", "library"].includes(hash)) {
       switchView(hash, false);
     }
   });
@@ -1991,19 +2047,21 @@
       renderAminoAcidsTable();
       inspectCodon(selectedCodonKey);
     }
+    if (!_codonsBackendSynced) {
+      syncCodonReferenceDataFromBackend();
+    }
   }
 
-  // Asynchronous sync with backend if online
+  // Lazy-loaded, deduplicated, session-cached sync with backend when Codons tab opens
   async function syncCodonReferenceDataFromBackend() {
+    if (_codonsBackendSynced) return;
     try {
-      const [codonsRes, aasRes] = await Promise.all([
-        fetch(`${API_URL}/api/v1/codons`),
-        fetch(`${API_URL}/api/v1/amino-acids`),
+      const [codonsData, aasData] = await Promise.all([
+        fetchJsonCached(`${API_URL}/api/v1/codons`),
+        fetchJsonCached(`${API_URL}/api/v1/amino-acids`),
       ]);
-
-      if (codonsRes.ok && aasRes.ok) {
-        const codonsData = await codonsRes.json();
-        const aasData = await aasRes.json();
+      if (codonsData && codonsData.codons && aasData && aasData.amino_acids) {
+        _codonsBackendSynced = true;
         allCodonsData = codonsData.codons;
         geneticGridData = codonsData.grid;
         allAminoAcidsData = aasData.amino_acids;
@@ -4483,12 +4541,7 @@
     stopProcessAnimation();
     try {
       const qs = moleculeType ? `?molecule_type=${encodeURIComponent(moleculeType)}` : "";
-      const resp = await fetch(`${API_URL}/api/v1/structure/process/${encodeURIComponent(entityKey)}${qs}`);
-      if (!resp.ok) {
-        panel.style.display = "none";
-        return;
-      }
-      const data = await safeParseJson(resp);
+      const data = await fetchJsonCached(`${API_URL}/api/v1/structure/process/${encodeURIComponent(entityKey)}${qs}`);
       structProcData = data;
       structProcStepIdx = 0;
       panel.style.display = "flex";
@@ -4601,16 +4654,42 @@
       sequence_offset: seqOffset,
     };
 
+    const explainCacheKey = [
+      resname,
+      payload.molecule_type || "",
+      chain,
+      resseq != null ? resseq : "",
+      payload.icode || "",
+      payload.atom_name || "",
+      payload.element || "",
+      payload.record_type || "",
+      payload.uniprot_accession || "",
+    ].join("|");
+
+    if (_structExplainCache.has(explainCacheKey)) {
+      renderPartInspector(_structExplainCache.get(explainCacheKey), params);
+      return;
+    }
+
+    if (_structExplainAbort) {
+      try { _structExplainAbort.abort(); } catch (_) {}
+    }
+    _structExplainAbort = new AbortController();
+    const myAbort = _structExplainAbort;
+
     try {
       const resp = await fetch(`${API_URL}/api/v1/structure/explain`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: myAbort.signal,
       });
       const data = await safeParseJson(resp);
       if (!resp.ok) throw new Error(data.detail || "Explain request failed.");
+      _structExplainCache.set(explainCacheKey, data);
       renderPartInspector(data, params);
     } catch (err) {
+      if (err && err.name === "AbortError") return;
       const emptyEl = document.getElementById("structInspectorEmpty");
       if (emptyEl) {
         emptyEl.style.display = "block";
@@ -6032,9 +6111,7 @@
   async function ensureProvidersLoaded() {
     if (dbProvidersLoaded && dbProvidersCatalog.length) return;
     try {
-      const resp = await fetch(`${API_URL}/api/v1/db/providers`);
-      const data = await safeParseJson(resp);
-      if (!resp.ok) return;
+      const data = await fetchJsonCached(`${API_URL}/api/v1/db/providers`);
       dbProvidersCatalog = data.providers || [];
       dbProvidersLoaded = true;
       populateHistoryProviderDropdown();
@@ -6460,14 +6537,21 @@
       return;
     }
     if (univSearchError) univSearchError.textContent = "";
-    if (univSearchStatus) univSearchStatus.textContent = `Searching ${target === "all" ? "all websites in parallel" : target.toUpperCase()} for "${query}"...`;
+    setLoadingStatus(univSearchStatus, `Searching ${target === "all" ? "all websites in parallel" : target.toUpperCase()} for "${query}"...`);
     if (univSearchBtn) univSearchBtn.disabled = true;
+
+    if (_univSearchAbort) {
+      try { _univSearchAbort.abort(); } catch (_) {}
+    }
+    _univSearchAbort = new AbortController();
+    const myAbort = _univSearchAbort;
 
     try {
       const resp = await fetch(`${API_URL}/api/v1/db/universal-search`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query, target, max_results_per_provider: 5, timeout_seconds: 6.0 }),
+        signal: myAbort.signal,
       });
       const data = await safeParseJson(resp);
       if (!resp.ok) {
@@ -6573,10 +6657,11 @@
         `).join("");
       }
     } catch (err) {
+      if (err && err.name === "AbortError") return;
       if (univSearchError) univSearchError.textContent = `Universal search failed: ${err.message}`;
       if (univSearchStatus) univSearchStatus.textContent = "";
     } finally {
-      if (univSearchBtn) univSearchBtn.disabled = false;
+      if (_univSearchAbort === myAbort && univSearchBtn) univSearchBtn.disabled = false;
     }
   }
 
@@ -6739,8 +6824,13 @@
     if (histStatusFilter && histStatusFilter.value) params.set("status", histStatusFilter.value);
     if (histSearchInput && histSearchInput.value.trim()) params.set("search", histSearchInput.value.trim());
 
+    if (_histFetchAbort) {
+      try { _histFetchAbort.abort(); } catch (_) {}
+    }
+    _histFetchAbort = new AbortController();
+    setLoadingStatus(histStatus, "Loading history...");
     try {
-      const resp = await fetch(`${API_URL}/api/v1/history?${params.toString()}`);
+      const resp = await fetch(`${API_URL}/api/v1/history?${params.toString()}`, { signal: _histFetchAbort.signal });
       const data = await safeParseJson(resp);
       if (!resp.ok) {
         if (histStatus) histStatus.textContent = `Error loading history: ${data.detail || resp.status}`;
@@ -6840,6 +6930,7 @@
         histTableBody.appendChild(tr);
       });
     } catch (err) {
+      if (err && err.name === "AbortError") return;
       if (histStatus) histStatus.textContent = `History unreachable: ${err.message}`;
     }
   }
@@ -6847,6 +6938,8 @@
   if (histApplyFilterBtn) histApplyFilterBtn.addEventListener("click", loadFetchHistory);
   if (histRefreshBtn) histRefreshBtn.addEventListener("click", loadFetchHistory);
   if (histSearchInput) {
+    const debouncedHistorySearch = debounce(loadFetchHistory, 200);
+    histSearchInput.addEventListener("input", debouncedHistorySearch);
     histSearchInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") loadFetchHistory();
     });
@@ -6993,7 +7086,7 @@
     if (libImportTagsInput && libImportTagsInput.value.trim()) {
       fd.append("tags", libImportTagsInput.value.trim());
     }
-    if (libImportStatus) libImportStatus.textContent = `Importing ${fileList.length} file(s)...`;
+    setLoadingStatus(libImportStatus, `Importing ${fileList.length} file(s)...`);
     try {
       const resp = await fetch(`${API_URL}/api/v1/library/import`, { method: "POST", body: fd });
       const data = await safeParseJson(resp);
@@ -7033,8 +7126,13 @@
     if (libSearchInput && libSearchInput.value.trim()) params.set("search", libSearchInput.value.trim());
     if (libTagFilterInput && libTagFilterInput.value.trim()) params.set("tag", libTagFilterInput.value.trim());
 
+    if (_libFetchAbort) {
+      try { _libFetchAbort.abort(); } catch (_) {}
+    }
+    _libFetchAbort = new AbortController();
+    setLoadingStatus(libStatus, "Loading library...");
     try {
-      const resp = await fetch(`${API_URL}/api/v1/library?${params.toString()}`);
+      const resp = await fetch(`${API_URL}/api/v1/library?${params.toString()}`, { signal: _libFetchAbort.signal });
       const data = await safeParseJson(resp);
       if (!resp.ok) {
         if (libStatus) libStatus.textContent = `Error loading library: ${data.detail || resp.status}`;
@@ -7107,6 +7205,7 @@
         libTableBody.appendChild(tr);
       });
     } catch (err) {
+      if (err && err.name === "AbortError") return;
       if (libStatus) libStatus.textContent = `Library unreachable: ${err.message}`;
     }
   }
@@ -7153,9 +7252,15 @@
   if (libApplyFilterBtn) libApplyFilterBtn.addEventListener("click", loadDataLibrary);
   if (libRefreshBtn) libRefreshBtn.addEventListener("click", loadDataLibrary);
   if (libSearchInput) {
+    const debouncedLibSearch = debounce(loadDataLibrary, 200);
+    libSearchInput.addEventListener("input", debouncedLibSearch);
     libSearchInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") loadDataLibrary();
     });
+  }
+  if (libTagFilterInput) {
+    const debouncedLibTagSearch = debounce(loadDataLibrary, 200);
+    libTagFilterInput.addEventListener("input", debouncedLibTagSearch);
   }
   if (libSelectAllChk && libTableBody) {
     libSelectAllChk.addEventListener("change", () => {
@@ -8833,8 +8938,7 @@
       const grid = document.getElementById("ncrnaCatalogGrid");
       if (!grid) return;
       try {
-        const res = await fetch("/api/v1/rna/ncrna/catalog");
-        const data = await res.json();
+        const data = await fetchJsonCached("/api/v1/rna/ncrna/catalog");
         ncrnaCatLoaded = true;
         grid.innerHTML = (data.items || []).map((c) => `<div style="padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">
           <strong style="font-size:12.5px; color:#0f172a;">${escHtml(c.name)}</strong>
@@ -8993,9 +9097,7 @@
       if (cellWs) cellWs.style.display = "grid";
       if (orgWs) orgWs.style.display = "none";
       try {
-        const res = await fetch(`/api/v1/biology/cells/${encodeURIComponent(cellType)}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const cell = await res.json();
+        const cell = await fetchJsonCached(`/api/v1/biology/cells/${encodeURIComponent(cellType)}`);
         selectedOrgId = cell.organelles && cell.organelles[0] ? cell.organelles[0].id : null;
         renderCellSvg(cell);
         renderInspector(cell.organelles && cell.organelles[0]);
@@ -9009,8 +9111,7 @@
       if (!orgWs) return;
       orgWs.style.display = "block";
       try {
-        const res = await fetch("/api/v1/biology/organisms");
-        const data = await res.json();
+        const data = await fetchJsonCached("/api/v1/biology/organisms");
         orgWs.innerHTML = `<div class="damage-pathway-grid">${(data.items || []).map((o) => `
           <div style="padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">
             <div style="font-weight:700; font-size:14px; color:#0f172a;"><em>${escHtml(o.scientific_name)}</em></div>
@@ -9054,7 +9155,12 @@
       loadCell("prokaryote");
     });
 
-    loadCell("prokaryote");
+    let bioInitialLoaded = false;
+    window.__sutraEnsureBiologyLoaded = () => {
+      if (bioInitialLoaded) return;
+      bioInitialLoaded = true;
+      loadCell("prokaryote");
+    };
   }
 
   // =========================================================================
@@ -9088,8 +9194,7 @@
 
     async function loadPathwayList() {
       try {
-        const res = await fetch("/api/v1/knowledge/pathways");
-        const data = await res.json();
+        const data = await fetchJsonCached("/api/v1/knowledge/pathways");
         pwCards.innerHTML = (data.items || []).map((p) => `<button type="button" class="damage-pw-card" data-kg-pw="${escHtml(p.id)}">
           <strong style="font-size:13px; color:#0f172a;">${escHtml(p.name)}</strong>
           <div style="font-size:11px; color:#64748b; margin-top:2px;">${escHtml(p.compartment)} &middot; ${p.reaction_count} step(s)</div>
@@ -9106,8 +9211,7 @@
 
     async function loadPathwayDetail(pid) {
       try {
-        const res = await fetch(`/api/v1/knowledge/pathways/${encodeURIComponent(pid)}`);
-        const p = await res.json();
+        const p = await fetchJsonCached(`/api/v1/knowledge/pathways/${encodeURIComponent(pid)}`);
         const flowSvg = (p.reactions || []).map((r, i) => {
           const x = 16 + i * 200;
           return `<g><rect x="${x}" y="18" width="170" height="72" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
@@ -9219,18 +9323,36 @@
       out.innerHTML = `<div style="font-size:12px; color:#475569; margin-bottom:8px;">${escHtml(data.disclaimer)}</div><div class="damage-pathway-grid">${cards}</div>`;
     });
 
-    document.getElementById("kgSearchBtn")?.addEventListener("click", async () => {
+    async function runKgSmartSearch() {
       const q = document.getElementById("kgSearchInput")?.value.trim() || "";
       const out = document.getElementById("kgSearchResults");
       if (!out) return;
-      const res = await fetch("/api/v1/knowledge/graph/query", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "search", query: q }),
-      });
-      const data = await res.json();
-      out.innerHTML = (data.results || []).length
-        ? `<div class="damage-pathway-grid">${data.results.map((n) => `<div style="padding:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;"><strong>${escHtml(n.label)}</strong> <span class="prov-badge prov-curated" style="font-size:9px;">${escHtml(n.node_type)}</span><div style="font-size:11px; color:#475569; margin-top:3px;">${escHtml(n.summary)}</div><div class="mono" style="font-size:10px; color:#64748b; margin-top:2px;">${escHtml(n.id)}</div></div>`).join("")}</div>`
-        : "No matching graph nodes found (deterministic search never fabricates entities).";
-    });
+      if (_kgSearchAbort) {
+        try { _kgSearchAbort.abort(); } catch (_) {}
+      }
+      _kgSearchAbort = new AbortController();
+      setLoadingStatus(out, "Searching knowledge graph...");
+      try {
+        const res = await fetch("/api/v1/knowledge/graph/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "search", query: q }),
+          signal: _kgSearchAbort.signal,
+        });
+        const data = await res.json();
+        out.innerHTML = (data.results || []).length
+          ? `<div class="damage-pathway-grid">${data.results.map((n) => `<div style="padding:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;"><strong>${escHtml(n.label)}</strong> <span class="prov-badge prov-curated" style="font-size:9px;">${escHtml(n.node_type)}</span><div style="font-size:11px; color:#475569; margin-top:3px;">${escHtml(n.summary)}</div><div class="mono" style="font-size:10px; color:#64748b; margin-top:2px;">${escHtml(n.id)}</div></div>`).join("")}</div>`
+          : "No matching graph nodes found (deterministic search never fabricates entities).";
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        out.textContent = "Search failed: " + (err.message || err);
+      }
+    }
+    document.getElementById("kgSearchBtn")?.addEventListener("click", runKgSmartSearch);
+    document.getElementById("kgSearchInput")?.addEventListener("input", debounce(() => {
+      const val = (document.getElementById("kgSearchInput")?.value || "").trim();
+      if (val.length >= 2) runKgSmartSearch();
+    }, 200));
 
     subBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -9248,7 +9370,12 @@
       if (graphCache) renderGraphSvg();
     });
 
-    loadPathwayList();
+    let pathwaysInitialLoaded = false;
+    window.__sutraEnsurePathwaysLoaded = () => {
+      if (pathwaysInitialLoaded) return;
+      pathwaysInitialLoaded = true;
+      loadPathwayList();
+    };
   }
 
   // =========================================================================
@@ -10328,12 +10455,12 @@
 
     initUnifiedUxSync();
 
-    // 2. Synchronize reference data with backend asynchronously
-    syncCodonReferenceDataFromBackend();
+    // 2. Reference catalogs are lazy-loaded & cached on demand when tabs open
+    // (Codons, Biology, Pathways, Databases, ncRNA).
 
     // 3. Resolve initial view from URL hash
     const initialHash = (window.location.hash || "").replace("#", "");
-    if (["home", "compare", "codons", "analysis", "rna", "mutation", "damage", "protein", "structure", "pathways", "reports", "projects", "databases", "history", "library"].includes(initialHash)) {
+    if (["home", "compare", "codons", "analysis", "biology", "rna", "mutation", "damage", "protein", "structure", "pathways", "reports", "projects", "databases", "history", "library"].includes(initialHash)) {
       switchView(initialHash, false);
     } else {
       switchView("analysis", false);

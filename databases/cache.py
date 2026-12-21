@@ -42,7 +42,10 @@ class DatabaseCache:
     def _connect(self) -> sqlite3.Connection:
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(str(self._db_path), timeout=10.0, check_same_thread=False)
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
         if not self._initialized:
+            conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS db_cache (
@@ -54,6 +57,9 @@ class DatabaseCache:
                     PRIMARY KEY (provider, cache_key)
                 )
                 """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_db_cache_expires ON db_cache(expires_at)"
             )
             conn.commit()
             self._initialized = True

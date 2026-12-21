@@ -38,7 +38,13 @@ from databases.clients import (
     _http_get_bounded,
 )
 from databases.providers.rhea import _extract_rhea_equation, _extract_rhea_id, _parse_rhea_tsv
-from databases.registry import SAFE_SEARCH_RE, fetch_json_bounded, get_provider_catalog, list_providers
+from databases.registry import (
+    SAFE_SEARCH_RE,
+    fetch_from_provider,
+    fetch_json_bounded,
+    get_provider_catalog,
+    list_providers,
+)
 
 DEFAULT_MAX_RESULTS_PER_PROVIDER = 5
 DEFAULT_SEARCH_TIMEOUT_SECONDS = 6.0
@@ -254,8 +260,6 @@ def _provider_id_lookup(
     transport: Optional[httpx.BaseTransport],
     cache: Optional[DatabaseCache],
 ) -> tuple[list[dict[str, Any]], str]:
-    from databases.registry import fetch_from_provider
-
     # For providers where the accession is guaranteed valid
     res = fetch_from_provider(
         provider_id=provider_id,

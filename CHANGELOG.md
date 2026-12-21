@@ -3,6 +3,18 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.0.1] — 2026-12-22 (M-PERF-STABILITY-V101)
+
+### Fixed & Improved
+- **M-PERF-STABILITY-V101**:
+  - Fixed cold-start concurrency `_DeadlockError` (`_ModuleLock('databases.store')` and `_ModuleLock('databases.providers')`) by hoisting all 114 function-local imports in `api/main.py` to module top-level (preserving module-attribute access for `databases.store.get_default_store` and `databases.cache.get_default_cache` monkeypatches) and registering `databases.providers` deterministically in `databases/__init__.py`. Cleaned function-local internal imports from `databases/clients.py`, `databases/registry.py`, and `databases/universal_search.py`.
+  - Added FastAPI `GZipMiddleware(minimum_size=500)` (79.8% smaller `app.js`, 81.3% smaller `index.html`, 95.6% smaller `/api/v1/codons`, 96.4% smaller 5 kb `/api/v1/dna/replicate` over the wire).
+  - Added pure-ASGI `_PerfAndCacheHeadersMiddleware` emitting numeric `X-Process-Time-Ms` and `Cache-Control` headers (`public, max-age=3600` on immutable reference catalogs, `no-cache` on `/sw.js`, `no-store` on `/api/v1/history`, `/api/v1/library`, `/api/v1/projects`, `/api/v1/jobs`, `/api/v1/db/cache/stats`), plus `functools.lru_cache` pre-serialized UTF-8 JSON responses for immutable catalogs.
+  - Enabled SQLite `PRAGMA journal_mode=WAL;`, `PRAGMA synchronous=NORMAL;`, `PRAGMA busy_timeout=5000;`, and lookup/sort indexes across `databases/store.py`, `databases/cache.py`, `core/jobs.py`, and `core/projects.py`.
+  - Eliminated eager startup API bursts in `frontend/app.js` by lazy-loading Codons, Biology, and Pathways catalogs only when their tabs open; added `fetchJsonCached(url)` (session cache + in-flight GET deduplication), client-side memoization for `/api/v1/structure/explain` and `/api/v1/structure/process/{key}`, 200ms debounced search with `AbortController` cancellation, and non-blocking inline loading spinners (`.sutra-inline-spinner`).
+  - Added `tests/test_perf_stability.py` (fresh-subprocess 12-worker concurrency test, zero function-local imports guard, gzip/cache/timing headers, SQLite WAL checks, SW/JS sanity checks).
+  - Bumped `SUTRA_VERSION` to `1.0.1` and Service Worker to `sutra-app-shell-v30` (`504 passed, 1 warning`).
+
 ## [1.0.0] — 2026-12-22 (M-RELEASE-HARDENING)
 
 ### Added & Changed

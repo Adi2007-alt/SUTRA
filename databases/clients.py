@@ -11,6 +11,7 @@ Security & reliability guarantees:
 from __future__ import annotations
 
 import copy
+import json
 import re
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -257,7 +258,6 @@ def fetch_uniprot_entry(
 
     url = f"https://rest.uniprot.org/uniprotkb/{acc}.json"
     body, resolved_url = _http_get_bounded(url, client=client, transport=transport, timeout=timeout)
-    import json
 
     try:
         raw = json.loads(body.decode("utf-8"))
@@ -408,7 +408,6 @@ def fetch_rcsb_entry(
     if meta_record is None:
         url = f"https://data.rcsb.org/rest/v1/core/entry/{pid}"
         body, resolved_url = _http_get_bounded(url, client=client, transport=transport, timeout=timeout)
-        import json
 
         try:
             raw = json.loads(body.decode("utf-8"))

@@ -11,11 +11,14 @@ import math
 import os
 import re
 import tempfile
+import time
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -24,6 +27,126 @@ from file_io.fasta import read_fasta, FastaParseError
 from file_io.validation import validate_sequences
 from core.batch import analyze_batch
 from core.version import SUTRA_VERSION
+
+# Eagerly import all internal SŪTRA engine & database packages at module load
+# time in deterministic order so concurrent worker threads never contend on
+# Python _ModuleLock objects (prevents _DeadlockError on cold start).
+import databases.cache as _db_cache
+import databases.store as _db_store
+import file_io  # noqa: F401 - registers built-in format plugins
+from assistant.engine import ask_sutra
+from biology import (
+    EVIDENCE_TYPE as BIOLOGY_EVIDENCE_TYPE,
+    get_cell_type,
+    get_organism,
+    list_cell_types,
+    list_organisms,
+)
+from comparison.alignment import align_sequences
+from comparison.msa import compute_star_msa
+from comparison.phylo import build_phylogenetic_tree
+from comparison.sequence_compare import compare_sequences, compare_sequences_positional
+from comparison.universal import compare_universal
+from core.benchmark import run_benchmark
+from core.jobs import get_default_job_manager
+from core.plugins import get_default_registry
+from core.projects import get_default_project_store
+from core.r_bridge import generate_r_script, get_r_status
+from core.sequence import VALID_DNA_CHARACTERS
+from core.workflows import WORKFLOW_TEMPLATES, list_workflow_templates, run_workflow
+from damage import (
+    DAMAGE_DISCLAIMER,
+    EVIDENCE_TYPE as DAMAGE_EVIDENCE_TYPE,
+    list_damage_catalog,
+    list_repair_catalog,
+    run_damage_repair_pipeline,
+    simulate_dna_repair,
+)
+from damage.pipeline import _build_consequence_chain, _context_note
+from databases.clients import (
+    DatabaseError,
+    DatabaseNotFoundError,
+    DatabaseRateLimitError,
+    DatabaseTimeoutError,
+    DatabaseValidationError,
+    fetch_ncbi_fasta,
+    fetch_rcsb_entry,
+    fetch_uniprot_entry,
+)
+from databases.registry import fetch_from_provider, get_provider, get_provider_catalog
+from databases.store import DatasetNotFoundError, DatasetTooLargeError
+from databases.universal_search import suggest_provider_for_invalid_query, universal_search
+from dna.composition import at_content, gc_content, nucleotide_counts
+from dna.orf import rank_orfs_by_length, six_frame_orfs
+from dna.primers import analyze_primer_pair, design_primer_pairs
+from dna.replication import simulate_dna_replication
+from dna.restriction import digest_dna, list_restriction_enzymes
+from dna.reverse_complement import reverse_complement
+from dna.statistics import basic_stats, melting_temp_estimate
+from file_io.fastq import FastqParseError, compute_fastq_qc
+from file_io.plugins_builtin import parse_auto
+from file_io.structured import decompress_gzip_safe
+from file_io.universal_import import process_upload_payload
+from knowledge import (
+    EVIDENCE_TYPE as KNOWLEDGE_EVIDENCE_TYPE,
+    build_default_knowledge_graph,
+    generate_biological_story,
+    get_pathway,
+    list_pathways,
+)
+from mutation.pipeline import analyze_mutation
+from protein.codon_table import (
+    get_all_amino_acids,
+    get_all_codons,
+    get_amino_acid_info,
+    get_codon_info,
+    get_genetic_code_grid,
+)
+from protein.codon_usage import codon_usage_table
+from protein.genetic_codes import (
+    get_genetic_code,
+    get_genetic_code_label,
+    list_genetic_codes,
+    translate_dna_with_table,
+)
+from protein.properties import analyze_protein_properties
+from protein.translator import translate
+from reporting.center import OptionalDependencyError, generate_report, import_sutra_zip
+from reporting.export import (
+    export_batch_summary_csv,
+    export_comparison_json,
+    export_comparison_text,
+    export_sequence_detail_json,
+    export_sequence_detail_text,
+    export_analysis_zip,
+    sanitize_filename,
+)
+from rna.ncrna import analyze_ncrna, list_ncrna_catalog
+from rna.pipeline import central_dogma_analysis
+from rna.splicing import analyze_splicing
+from rna.transcription import normalize_dna_string
+from structure.bio_explain import explain_structure_part
+from structure.editor import (
+    StructureEditError,
+    apply_structure_edits,
+    calculate_angle,
+    calculate_distance,
+)
+from structure.gif_export import (
+    MAX_GIF_PAYLOAD_BYTES,
+    GifExportError,
+    GifExportUnavailableError,
+    GifPayloadTooLargeError,
+    assemble_gif_from_data_urls,
+)
+from structure.mapping import map_sequence_to_chain
+from structure.parser import StructureParseError, parse_structure
+from structure.process_models import get_process_animation
+from structure.small_molecule import (
+    SmallMoleculeParseError,
+    detect_structure_format,
+    parse_small_molecule,
+)
 
 # Configurable upload size guard (default 10 MB) to prevent unbounded memory use.
 MAX_UPLOAD_BYTES = int(os.environ.get("SUTRA_MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
@@ -74,6 +197,166 @@ def _safe_json_dumps(obj: Any, indent: int = 2) -> str:
 
 app = FastAPI(title="SUTRA API", version=SUTRA_VERSION)
 
+_IMMUTABLE_CACHE_EXACT = frozenset({
+    "/api/v1/codons",
+    "/api/v1/amino-acids",
+    "/api/v1/damage/catalog",
+    "/api/v1/rna/ncrna/catalog",
+    "/api/v1/dna/restriction/enzymes",
+    "/api/v1/db/providers",
+})
+_IMMUTABLE_CACHE_PREFIXES = (
+    "/api/v1/biology/cells",
+    "/api/v1/biology/organisms",
+    "/api/v1/knowledge/pathways",
+    "/api/v1/structure/process/",
+)
+_NO_STORE_PREFIXES = (
+    "/api/v1/history",
+    "/api/v1/library",
+    "/api/v1/projects",
+    "/api/v1/jobs",
+    "/api/v1/db/cache/stats",
+)
+
+
+def _select_cache_control(path: str, status_code: int) -> Optional[str]:
+    if path == "/sw.js":
+        return "no-cache"
+    if path.startswith(_NO_STORE_PREFIXES):
+        return "no-store"
+    if status_code == 200 and (
+        path in _IMMUTABLE_CACHE_EXACT or path.startswith(_IMMUTABLE_CACHE_PREFIXES)
+    ):
+        return "public, max-age=3600"
+    return None
+
+
+class _PerfAndCacheHeadersMiddleware:
+    """Lightweight pure-ASGI middleware for X-Process-Time-Ms and Cache-Control."""
+
+    def __init__(self, asgi_app: Any) -> None:
+        self.app = asgi_app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        start = time.perf_counter()
+        path = scope.get("path", "")
+
+        async def send_wrapper(message: dict[str, Any]) -> None:
+            if message["type"] == "http.response.start":
+                elapsed_ms = (time.perf_counter() - start) * 1000.0
+                headers = list(message.get("headers") or [])
+                has_cc = any(k.lower() == b"cache-control" for k, _ in headers)
+                headers.append((b"x-process-time-ms", f"{elapsed_ms:.2f}".encode("ascii")))
+                if not has_cc:
+                    cc = _select_cache_control(path, int(message.get("status", 200)))
+                    if cc is not None:
+                        headers.append((b"cache-control", cc.encode("ascii")))
+                message["headers"] = headers
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
+def _serialize_json_bytes(obj: Any) -> bytes:
+    """Serialize compact UTF-8 JSON bytes once for RAM-cached reference catalogs."""
+    return json.dumps(obj, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+@lru_cache(maxsize=1)
+def _cached_codons_bytes() -> bytes:
+    codons = get_all_codons()
+    grid = get_genetic_code_grid()
+    return _serialize_json_bytes({"total_codons": len(codons), "codons": codons, "grid": grid})
+
+
+@lru_cache(maxsize=1)
+def _cached_amino_acids_bytes() -> bytes:
+    aas = get_all_amino_acids()
+    return _serialize_json_bytes({"total_amino_acids": len(aas), "amino_acids": aas})
+
+
+@lru_cache(maxsize=1)
+def _cached_db_providers_bytes() -> bytes:
+    return _serialize_json_bytes(get_provider_catalog())
+
+
+@lru_cache(maxsize=1)
+def _cached_damage_catalog_bytes() -> bytes:
+    return _serialize_json_bytes({
+        "schema_version": "1.0",
+        "evidence_type": DAMAGE_EVIDENCE_TYPE,
+        "disclaimer": DAMAGE_DISCLAIMER,
+        "damage_types": list_damage_catalog(),
+        "repair_pathways": list_repair_catalog(),
+    })
+
+
+@lru_cache(maxsize=1)
+def _cached_ncrna_catalog_bytes() -> bytes:
+    return _serialize_json_bytes({
+        "schema_version": "1.0",
+        "evidence_type": "curated_educational",
+        "items": list_ncrna_catalog(),
+    })
+
+
+@lru_cache(maxsize=1)
+def _cached_restriction_enzymes_bytes() -> bytes:
+    items = list_restriction_enzymes()
+    return _serialize_json_bytes({"enzyme_count": len(items), "enzymes": items})
+
+
+@lru_cache(maxsize=1)
+def _cached_biology_cells_bytes() -> bytes:
+    return _serialize_json_bytes({
+        "schema_version": "1.0",
+        "evidence_type": BIOLOGY_EVIDENCE_TYPE,
+        "items": list_cell_types(),
+    })
+
+
+@lru_cache(maxsize=16)
+def _cached_biology_cell_detail_bytes(cell_type: str) -> bytes:
+    return _serialize_json_bytes(get_cell_type(cell_type))
+
+
+@lru_cache(maxsize=1)
+def _cached_biology_organisms_bytes() -> bytes:
+    return _serialize_json_bytes({
+        "schema_version": "1.0",
+        "evidence_type": BIOLOGY_EVIDENCE_TYPE,
+        "items": list_organisms(),
+    })
+
+
+@lru_cache(maxsize=32)
+def _cached_biology_organism_detail_bytes(organism_id: str) -> bytes:
+    return _serialize_json_bytes(get_organism(organism_id))
+
+
+@lru_cache(maxsize=1)
+def _cached_knowledge_pathways_bytes() -> bytes:
+    return _serialize_json_bytes({
+        "schema_version": "1.0",
+        "evidence_type": KNOWLEDGE_EVIDENCE_TYPE,
+        "items": list_pathways(),
+    })
+
+
+@lru_cache(maxsize=32)
+def _cached_knowledge_pathway_detail_bytes(pathway_id: str) -> bytes:
+    return _serialize_json_bytes(get_pathway(pathway_id))
+
+
+@lru_cache(maxsize=128)
+def _cached_structure_process_bytes(clean_key: str, molecule_type: Optional[str]) -> bytes:
+    return _serialize_json_bytes(get_process_animation(clean_key, molecule_type=molecule_type))
+
+
 # Allow requests from a local frontend dev server during development.
 # Configurable via SUTRA_CORS_ORIGINS (comma-separated).
 _cors_raw = os.environ.get("SUTRA_CORS_ORIGINS", "*").strip()
@@ -84,6 +367,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(_PerfAndCacheHeadersMiddleware)
 
 
 @app.get("/api/v1/health")
@@ -144,12 +429,6 @@ async def analyze_fasta_detail(file: UploadFile = File(...), sequence_id: str = 
     Delegates entirely to the existing engine; no analysis logic is
     duplicated here.
     """
-    from dna.composition import gc_content, at_content, nucleotide_counts
-    from dna.statistics import basic_stats, melting_temp_estimate
-    from dna.reverse_complement import reverse_complement
-    from dna.orf import six_frame_orfs, rank_orfs_by_length
-    from protein.translator import translate
-    from protein.codon_usage import codon_usage_table
 
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file provided.")
@@ -246,7 +525,6 @@ async def compare_sequences_endpoint(
     Delegates entirely to the existing engine (comparison.sequence_compare);
     no comparison logic is duplicated here.
     """
-    from comparison.sequence_compare import compare_sequences, compare_sequences_positional
 
     if not file_a.filename:
         raise HTTPException(status_code=400, detail="file_a is required.")
@@ -318,20 +596,12 @@ async def compare_sequences_endpoint(
 
 
 @app.get("/api/v1/codons")
-def list_codons_endpoint() -> dict:
+def list_codons_endpoint() -> Response:
     """Return standard genetic code reference data for all 64 codons and 4x4 grid layout.
 
     Delegates entirely to protein.codon_table. No biological logic is duplicated here.
     """
-    from protein.codon_table import get_all_codons, get_genetic_code_grid
-
-    codons = get_all_codons()
-    grid = get_genetic_code_grid()
-    return {
-        "total_codons": len(codons),
-        "codons": codons,
-        "grid": grid,
-    }
+    return Response(content=_cached_codons_bytes(), media_type="application/json")
 
 
 @app.get("/api/v1/codons/{codon}")
@@ -340,7 +610,6 @@ def get_codon_endpoint(codon: str) -> dict:
 
     Supports both DNA ('ATG') and RNA ('AUG') notation, case-insensitively.
     """
-    from protein.codon_table import get_codon_info
 
     info = get_codon_info(codon)
     if not info:
@@ -352,24 +621,17 @@ def get_codon_endpoint(codon: str) -> dict:
 
 
 @app.get("/api/v1/amino-acids")
-def list_amino_acids_endpoint() -> dict:
+def list_amino_acids_endpoint() -> Response:
     """Return biochemical properties for all 20 standard proteinogenic amino acids.
 
     Delegates entirely to protein.codon_table.
     """
-    from protein.codon_table import get_all_amino_acids
-
-    aas = get_all_amino_acids()
-    return {
-        "total_amino_acids": len(aas),
-        "amino_acids": aas,
-    }
+    return Response(content=_cached_amino_acids_bytes(), media_type="application/json")
 
 
 @app.get("/api/v1/amino-acids/{identifier}")
 def get_amino_acid_endpoint(identifier: str) -> dict:
     """Look up amino acid reference data by 1-letter code, 3-letter code, or name."""
-    from protein.codon_table import get_amino_acid_info
 
     info = get_amino_acid_info(identifier)
     if not info:
@@ -388,7 +650,6 @@ def get_amino_acid_endpoint(identifier: str) -> dict:
 @app.post("/api/v1/export/analysis/json")
 def export_analysis_json_endpoint(payload: dict = Body(...)) -> Response:
     """Export already-computed sequence analysis detail as structured JSON."""
-    from reporting.export import export_sequence_detail_json, sanitize_filename
 
     if not payload or not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
@@ -412,7 +673,6 @@ def export_analysis_json_endpoint(payload: dict = Body(...)) -> Response:
 @app.post("/api/v1/export/analysis/text")
 def export_analysis_text_endpoint(payload: dict = Body(...)) -> Response:
     """Export already-computed sequence analysis detail as human-readable text report."""
-    from reporting.export import export_sequence_detail_text, sanitize_filename
 
     if not payload or not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
@@ -435,7 +695,6 @@ def export_analysis_text_endpoint(payload: dict = Body(...)) -> Response:
 @app.post("/api/v1/export/batch/csv")
 def export_batch_csv_endpoint(payload: Any = Body(...)) -> Response:
     """Export already-computed batch summary table as tabular CSV."""
-    from reporting.export import export_batch_summary_csv, sanitize_filename
 
     if isinstance(payload, dict) and "results" in payload:
         records = payload["results"]
@@ -467,7 +726,6 @@ def export_batch_csv_endpoint(payload: Any = Body(...)) -> Response:
 @app.post("/api/v1/export/compare/json")
 def export_compare_json_endpoint(payload: dict = Body(...)) -> Response:
     """Export already-computed sequence comparison result as structured JSON."""
-    from reporting.export import export_comparison_json, sanitize_filename
 
     if not payload or not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
@@ -492,7 +750,6 @@ def export_compare_json_endpoint(payload: dict = Body(...)) -> Response:
 @app.post("/api/v1/export/compare/text")
 def export_compare_text_endpoint(payload: dict = Body(...)) -> Response:
     """Export already-computed sequence comparison result as human-readable text report."""
-    from reporting.export import export_comparison_text, sanitize_filename
 
     if not payload or not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
@@ -516,7 +773,6 @@ def export_compare_text_endpoint(payload: dict = Body(...)) -> Response:
 @app.post("/api/v1/export/analysis/zip")
 def export_analysis_zip_endpoint(payload: dict = Body(...)) -> Response:
     """Export sequence analysis, batch summary, comparison, and charts as a single ZIP bundle."""
-    from reporting.export import export_analysis_zip, sanitize_filename
 
     if not payload or not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Payload must be a non-empty JSON object.")
@@ -577,7 +833,6 @@ async def transcribe_rna_endpoint(
     raw DNA string (`sequence`). Delegates 100% of biological computation
     to `rna.pipeline.central_dogma_analysis`.
     """
-    from rna.pipeline import central_dogma_analysis
 
     def _parse_optional_int(raw: str | None, field_name: str) -> int | None:
         if raw is None or raw.strip() == "":
@@ -682,7 +937,6 @@ async def analyze_mutation_endpoint(
 
     Delegates 100% of biological computation to `mutation.pipeline.analyze_mutation`.
     """
-    from mutation.pipeline import analyze_mutation
 
     def _parse_opt_int(raw: str | None, name: str) -> int | None:
         if raw is None or raw.strip() == "":
@@ -804,10 +1058,6 @@ async def analyze_protein_endpoint(
          If `translate_dna=True` with `file` or `sequence`, translates input DNA
          before running protein property analysis.
     """
-    from protein.properties import analyze_protein_properties
-    from protein.genetic_codes import get_genetic_code, get_genetic_code_label, translate_dna_with_table
-    from rna.transcription import normalize_dna_string
-    from core.sequence import VALID_DNA_CHARACTERS
 
     try:
         get_genetic_code(genetic_code)
@@ -943,7 +1193,6 @@ async def align_sequences_endpoint(
 
     Existing `/api/v1/compare` remains untouched for positional overlap comparison.
     """
-    from comparison.alignment import align_sequences
 
     def _parse_float(raw: str, name: str) -> float:
         try:
@@ -1028,7 +1277,6 @@ async def align_sequences_endpoint(
 @app.get("/api/v1/genetic-codes")
 def list_genetic_codes_endpoint() -> dict:
     """Return metadata for supported NCBI genetic code translation tables (1, 2, 11)."""
-    from protein.genetic_codes import list_genetic_codes
 
     tables = list_genetic_codes()
     return {"total_tables": len(tables), "tables": tables}
@@ -1262,12 +1510,6 @@ async def parse_structure_endpoint(
     infer_disulfides: bool = Form(default=True),
 ) -> dict:
     """Parse PDB, mmCIF, SDF, MOL, MOL2, or XYZ structure input into structured metadata."""
-    from structure.parser import StructureParseError, parse_structure
-    from structure.small_molecule import (
-        SmallMoleculeParseError,
-        detect_structure_format,
-        parse_small_molecule,
-    )
 
     source_label = "direct-input"
     raw_text = ""
@@ -1312,9 +1554,6 @@ async def parse_structure_endpoint(
 @app.post("/api/v1/structure/edit")
 def edit_structure_endpoint(req: StructureEditRequest) -> dict:
     """Apply non-destructive edits and return new coordinate text + re-parsed metadata."""
-    from structure.editor import StructureEditError, apply_structure_edits
-    from structure.parser import StructureParseError
-    from structure.small_molecule import SmallMoleculeParseError
 
     try:
         return apply_structure_edits(
@@ -1335,7 +1574,6 @@ def edit_structure_endpoint(req: StructureEditRequest) -> dict:
 @app.post("/api/v1/structure/measure")
 def measure_structure_endpoint(req: StructureMeasureRequest) -> dict:
     """Compute distance (2 atoms, Å) or angle (3 atoms, degrees)."""
-    from structure.editor import StructureEditError, calculate_angle, calculate_distance
 
     try:
         out: dict[str, Any] = {"distance": calculate_distance(req.atom_a, req.atom_b)}
@@ -1349,7 +1587,6 @@ def measure_structure_endpoint(req: StructureMeasureRequest) -> dict:
 @app.post("/api/v1/structure/explain")
 def explain_structure_endpoint(req: StructureExplainRequest) -> dict:
     """Return structured, evidence-labeled biological explanation for a clicked 3D part."""
-    from structure.bio_explain import explain_structure_part
 
     return explain_structure_part(
         resname=req.resname,
@@ -1375,13 +1612,6 @@ def explain_structure_endpoint(req: StructureExplainRequest) -> dict:
 @app.post("/api/v1/structure/export-gif")
 async def export_structure_gif_endpoint(request: Request) -> Response:
     """Assemble validated PNG data-URL frames into a bounded animated GIF."""
-    from structure.gif_export import (
-        MAX_GIF_PAYLOAD_BYTES,
-        GifExportError,
-        GifExportUnavailableError,
-        GifPayloadTooLargeError,
-        assemble_gif_from_data_urls,
-    )
 
     cl_header = request.headers.get("content-length")
     if cl_header:
@@ -1442,14 +1672,17 @@ async def export_structure_gif_endpoint(request: Request) -> Response:
 def get_structure_process_endpoint(
     entity_key: str,
     molecule_type: Optional[str] = None,
-) -> dict:
+) -> Response:
     """Return a conceptual step-by-step biological process timeline for an entity."""
-    from structure.process_models import get_process_animation
 
     clean_key = (entity_key or "").strip()
     if not clean_key or len(clean_key) > 32:
         raise HTTPException(status_code=400, detail="entity_key must be 1..32 characters.")
-    return get_process_animation(clean_key, molecule_type=molecule_type)
+    norm_mol = molecule_type.strip().lower() if molecule_type else None
+    return Response(
+        content=_cached_structure_process_bytes(clean_key, norm_mol),
+        media_type="application/json",
+    )
 
 
 @app.post("/api/v1/structure/map-sequence")
@@ -1462,8 +1695,6 @@ async def map_sequence_to_structure_endpoint(
     format: str = Form(default="auto"),
 ) -> dict:
     """Align a protein sequence onto a chosen structure chain and return residue mapping."""
-    from structure.mapping import map_sequence_to_chain
-    from structure.parser import StructureParseError, parse_structure
 
     source_label = "direct-input"
     raw_text = ""
@@ -1510,12 +1741,6 @@ async def map_sequence_to_structure_endpoint(
 
 
 def _db_error_to_http(exc: Exception) -> HTTPException:
-    from databases.clients import (
-        DatabaseNotFoundError,
-        DatabaseRateLimitError,
-        DatabaseTimeoutError,
-        DatabaseValidationError,
-    )
 
     if isinstance(exc, DatabaseValidationError):
         return HTTPException(status_code=400, detail=str(exc))
@@ -1550,7 +1775,6 @@ class UniversalSearchRequest(BaseModel):
 
 def _db_validation_response(provider_id: str, raw_query: str, exc: Exception) -> Response:
     """Return HTTP 400 with backward-compatible string ``detail`` plus smart ``suggestion``."""
-    from databases.universal_search import suggest_provider_for_invalid_query
 
     suggestion_info = suggest_provider_for_invalid_query(provider_id, raw_query)
     content: dict[str, Any] = {"detail": str(exc)}
@@ -1605,9 +1829,8 @@ def _record_fetch_outcome(
     fallback_source_type: str = "database_retrieved",
 ) -> Optional[str]:
     """Persist fetch history entry and optionally save successful record to Data Library."""
-    from databases.store import DatasetTooLargeError, get_default_store
 
-    store = get_default_store()
+    store = _db_store.get_default_store()
     dataset_id: Optional[str] = None
     if error is not None:
         try:
@@ -1670,20 +1893,14 @@ def _record_fetch_outcome(
 
 
 @app.get("/api/v1/db/providers")
-def db_providers_endpoint() -> dict:
+def db_providers_endpoint() -> Response:
     """Return full catalog of enabled database providers, selectable facets, and examples."""
-    from databases.registry import get_provider_catalog
-
-    return get_provider_catalog()
+    return Response(content=_cached_db_providers_bytes(), media_type="application/json")
 
 
 @app.post("/api/v1/db/universal-search")
 def db_universal_search_endpoint(req: UniversalSearchRequest) -> dict:
     """Run concurrent ID or free-text name search across one or all registered providers."""
-    from databases.cache import get_default_cache
-    from databases.clients import DatabaseError
-    from databases.store import get_default_store
-    from databases.universal_search import universal_search
 
     try:
         result = universal_search(
@@ -1692,11 +1909,11 @@ def db_universal_search_endpoint(req: UniversalSearchRequest) -> dict:
             max_results_per_provider=req.max_results_per_provider,
             timeout_seconds=req.timeout_seconds,
             transport=_get_db_transport(),
-            cache=get_default_cache(),
+            cache=_db_cache.get_default_cache(),
         )
     except DatabaseError as exc:
         try:
-            get_default_store().record_history(
+            _db_store.get_default_store().record_history(
                 provider=f"universal:{req.target or 'all'}",
                 accession_or_query=req.query,
                 facets=["universal_search"],
@@ -1710,7 +1927,7 @@ def db_universal_search_endpoint(req: UniversalSearchRequest) -> dict:
         raise _db_error_to_http(exc)
 
     try:
-        get_default_store().record_history(
+        _db_store.get_default_store().record_history(
             provider=f"universal:{result['target']}",
             accession_or_query=result["query"],
             facets=["universal_search", result["mode"]],
@@ -1728,9 +1945,6 @@ def db_universal_search_endpoint(req: UniversalSearchRequest) -> dict:
 @app.post("/api/v1/db/fetch")
 def db_fetch_endpoint(req: DatabaseFetchRequest):
     """Fetch selected facets from any registered biological database provider."""
-    from databases.cache import get_default_cache
-    from databases.clients import DatabaseError, DatabaseValidationError
-    from databases.registry import fetch_from_provider, get_provider
 
     fallback_st = "database_retrieved"
     try:
@@ -1744,7 +1958,7 @@ def db_fetch_endpoint(req: DatabaseFetchRequest):
             query_or_accession=req.query_or_accession,
             facets=req.facets,
             force_refresh=req.force_refresh,
-            cache=get_default_cache(),
+            cache=_db_cache.get_default_cache(),
             transport=_get_db_transport(),
         )
     except DatabaseError as exc:
@@ -1776,14 +1990,12 @@ def db_fetch_endpoint(req: DatabaseFetchRequest):
 @app.get("/api/v1/db/ncbi/{accession}")
 def db_ncbi_endpoint(accession: str, db: Optional[str] = None):
     """Retrieve a RefSeq/GenBank FASTA record from NCBI E-utilities with SQLite caching."""
-    from databases.cache import get_default_cache
-    from databases.clients import DatabaseError, DatabaseValidationError, fetch_ncbi_fasta
 
     try:
         result = fetch_ncbi_fasta(
             accession=accession,
             db=db,
-            cache=get_default_cache(),
+            cache=_db_cache.get_default_cache(),
             transport=_get_db_transport(),
         )
     except DatabaseError as exc:
@@ -1801,13 +2013,11 @@ def db_ncbi_endpoint(accession: str, db: Optional[str] = None):
 @app.get("/api/v1/db/uniprot/{accession}")
 def db_uniprot_endpoint(accession: str):
     """Retrieve a protein summary entry from UniProtKB REST API with SQLite caching."""
-    from databases.cache import get_default_cache
-    from databases.clients import DatabaseError, DatabaseValidationError, fetch_uniprot_entry
 
     try:
         result = fetch_uniprot_entry(
             accession=accession,
-            cache=get_default_cache(),
+            cache=_db_cache.get_default_cache(),
             transport=_get_db_transport(),
         )
     except DatabaseError as exc:
@@ -1829,8 +2039,6 @@ def db_pdb_endpoint(
     format: str = "pdb",
 ):
     """Retrieve RCSB PDB metadata JSON (and optional PDB/mmCIF structure text)."""
-    from databases.cache import get_default_cache
-    from databases.clients import DatabaseError, DatabaseValidationError, fetch_rcsb_entry
 
     facets = ["metadata"]
     if include_structure:
@@ -1840,7 +2048,7 @@ def db_pdb_endpoint(
             pdb_id=pdb_id,
             include_structure=include_structure,
             structure_format=format,
-            cache=get_default_cache(),
+            cache=_db_cache.get_default_cache(),
             transport=_get_db_transport(),
         )
     except DatabaseError as exc:
@@ -1869,9 +2077,8 @@ def list_history_endpoint(
     offset: int = 0,
 ) -> dict:
     """List persistent database search/fetch history with filters and pagination."""
-    from databases.store import get_default_store
 
-    return get_default_store().list_history(
+    return _db_store.get_default_store().list_history(
         provider=provider,
         status=status,
         search=search,
@@ -1883,9 +2090,8 @@ def list_history_endpoint(
 @app.delete("/api/v1/history/{history_id}")
 def delete_history_entry_endpoint(history_id: str) -> dict:
     """Delete a single entry from fetch history."""
-    from databases.store import get_default_store
 
-    deleted = get_default_store().delete_history_entry(history_id)
+    deleted = _db_store.get_default_store().delete_history_entry(history_id)
     if not deleted:
         raise HTTPException(status_code=404, detail=f"History entry '{history_id}' not found.")
     return {"status": "deleted", "id": history_id}
@@ -1894,9 +2100,8 @@ def delete_history_entry_endpoint(history_id: str) -> dict:
 @app.delete("/api/v1/history")
 def clear_history_endpoint() -> dict:
     """Clear all entries from fetch history."""
-    from databases.store import get_default_store
 
-    deleted = get_default_store().clear_history()
+    deleted = _db_store.get_default_store().clear_history()
     return {"status": "cleared", "deleted_entries": deleted}
 
 
@@ -1909,9 +2114,8 @@ def list_library_endpoint(
     offset: int = 0,
 ) -> dict:
     """List datasets stored in the Unified Data Library."""
-    from databases.store import get_default_store
 
-    return get_default_store().list_datasets(
+    return _db_store.get_default_store().list_datasets(
         data_type=data_type,
         tag=tag,
         search=search,
@@ -1923,10 +2127,9 @@ def list_library_endpoint(
 @app.get("/api/v1/library/{dataset_id}")
 def get_library_dataset_endpoint(dataset_id: str) -> dict:
     """Fetch a single dataset (including full content_text) from the Data Library."""
-    from databases.store import DatasetNotFoundError, get_default_store
 
     try:
-        return get_default_store().get_dataset(dataset_id)
+        return _db_store.get_default_store().get_dataset(dataset_id)
     except DatasetNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
@@ -1937,14 +2140,12 @@ async def import_library_files_endpoint(
     tags: Optional[str] = Form(None),
 ) -> dict:
     """Universal bulk import (single files, multi-file batches, website JSON, and safe .zip archives)."""
-    from databases.store import DatasetTooLargeError, get_default_store
-    from file_io.universal_import import process_upload_payload
 
     if not files:
         raise HTTPException(status_code=400, detail="No files provided.")
 
     extra_tags = [t.strip() for t in (tags or "").split(",") if t.strip()]
-    store = get_default_store()
+    store = _db_store.get_default_store()
     imported: list[dict[str, Any]] = []
     report: list[dict[str, Any]] = []
     zip_reports: list[dict[str, Any]] = []
@@ -2033,9 +2234,8 @@ async def import_library_files_endpoint(
 @app.delete("/api/v1/library/{dataset_id}")
 def delete_library_dataset_endpoint(dataset_id: str) -> dict:
     """Delete a dataset from the Unified Data Library."""
-    from databases.store import get_default_store
 
-    deleted = get_default_store().delete_dataset(dataset_id)
+    deleted = _db_store.get_default_store().delete_dataset(dataset_id)
     if not deleted:
         raise HTTPException(status_code=404, detail=f"Dataset '{dataset_id}' not found.")
     return {"status": "deleted", "id": dataset_id}
@@ -2044,12 +2244,11 @@ def delete_library_dataset_endpoint(dataset_id: str) -> dict:
 @app.post("/api/v1/library/export-zip")
 def export_library_zip_endpoint(req: LibraryExportZipRequest) -> Response:
     """Bundle selected library datasets plus MANIFEST.json into a downloadable ZIP."""
-    from databases.store import DatasetNotFoundError, get_default_store
 
     if not req.dataset_ids:
         raise HTTPException(status_code=400, detail="Select at least one dataset ID to export.")
     try:
-        zip_bytes, _ = get_default_store().build_export_zip(req.dataset_ids)
+        zip_bytes, _ = _db_store.get_default_store().build_export_zip(req.dataset_ids)
     except DatasetNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
@@ -2065,17 +2264,15 @@ def export_library_zip_endpoint(req: LibraryExportZipRequest) -> Response:
 @app.get("/api/v1/db/cache/stats")
 def db_cache_stats_endpoint() -> dict:
     """Return statistics for the local SQLite database lookup cache."""
-    from databases.cache import get_default_cache
 
-    return get_default_cache().stats()
+    return _db_cache.get_default_cache().stats()
 
 
 @app.delete("/api/v1/db/cache")
 def db_cache_clear_endpoint() -> dict:
     """Clear all cached entries from the local SQLite database lookup cache."""
-    from databases.cache import get_default_cache
 
-    deleted = get_default_cache().clear()
+    deleted = _db_cache.get_default_cache().clear()
     return {"status": "cleared", "deleted_entries": deleted}
 
 
@@ -2173,7 +2370,6 @@ def get_universal_compare_samples_endpoint(entity_type: str) -> dict:
             "b": {"id": "INS_MOUSE_RNA_150", "label": "Mouse Ins2 RNA (5' 150 nt)", "content": f">INS_MOUSE_RNA_150\n{m_seq}\n"},
         }
     if et == "protein":
-        from protein.translator import translate
         human_wt = (
             "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKT"
             "RREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN"
@@ -2224,8 +2420,6 @@ async def compare_universal_endpoint(request: Request) -> dict:
       - ``application/json`` body with ``entity_type``, ``input_a``/``input_b`` or ``library_id_a``/``library_id_b``
       - ``multipart/form-data`` with ``entity_type``, raw fields, uploaded ``file_a``/``file_b``, or ``library_id_a``/``library_id_b``
     """
-    from comparison.universal import compare_universal
-    from databases.store import DatasetNotFoundError, get_default_store
 
     ctype = (request.headers.get("content-type") or "").lower()
     entity_type = ""
@@ -2299,7 +2493,7 @@ async def compare_universal_endpoint(request: Request) -> dict:
     # Resolve Data Library IDs when provided
     store = None
     if lib_id_a:
-        store = store or get_default_store()
+        store = store or _db_store.get_default_store()
         try:
             ds_a = store.get_dataset(lib_id_a)
             raw_a = ds_a["content_text"]
@@ -2308,7 +2502,7 @@ async def compare_universal_endpoint(request: Request) -> dict:
         except DatasetNotFoundError as exc:
             raise HTTPException(status_code=404, detail=f"Library item A not found: {exc}") from exc
     if lib_id_b:
-        store = store or get_default_store()
+        store = store or _db_store.get_default_store()
         try:
             ds_b = store.get_dataset(lib_id_b)
             raw_b = ds_b["content_text"]
@@ -2364,7 +2558,7 @@ def _resolve_dna_payload(
 ) -> tuple[str, str]:
     """Resolve DNA sequence and identifier from raw/FASTA text or Data Library ID."""
     if library_id:
-        store = get_default_store()
+        store = _db_store.get_default_store()
         try:
             ds = store.get_dataset(str(library_id))
         except DatasetNotFoundError as exc:
@@ -2379,28 +2573,14 @@ def _resolve_dna_payload(
 
 
 @app.get("/api/v1/damage/catalog")
-def get_damage_catalog():
+def get_damage_catalog() -> Response:
     """Return all computational DNA damage types, repair pathways, and disclaimers."""
-    from damage import (
-        DAMAGE_DISCLAIMER,
-        EVIDENCE_TYPE,
-        list_damage_catalog,
-        list_repair_catalog,
-    )
-
-    return {
-        "schema_version": "1.0",
-        "evidence_type": EVIDENCE_TYPE,
-        "disclaimer": DAMAGE_DISCLAIMER,
-        "damage_types": list_damage_catalog(),
-        "repair_pathways": list_repair_catalog(),
-    }
+    return Response(content=_cached_damage_catalog_bytes(), media_type="application/json")
 
 
 @app.post("/api/v1/damage/simulate")
 def simulate_damage_endpoint(payload: dict[str, Any] = Body(...)):
     """Simulate sequence-level DNA damage and optional downstream consequence."""
-    from damage import run_damage_repair_pipeline
 
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Request body must be a JSON object.")
@@ -2453,8 +2633,6 @@ def simulate_damage_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/damage/repair")
 def simulate_repair_endpoint(payload: dict[str, Any] = Body(...)):
     """Apply a conceptual DNA repair pathway to damaged DNA and lesions."""
-    from damage import simulate_dna_repair
-    from damage.pipeline import _build_consequence_chain, _context_note
 
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Request body must be a JSON object.")
@@ -2516,7 +2694,6 @@ def simulate_repair_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/dna/replicate")
 def replicate_dna_endpoint(payload: dict[str, Any] = Body(...)):
     """Simulate conceptual semiconservative DNA replication with fork timeline."""
-    from dna.replication import simulate_dna_replication
 
     raw_seq = payload.get("sequence") or payload.get("dna") or payload.get("fasta")
     seq_id, dna_seq = _resolve_dna_payload(raw_seq, payload.get("library_id"), default_id=str(payload.get("sequence_id") or "INPUT_DNA"))
@@ -2545,7 +2722,6 @@ def replicate_dna_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/rna/splice")
 def splice_rna_endpoint(payload: dict[str, Any] = Body(...)):
     """Analyze pre-mRNA splicing, poly-A signals, isoforms, and splice-site variants."""
-    from rna.splicing import analyze_splicing
 
     raw_seq = payload.get("sequence") or payload.get("dna") or payload.get("fasta")
     seq_id, dna_seq = _resolve_dna_payload(raw_seq, payload.get("library_id"), default_id=str(payload.get("sequence_id") or "PRE_MRNA"))
@@ -2575,21 +2751,14 @@ def splice_rna_endpoint(payload: dict[str, Any] = Body(...)):
 
 
 @app.get("/api/v1/rna/ncrna/catalog")
-def get_ncrna_catalog():
+def get_ncrna_catalog() -> Response:
     """Return conceptual reference catalog for coding and non-coding RNA classes."""
-    from rna.ncrna import list_ncrna_catalog
-
-    return {
-        "schema_version": "1.0",
-        "evidence_type": "curated_educational",
-        "items": list_ncrna_catalog(),
-    }
+    return Response(content=_cached_ncrna_catalog_bytes(), media_type="application/json")
 
 
 @app.post("/api/v1/rna/ncrna/analyze")
 def analyze_ncrna_endpoint(payload: dict[str, Any] = Body(...)):
     """Analyze ncRNA composition, heuristic stem-loop hairpins, and tRNA anticodon."""
-    from rna.ncrna import analyze_ncrna
 
     raw_seq = payload.get("sequence") or payload.get("rna") or payload.get("fasta")
     if not raw_seq or not str(raw_seq).strip():
@@ -2619,39 +2788,39 @@ def analyze_ncrna_endpoint(payload: dict[str, Any] = Body(...)):
 # =========================================================================
 
 @app.get("/api/v1/biology/cells")
-def get_biology_cells():
+def get_biology_cells() -> Response:
     """Return all curated educational cell type summaries."""
-    from biology import EVIDENCE_TYPE, list_cell_types
-
-    return {"schema_version": "1.0", "evidence_type": EVIDENCE_TYPE, "items": list_cell_types()}
+    return Response(content=_cached_biology_cells_bytes(), media_type="application/json")
 
 
 @app.get("/api/v1/biology/cells/{cell_type}")
-def get_biology_cell_detail(cell_type: str):
+def get_biology_cell_detail(cell_type: str) -> Response:
     """Return detailed organelle map and metadata for a specific cell type."""
-    from biology import get_cell_type
 
     try:
-        return get_cell_type(cell_type)
+        return Response(
+            content=_cached_biology_cell_detail_bytes(cell_type),
+            media_type="application/json",
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/api/v1/biology/organisms")
-def get_biology_organisms():
+def get_biology_organisms() -> Response:
     """Return curated model organisms with genetic code tables and sample links."""
-    from biology import EVIDENCE_TYPE, list_organisms
-
-    return {"schema_version": "1.0", "evidence_type": EVIDENCE_TYPE, "items": list_organisms()}
+    return Response(content=_cached_biology_organisms_bytes(), media_type="application/json")
 
 
 @app.get("/api/v1/biology/organisms/{organism_id}")
-def get_biology_organism_detail(organism_id: str):
+def get_biology_organism_detail(organism_id: str) -> Response:
     """Return details for a specific curated model organism."""
-    from biology import get_organism
 
     try:
-        return get_organism(organism_id)
+        return Response(
+            content=_cached_biology_organism_detail_bytes(organism_id),
+            media_type="application/json",
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -2661,20 +2830,20 @@ def get_biology_organism_detail(organism_id: str):
 # =========================================================================
 
 @app.get("/api/v1/knowledge/pathways")
-def get_knowledge_pathways():
+def get_knowledge_pathways() -> Response:
     """Return all curated educational biological pathway summaries."""
-    from knowledge import EVIDENCE_TYPE, list_pathways
-
-    return {"schema_version": "1.0", "evidence_type": EVIDENCE_TYPE, "items": list_pathways()}
+    return Response(content=_cached_knowledge_pathways_bytes(), media_type="application/json")
 
 
 @app.get("/api/v1/knowledge/pathways/{pathway_id}")
-def get_knowledge_pathway_detail(pathway_id: str):
+def get_knowledge_pathway_detail(pathway_id: str) -> Response:
     """Return full reaction steps for a curated biological pathway."""
-    from knowledge import get_pathway
 
     try:
-        return get_pathway(pathway_id)
+        return Response(
+            content=_cached_knowledge_pathway_detail_bytes(pathway_id),
+            media_type="application/json",
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -2682,7 +2851,6 @@ def get_knowledge_pathway_detail(pathway_id: str):
 @app.post("/api/v1/knowledge/graph/query")
 def query_knowledge_graph(payload: dict[str, Any] = Body(...)):
     """Query the typed Biological Knowledge Graph (full, search, neighbors, or trace)."""
-    from knowledge import build_default_knowledge_graph
 
     action = str(payload.get("action") or "summary").strip().lower()
     session_ctx = payload.get("session_context")
@@ -2708,7 +2876,6 @@ def query_knowledge_graph(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/knowledge/story")
 def build_biological_story_endpoint(payload: dict[str, Any] = Body(...)):
     """Generate a deterministic, provenance-tagged Biological Story dossier."""
-    from knowledge import generate_biological_story
 
     query = str(payload.get("query") or payload.get("entity") or "").strip()
     if not query:
@@ -2724,7 +2891,6 @@ def build_biological_story_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/reports/generate")
 def generate_report_endpoint(payload: dict[str, Any] = Body(...)):
     """Generate a downloadable report in TXT/MD/HTML/JSON/CSV/TSV/PDF/R/FASTA/GBK/GFF3/XML/SVG/TAR.GZ/ZIP (+XLSX if openpyxl)."""
-    from reporting.center import OptionalDependencyError, generate_report
 
     fmt = str(payload.get("format") or "md")
     title = str(payload.get("title") or "SŪTRA Analysis Report")
@@ -2758,7 +2924,6 @@ def generate_report_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/reports/import-zip")
 async def import_report_zip_endpoint(file: UploadFile = File(...)):
     """Safely validate and restore a .sutra.zip reproducible project bundle."""
-    from reporting.center import import_sutra_zip
 
     raw = await _read_upload_bounded(file, max_bytes=20 * 1024 * 1024)
     try:
@@ -2770,7 +2935,6 @@ async def import_report_zip_endpoint(file: UploadFile = File(...)):
 @app.post("/api/v1/compare/msa")
 def compare_msa_endpoint(payload: dict[str, Any] = Body(...)):
     """Run bounded lightweight star alignment (2-20 sequences) and conservation metrics."""
-    from comparison.msa import compute_star_msa
 
     sequences = payload.get("sequences")
     ref_id = payload.get("reference_id")
@@ -2785,7 +2949,6 @@ def compare_msa_endpoint(payload: dict[str, Any] = Body(...)):
 @app.get("/api/v1/workflows/templates")
 def get_workflow_templates():
     """Return preset reproducible workflow templates."""
-    from core.workflows import list_workflow_templates
 
     return {"schema_version": "1.0", "templates": list_workflow_templates()}
 
@@ -2793,7 +2956,6 @@ def get_workflow_templates():
 @app.post("/api/v1/workflows/run")
 def run_workflow_endpoint(payload: dict[str, Any] = Body(...)):
     """Execute a declarative workflow template or custom step list."""
-    from core.workflows import WORKFLOW_TEMPLATES, run_workflow
 
     tpl_id = payload.get("template_id")
     steps = payload.get("steps")
@@ -2821,8 +2983,6 @@ def run_workflow_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/jobs")
 def create_background_job(payload: dict[str, Any] = Body(...)):
     """Queue and run a workflow or MSA job asynchronously with measured-rate ETA."""
-    from core.jobs import get_default_job_manager
-    from core.workflows import WORKFLOW_TEMPLATES, run_workflow
 
     mgr = get_default_job_manager()
     name = str(payload.get("name") or "SŪTRA Workflow Job")
@@ -2855,7 +3015,6 @@ def create_background_job(payload: dict[str, Any] = Body(...)):
 @app.get("/api/v1/jobs")
 def list_background_jobs(limit: int = 50):
     """List recent background jobs with progress and measured-rate ETA."""
-    from core.jobs import get_default_job_manager
 
     return {"jobs": get_default_job_manager().list_jobs(limit=limit)}
 
@@ -2863,7 +3022,6 @@ def list_background_jobs(limit: int = 50):
 @app.get("/api/v1/jobs/{job_id}")
 def get_background_job(job_id: str):
     """Inspect status, checkpoints, progress, ETA, and result of a background job."""
-    from core.jobs import get_default_job_manager
 
     job = get_default_job_manager().get_job(job_id)
     if not job:
@@ -2874,7 +3032,6 @@ def get_background_job(job_id: str):
 @app.post("/api/v1/jobs/{job_id}/cancel")
 def cancel_background_job(job_id: str):
     """Request cancellation of a queued or running background job."""
-    from core.jobs import get_default_job_manager
 
     try:
         return get_default_job_manager().request_cancel(job_id)
@@ -2889,8 +3046,6 @@ def cancel_background_job(job_id: str):
 @app.get("/api/v1/plugins")
 def list_plugins_endpoint():
     """List registered format and analysis plugins in priority order."""
-    import file_io  # noqa: F401 - ensures built-in plugins are registered
-    from core.plugins import get_default_registry
 
     return get_default_registry().catalog()
 
@@ -2898,8 +3053,6 @@ def list_plugins_endpoint():
 @app.post("/api/v1/qc/fastq")
 async def fastq_qc_endpoint(request: Request):
     """Compute FastQC-style Read QC metrics from raw FASTQ text JSON or uploaded .fastq/.fq/.gz file."""
-    from file_io.fastq import FastqParseError, compute_fastq_qc
-    from file_io.structured import decompress_gzip_safe
 
     ctype = (request.headers.get("content-type") or "").lower()
     phred_offset: Optional[int] = None
@@ -2943,7 +3096,6 @@ async def fastq_qc_endpoint(request: Request):
 @app.post("/api/v1/io/parse")
 async def parse_universal_io_endpoint(request: Request):
     """Auto-detect and parse FASTQ/FASTA/GenBank/EMBL/GFF/GTF/BED/VCF/SAM/XML/YAML/JSON/.gz/.tar.gz."""
-    from file_io.plugins_builtin import parse_auto
 
     ctype = (request.headers.get("content-type") or "").lower()
     filename = ""
@@ -2983,18 +3135,14 @@ async def parse_universal_io_endpoint(request: Request):
 # =========================================================================
 
 @app.get("/api/v1/dna/restriction/enzymes")
-def list_restriction_enzymes_endpoint():
+def list_restriction_enzymes_endpoint() -> Response:
     """Return the curated catalog of Type II restriction enzymes."""
-    from dna.restriction import list_restriction_enzymes
-
-    items = list_restriction_enzymes()
-    return {"enzyme_count": len(items), "enzymes": items}
+    return Response(content=_cached_restriction_enzymes_bytes(), media_type="application/json")
 
 
 @app.post("/api/v1/dna/restriction/digest")
 def digest_dna_endpoint(payload: dict[str, Any] = Body(...)):
     """Simulate a single or multi-enzyme restriction digest and virtual agarose gel."""
-    from dna.restriction import digest_dna
 
     raw_seq = str(payload.get("sequence") or "")
     enzymes = payload.get("enzymes")
@@ -3014,7 +3162,6 @@ def digest_dna_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/dna/primers/analyze")
 def analyze_primers_endpoint(payload: dict[str, Any] = Body(...)):
     """Analyze a forward primer, optional reverse primer, and optional target template."""
-    from dna.primers import analyze_primer_pair
 
     fwd = str(payload.get("forward") or payload.get("primer") or "")
     rev = payload.get("reverse")
@@ -3037,7 +3184,6 @@ def analyze_primers_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/dna/primers/design")
 def design_primers_endpoint(payload: dict[str, Any] = Body(...)):
     """Design lightweight PCR primer pair candidates on a supplied DNA template."""
-    from dna.primers import design_primer_pairs
 
     tpl = str(payload.get("template") or payload.get("sequence") or "")
     try:
@@ -3057,7 +3203,6 @@ def design_primers_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/compare/phylo")
 def build_phylo_tree_endpoint(payload: dict[str, Any] = Body(...)):
     """Build a lightweight UPGMA or Neighbor-Joining phylogenetic tree (2–20 sequences)."""
-    from comparison.phylo import build_phylogenetic_tree
 
     seqs = payload.get("sequences") or []
     method = str(payload.get("method") or "upgma")
@@ -3075,7 +3220,6 @@ def build_phylo_tree_endpoint(payload: dict[str, Any] = Body(...)):
 @app.get("/api/v1/projects")
 def list_projects_endpoint(limit: int = 100):
     """List saved SŪTRA projects ordered by last updated time."""
-    from core.projects import get_default_project_store
 
     items = get_default_project_store().list_projects(limit=limit)
     return {"project_count": len(items), "projects": items}
@@ -3084,7 +3228,6 @@ def list_projects_endpoint(limit: int = 100):
 @app.post("/api/v1/projects")
 def create_project_endpoint(payload: dict[str, Any] = Body(...)):
     """Create a new named SŪTRA project."""
-    from core.projects import get_default_project_store
 
     try:
         return get_default_project_store().create_project(
@@ -3104,7 +3247,6 @@ def create_project_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/projects/import")
 async def import_project_endpoint(file: UploadFile = File(...)):
     """Safely validate and import a .sutra.zip or .tar.gz project archive."""
-    from core.projects import get_default_project_store
 
     raw = await _read_upload_bounded(file, max_bytes=20 * 1024 * 1024)
     fname = _sanitize_upload_filename(file.filename, fallback="project.sutra.zip")
@@ -3117,7 +3259,6 @@ async def import_project_endpoint(file: UploadFile = File(...)):
 @app.get("/api/v1/projects/{project_id}")
 def get_project_endpoint(project_id: str):
     """Fetch a single SŪTRA project by ID."""
-    from core.projects import get_default_project_store
 
     proj = get_default_project_store().get_project(project_id)
     if not proj:
@@ -3128,7 +3269,6 @@ def get_project_endpoint(project_id: str):
 @app.patch("/api/v1/projects/{project_id}")
 def update_project_endpoint(project_id: str, payload: dict[str, Any] = Body(...)):
     """Update project metadata, notes, tags, linked datasets, or append snapshot."""
-    from core.projects import get_default_project_store
 
     try:
         return get_default_project_store().update_project(project_id, payload)
@@ -3141,7 +3281,6 @@ def update_project_endpoint(project_id: str, payload: dict[str, Any] = Body(...)
 @app.delete("/api/v1/projects/{project_id}")
 def delete_project_endpoint(project_id: str):
     """Delete a saved SŪTRA project by ID."""
-    from core.projects import get_default_project_store
 
     deleted = get_default_project_store().delete_project(project_id)
     if not deleted:
@@ -3152,7 +3291,6 @@ def delete_project_endpoint(project_id: str):
 @app.get("/api/v1/projects/{project_id}/export")
 def export_project_endpoint(project_id: str, format: str = "sutra_zip"):
     """Export a project as a lossless .sutra.zip or .tar.gz archive with SHA-256 manifest."""
-    from core.projects import get_default_project_store
 
     try:
         data, ctype, fname = get_default_project_store().export_project_archive(project_id, fmt=format)
@@ -3175,7 +3313,6 @@ def export_project_endpoint(project_id: str, format: str = "sutra_zip"):
 @app.post("/api/v1/assistant/ask")
 def assistant_ask_endpoint(payload: dict[str, Any] = Body(...)):
     """Deterministic retrieval-grounded biology assistant (no LLM / no network)."""
-    from assistant.engine import ask_sutra
 
     question = str(payload.get("question") or "").strip()
     ctx = payload.get("session_context") if isinstance(payload.get("session_context"), dict) else {}
@@ -3188,7 +3325,6 @@ def assistant_ask_endpoint(payload: dict[str, Any] = Body(...)):
 @app.get("/api/v1/r/status")
 def r_bridge_status_endpoint():
     """Detect whether external Rscript and optional R/Bioconductor packages are installed."""
-    from core.r_bridge import get_r_status
 
     return get_r_status()
 
@@ -3196,7 +3332,6 @@ def r_bridge_status_endpoint():
 @app.post("/api/v1/r/script")
 def r_bridge_script_endpoint(payload: dict[str, Any] = Body(...)):
     """Generate a runnable external .R script template without claiming R ran in Python."""
-    from core.r_bridge import generate_r_script
 
     tpl_id = str(payload.get("template_id") or "sequence_stats")
     title = payload.get("title")
@@ -3209,7 +3344,6 @@ def r_bridge_script_endpoint(payload: dict[str, Any] = Body(...)):
 @app.post("/api/v1/system/benchmark")
 def system_benchmark_endpoint(payload: dict[str, Any] = Body(default={})):
     """Run bounded wall-clock & tracemalloc memory benchmarks on synthetic DNA."""
-    from core.benchmark import run_benchmark
 
     preset = str((payload or {}).get("preset") or "small")
     lengths = (payload or {}).get("lengths")

@@ -406,6 +406,18 @@
     cursor: pointer;
   }
   .sutra-toast-chip:hover { background: rgba(56, 189, 248, 0.32); color: #ffffff; }
+  @keyframes sutraSpin { to { transform: rotate(360deg); } }
+  .sutra-inline-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #cbd5e1;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: sutraSpin 0.7s linear infinite;
+    vertical-align: -2px;
+    margin-right: 5px;
+  }
   .sutra-toast-close {
     background: transparent;
     color: #94a3b8;

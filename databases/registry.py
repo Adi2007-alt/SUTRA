@@ -13,6 +13,7 @@ Note on excluded providers:
 from __future__ import annotations
 
 import copy
+import json
 import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -23,6 +24,7 @@ import httpx
 from databases.cache import DEFAULT_CACHE_TTL_SECONDS, DatabaseCache
 from databases.clients import (
     DEFAULT_TIMEOUT_SECONDS,
+    DatabaseLookupError,
     DatabaseValidationError,
     _http_get_bounded,
 )
@@ -207,8 +209,6 @@ def fetch_json_bounded(
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
 ) -> tuple[Any, str]:
     """HTTP GET helper returning parsed JSON and resolved URL."""
-    import json
-    from databases.clients import DatabaseLookupError
 
     if headers:
         owns = client is None
@@ -331,20 +331,14 @@ default_registry = ProviderRegistry()
 
 
 def list_providers() -> list[dict[str, Any]]:
-    import databases.providers  # noqa: F401 - ensures providers registered
-
     return [s.to_public_dict() for s in default_registry.list_specs()]
 
 
 def get_provider_catalog() -> dict[str, Any]:
-    import databases.providers  # noqa: F401
-
     return default_registry.catalog()
 
 
 def get_provider(provider_id: str) -> ProviderSpec:
-    import databases.providers  # noqa: F401
-
     return default_registry.get(provider_id)
 
 
@@ -359,8 +353,6 @@ def fetch_from_provider(
     ttl_seconds: int = DEFAULT_CACHE_TTL_SECONDS,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
-    import databases.providers  # noqa: F401
-
     return default_registry.fetch(
         provider_id=provider_id,
         query_or_accession=query_or_accession,

@@ -205,7 +205,10 @@ class DataStore:
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(str(self._db_path), timeout=10.0, check_same_thread=False)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
         if not self._initialized:
+            conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS fetch_history (
@@ -245,7 +248,19 @@ class DataStore:
                 "CREATE INDEX IF NOT EXISTS idx_history_created ON fetch_history(created_at_utc DESC)"
             )
             conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_history_provider ON fetch_history(provider)"
+            )
+            conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_datasets_created ON datasets(created_at_utc DESC)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_datasets_data_type ON datasets(data_type)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_datasets_provider ON datasets(provider)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_datasets_source ON datasets(source)"
             )
             conn.commit()
             self._initialized = True

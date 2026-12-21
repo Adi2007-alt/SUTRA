@@ -35,6 +35,9 @@ from databases.registry import (
     get_provider_catalog,
     list_providers,
 )
+# Eagerly register all built-in providers in deterministic topological order
+# so concurrent threads never trigger _ModuleLock deadlocks.
+import databases.providers as _providers  # noqa: E402, F401
 
 from databases.store import (
     DataStore,

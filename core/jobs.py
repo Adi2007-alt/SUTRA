@@ -46,10 +46,13 @@ class JobManager:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self._db_path), timeout=10.0, check_same_thread=False)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
         return conn
 
     def _init_schema(self) -> None:
         with self._connect() as conn:
+            conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS sutra_jobs (
@@ -70,6 +73,9 @@ class JobManager:
                     updated_at_utc TEXT NOT NULL
                 )
                 """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_jobs_created ON sutra_jobs(created_at_utc DESC)"
             )
 
     def create_job(self, name: str, job_type: str, total_steps: int = 1) -> dict:

@@ -21,7 +21,8 @@ client = TestClient(app)
 
 
 def test_v1_version_and_route_count():
-    assert SUTRA_VERSION == "1.0.0"
+    ver_parts = tuple(int(x) for x in SUTRA_VERSION.split("."))
+    assert ver_parts >= (1, 0, 0), f"Expected SUTRA_VERSION >= 1.0.0, got {SUTRA_VERSION}"
     api_routes = [r for r in app.routes if getattr(r, "path", "").startswith("/api/v1/")]
     assert len(api_routes) >= 85
 

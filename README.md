@@ -2,11 +2,11 @@
 
 **SŪTRA** (*A ZORO Project*) is a local-first, scientifically honest computational biology and bioinformatics platform combining sequence analysis, DNA damage & repair simulation, molecular bench tools (restriction digest, virtual gel, primers, genome track), protein/3D structure sync, pathways & knowledge graph, universal formats & Read QC, reproducible reporting, project archives, a full CLI, and a deterministic retrieval-grounded biology assistant.
 
-- **Release:** `v1.0.0`
-- **Service Worker Cache:** `sutra-app-shell-v29`
+- **Release:** `v1.0.1`
+- **Service Worker Cache:** `sutra-app-shell-v30`
 - **API Surface:** `89` `/api/v1/*` routes (all registered ahead of static mounts)
 - **Architecture:** `15` pure-Python engine packages with `0` web-framework imports (`fastapi`, `starlette`, `uvicorn` strictly isolated in `api/`)
-- **Verification:** `498 passed, 1 warning` (`pytest tests/`) + `node --check frontend/app.js` + `python scripts/audit_sutra.py`
+- **Verification:** `504 passed, 1 warning` (`pytest tests/`) + `node --check frontend/app.js` + `python scripts/audit_sutra.py`
 
 > **Scientific Honesty & Non-Clinical Notice:** SŪTRA explicitly tags results as `computed`, `database_retrieved`, `experimental`, `predicted`, `curated_educational`, `locally_edited`, `conceptual_animation`, `educational_simulation`, `conceptual_gel_estimate`, `lightweight_distance_tree`, or `heuristic`. It is **not** a clinical diagnostic device and does not claim pathogenicity, wet-lab binding specificity, full thermodynamic MD, or LLM-generated biological authority.
 

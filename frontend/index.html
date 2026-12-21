@@ -2524,6 +2524,7 @@
         <button class="tab-btn" id="tabBtnRestriction" role="tab" aria-selected="false" aria-controls="panel-restriction" data-tab="restriction" tabindex="-1">Restriction &amp; Gel</button>
         <button class="tab-btn" id="tabBtnPrimers" role="tab" aria-selected="false" aria-controls="panel-primers" data-tab="primers" tabindex="-1">Primer Lab</button>
         <button class="tab-btn" id="tabBtnAnnot" role="tab" aria-selected="false" aria-controls="panel-annot" data-tab="annot" tabindex="-1">Annotation Track</button>
+        <button class="tab-btn" id="tabBtnMotifs" role="tab" aria-selected="false" aria-controls="panel-motifs" data-tab="motifs" tabindex="-1">Motif Lab</button>
       </div>
 
       <div class="tab-panel active" id="panel-composition" role="tabpanel" aria-labelledby="tabBtnComp">
@@ -2606,6 +2607,33 @@
           <span id="annotFeatureInspector" style="font-size:12px;color:#334155;">Click any feature to inspect.</span>
         </div>
         <div id="annotSvgWrap" style="overflow-x:auto;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;padding:8px;"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-motifs" role="tabpanel" aria-labelledby="tabBtnMotifs">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <span style="font-size:12px;color:#475569;">Search exact, IUPAC-degenerate, or bounded regex motifs on both strands, plus CpG islands (<code>gardiner_garden_style_heuristic</code>) and tandem repeats.</span>
+          <button type="button" class="btn-clear-soft" id="clearMotifsBtn">Clear Motif Lab</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;" id="motifPresetChips" aria-label="Curated DNA motif presets"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:8px;">
+          <label style="font-size:12px;">Pattern (optional if preset chosen)<input id="motifPatternInput" type="text" class="mono" placeholder="e.g. TATAWAW or RCCATGG" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+          <label style="font-size:12px;">Mode<select id="motifModeSelect" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"><option value="iupac" selected>IUPAC Degenerate</option><option value="exact">Exact</option><option value="regex">Bounded Regex (ReDoS-safe)</option></select></label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px;font-size:12px;">
+          <label><input type="checkbox" id="motifIncludeRevChk" checked> Both strands (+ / −)</label>
+          <label><input type="checkbox" id="motifIncludeCpgChk" checked> CpG island heuristic</label>
+          <label><input type="checkbox" id="motifIncludeRepChk" checked> Tandem repeats / homopolymers</label>
+        </div>
+        <textarea id="motifSeqInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;" placeholder="Paste DNA sequence (or leave blank to reuse active Sequence Analysis sequence)..."></textarea>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+          <button type="button" id="motifScanBtn" class="btn-primary">Scan Motifs</button>
+          <button type="button" id="motifLoadSampleBtn" class="export-btn">Load Synthetic Promoter Demo</button>
+          <button type="button" id="motifSendToAnnotBtn" class="export-btn" disabled>Send Hits to Annotation Track</button>
+          <span id="motifStatus" style="font-size:12px;color:#475569;align-self:center;"></span>
+        </div>
+        <div id="motifError" class="error-msg" style="display:none;margin-top:8px;"></div>
+        <div id="motifSvgWrap" style="overflow-x:auto;margin-top:10px;"></div>
+        <div id="motifResults" style="margin-top:10px;overflow-x:auto;"></div>
       </div>
     </div>
   </div>
@@ -3844,6 +3872,23 @@
         <ul class="rna-assumptions-list" id="protAssumptionsList"></ul>
       </div>
     </div>
+
+    <div id="protMotifsCard" class="card" style="margin-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h3 style="margin:0;font-size:16px;color:#1a2634;">Motifs &amp; Hydropathy (Heuristic Scan)</h3>
+          <div style="font-size:11.5px;color:#64748b;">PROSITE-style pattern scan, Kyte-Doolittle TM window heuristic (≥ 1.6 / 19 aa, not TMHMM), low-complexity &amp; N-terminal signal hint.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="protMotifsScanBtn" class="btn-primary" style="padding:6px 12px;font-size:12px;">Scan Motifs &amp; TM</button>
+          <button type="button" id="clearProtMotifsBtn" class="btn-clear-soft">Clear</button>
+        </div>
+      </div>
+      <div id="protMotifPresetsBar" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+      <div id="protMotifsStatus" style="margin-top:6px;font-size:12px;color:#475569;"></div>
+      <div id="protMotifsSvgWrap" style="overflow-x:auto;margin-top:8px;"></div>
+      <div id="protMotifsResults" style="margin-top:10px;overflow-x:auto;"></div>
+    </div>
   </div>
 
   <!-- ================================================================== -->
@@ -4138,6 +4183,19 @@
           <button type="button" class="export-btn" id="structUndoEditBtn">Reset to Original</button>
         </div>
         <div id="structEditStatus" style="margin-top:6px; font-size:12px; color:#92400e;"></div>
+      </details>
+
+      <details id="structContactsPanel" style="margin-top:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:10px 14px;" open>
+        <summary style="cursor:pointer; font-size:13px; font-weight:700; color:#0c4a6e;">Binding-Pocket / Ligand Contact Inspector (<span class="prov-badge prov-inferred">geometric_contact_estimate</span>)</summary>
+        <p style="margin:6px 0 8px; font-size:11.5px; color:#0369a1;">Exact heavy-atom Euclidean distances around a ligand, residue, or chain (not binding affinity, docking, or QM H-bond calculation). Click any residue to focus in 3Dmol keeping your active style.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+          <label style="font-size:12px;">Target<select id="structContactTargetSelect" class="form-select" style="min-width:170px;"><option value="">Auto-pick ligand / chain</option></select></label>
+          <label style="font-size:12px;">Cutoff (Å): <strong id="structContactCutoffVal">4.5</strong><input id="structContactCutoffInput" type="range" min="1.5" max="8.0" step="0.1" value="4.5" style="display:block;width:140px;"></label>
+          <button type="button" id="structContactRunBtn" class="btn-primary" style="padding:6px 12px;font-size:12px;">Inspect Contacts</button>
+          <button type="button" id="clearStructContactsBtn" class="btn-clear-soft">Clear Contacts</button>
+        </div>
+        <div id="structContactStatus" style="margin-top:6px;font-size:12px;color:#0369a1;"></div>
+        <div id="structContactResults" style="margin-top:8px;overflow-x:auto;"></div>
       </details>
 
       <details style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
@@ -4938,6 +4996,16 @@
       <button type="button" class="home-action-card" data-home-go="pathways"><strong>7. Explore Pathways</strong><span>Reactions, Knowledge Graph &amp; Story</span></button>
       <button type="button" class="home-action-card" data-home-go="projects"><strong>8. Open Project</strong><span>Named workspaces &amp; lossless archives</span></button>
     </div>
+    <div class="card" id="homeDrop3dZone" tabindex="0" role="region" aria-label="Quick 3D Structure Drop Zone" style="border:2px dashed #60a5fa;background:#eff6ff;text-align:center;cursor:pointer;transition:background .15s;">
+      <strong style="font-size:14px;color:#1e3a8a;">Drop a Custom <code>.pdb</code>, <code>.mmcif</code>, <code>.cif</code>, or <code>.sdf</code> File Here</strong>
+      <div style="font-size:12px;color:#475569;margin:4px 0 8px;">Opens directly in Structure 3D with automatic style selection and Binding Contacts ready.</div>
+      <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+        <label class="export-btn" style="cursor:pointer;display:inline-flex;align-items:center;">Choose 3D File<input type="file" id="homeDrop3dInput" accept=".pdb,.ent,.cif,.mmcif,.sdf,.mol" style="display:none;"></label>
+        <button type="button" class="export-btn" id="homeComparePdbBtn">Quick Custom PDB vs PDB Compare</button>
+      </div>
+      <div id="homeDrop3dStatus" style="font-size:11.5px;color:#1d4ed8;margin-top:6px;"></div>
+    </div>
+
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
       <div class="card">
         <h3 style="margin:0 0 8px;font-size:14px;">Recent Projects</h3>

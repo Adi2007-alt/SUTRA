@@ -175,7 +175,7 @@ def test_sw_and_app_js_static_perf_sanity():
     js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
 
-    assert SUTRA_VERSION == "1.0.1"
+    assert tuple(int(x) for x in SUTRA_VERSION.split(".")) >= (1, 0, 1)
     m = re.search(r"sutra-app-shell-v(\d+)", sw)
     assert m and int(m.group(1)) >= 30
     assert "location.reload" not in sw

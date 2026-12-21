@@ -77,6 +77,7 @@ from databases.registry import fetch_from_provider, get_provider, get_provider_c
 from databases.store import DatasetNotFoundError, DatasetTooLargeError
 from databases.universal_search import suggest_provider_for_invalid_query, universal_search
 from dna.composition import at_content, gc_content, nucleotide_counts
+from dna.motifs import get_dna_motif_presets, scan_dna_motifs
 from dna.orf import rank_orfs_by_length, six_frame_orfs
 from dna.primers import analyze_primer_pair, design_primer_pairs
 from dna.replication import simulate_dna_replication
@@ -109,6 +110,7 @@ from protein.genetic_codes import (
     list_genetic_codes,
     translate_dna_with_table,
 )
+from protein.motifs import get_protein_motif_presets, scan_protein_motifs
 from protein.properties import analyze_protein_properties
 from protein.translator import translate
 from reporting.center import OptionalDependencyError, generate_report, import_sutra_zip
@@ -126,6 +128,7 @@ from rna.pipeline import central_dogma_analysis
 from rna.splicing import analyze_splicing
 from rna.transcription import normalize_dna_string
 from structure.bio_explain import explain_structure_part
+from structure.contacts import compute_structure_contacts
 from structure.editor import (
     StructureEditError,
     apply_structure_edits,
@@ -203,6 +206,8 @@ _IMMUTABLE_CACHE_EXACT = frozenset({
     "/api/v1/damage/catalog",
     "/api/v1/rna/ncrna/catalog",
     "/api/v1/dna/restriction/enzymes",
+    "/api/v1/dna/motifs/presets",
+    "/api/v1/protein/motifs/presets",
     "/api/v1/db/providers",
 })
 _IMMUTABLE_CACHE_PREFIXES = (
@@ -308,6 +313,28 @@ def _cached_ncrna_catalog_bytes() -> bytes:
 def _cached_restriction_enzymes_bytes() -> bytes:
     items = list_restriction_enzymes()
     return _serialize_json_bytes({"enzyme_count": len(items), "enzymes": items})
+
+
+@lru_cache(maxsize=1)
+def _cached_dna_motif_presets_bytes() -> bytes:
+    items = get_dna_motif_presets()
+    return _serialize_json_bytes({
+        "schema_version": "1.0",
+        "evidence_type": "curated_educational",
+        "preset_count": len(items),
+        "presets": items,
+    })
+
+
+@lru_cache(maxsize=1)
+def _cached_protein_motif_presets_bytes() -> bytes:
+    items = get_protein_motif_presets()
+    return _serialize_json_bytes({
+        "schema_version": "1.0",
+        "evidence_type": "heuristic_pattern_match — not functional validation",
+        "preset_count": len(items),
+        "presets": items,
+    })
 
 
 @lru_cache(maxsize=1)
@@ -3355,6 +3382,89 @@ def system_benchmark_endpoint(payload: dict[str, Any] = Body(default={})):
             batch_sizes=batches if isinstance(batches, list) else None,
         )
     except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# =========================================================================
+# M-MOTIF-PROTEIN-3D-CONTACTS (v1.1.0): Motif Lab, Protein Motifs, 3D Contacts
+# =========================================================================
+
+@app.get("/api/v1/dna/motifs/presets")
+def dna_motif_presets_endpoint():
+    """Return curated educational DNA motif presets (cached immutable catalog)."""
+    return Response(content=_cached_dna_motif_presets_bytes(), media_type="application/json")
+
+
+@app.post("/api/v1/dna/motifs/scan")
+def dna_motif_scan_endpoint(payload: dict[str, Any] = Body(...)):
+    """Scan DNA sequence for exact/IUPAC/bounded-regex motifs, CpG islands & tandem repeats."""
+    try:
+        return scan_dna_motifs(
+            sequence=str(payload.get("sequence") or ""),
+            pattern=payload.get("pattern"),
+            mode=str(payload.get("mode") or "iupac"),
+            preset_ids=payload.get("preset_ids") if isinstance(payload.get("preset_ids"), list) else None,
+            include_reverse_strand=bool(payload.get("include_reverse_strand", True)),
+            include_cpg=bool(payload.get("include_cpg", True)),
+            include_repeats=bool(payload.get("include_repeats", True)),
+            cpg_window=int(payload.get("cpg_window", 200)),
+            min_homopolymer=int(payload.get("min_homopolymer", 5)),
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/protein/motifs/presets")
+def protein_motif_presets_endpoint():
+    """Return curated PROSITE-style lightweight protein motif presets (cached immutable catalog)."""
+    return Response(content=_cached_protein_motif_presets_bytes(), media_type="application/json")
+
+
+@app.post("/api/v1/protein/motifs/scan")
+def protein_motif_scan_endpoint(payload: dict[str, Any] = Body(...)):
+    """Scan protein sequence for heuristic motifs, hydropathy/TM windows, low-complexity & signal hint."""
+    try:
+        return scan_protein_motifs(
+            sequence=str(payload.get("sequence") or ""),
+            preset_ids=payload.get("preset_ids") if isinstance(payload.get("preset_ids"), list) else None,
+            hydropathy_window=int(payload.get("hydropathy_window", 9)),
+            tm_window=int(payload.get("tm_window", 19)),
+            tm_threshold=float(payload.get("tm_threshold", 1.6)),
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/structure/contacts")
+def structure_contacts_endpoint(payload: dict[str, Any] = Body(...)):
+    """Compute geometric Euclidean heavy-atom contacts around a ligand, residue, or chain."""
+    structure_text = payload.get("structure_text")
+    sample_id = payload.get("sample_id")
+    if not structure_text and sample_id:
+        safe_id = str(sample_id).strip()
+        sample_path = Path(__file__).resolve().parent.parent / "sample_data" / "sample_insulin_b_chain_mini.pdb"
+        sample_map = {
+            "protein_mini": sample_path.read_text(encoding="utf-8") if sample_path.is_file() else "",
+            "dna_mini": _SYNTHETIC_DNA_SAMPLE_PDB,
+            "rna_mini": _SYNTHETIC_RNA_SAMPLE_PDB,
+        }
+        structure_text = sample_map.get(safe_id)
+        if not structure_text:
+            raise HTTPException(status_code=404, detail=f"Unknown sample structure '{safe_id}'.")
+    if not structure_text:
+        raise HTTPException(status_code=400, detail="Provide structure_text or a valid sample_id.")
+    try:
+        return compute_structure_contacts(
+            structure_text=str(structure_text),
+            target_resname=payload.get("target_resname"),
+            target_chain=payload.get("target_chain"),
+            target_resseq=payload.get("target_resseq"),
+            cutoff_angstrom=payload.get("cutoff_angstrom", 4.5),
+            fmt=payload.get("format"),
+            include_waters=bool(payload.get("include_waters", False)),
+            max_pairs=int(payload.get("max_pairs", 200)),
+        )
+    except (ValueError, TypeError, StructureParseError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 

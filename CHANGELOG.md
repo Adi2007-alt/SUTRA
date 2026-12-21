@@ -3,6 +3,18 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.1.0] — 2026-12-22 (M-MOTIF-PROTEIN-3D-CONTACTS)
+
+### Added & Changed
+- **M-MOTIF-PROTEIN-3D-CONTACTS**:
+  - Added pure-Python `dna/motifs.py` (Motif Laboratory): exact, IUPAC-degenerate, and ReDoS-safe bounded regex search on both strands with 1-based coordinates, curated educational presets (TATA-box `TATAWAW`, CAAT box, Kozak `RCCATGG`, Poly-A `AWTAAA`, Shine-Dalgarno `AGGAGG`), CpG island windowed heuristic (`gardiner_garden_style_heuristic`), and simple tandem repeat / homopolymer scan.
+  - Added pure-Python `protein/motifs.py`: curated PROSITE-style lightweight presets (N-glycosylation, PKC/CK2 phosphorylation, RGD, ATP/GTP P-loop, leucine zipper, C2H2 zinc finger — tagged `heuristic_pattern_match — not functional validation`), Kyte-Doolittle sliding-window hydropathy profile reusing `protein/chemistry.py`, putative TM window heuristic (`heuristic_window_not_TMHMM`), low-complexity entropy scan, and N-terminal hydrophobic signal-region hint.
+  - Added pure-Python `structure/contacts.py`: heavy-atom Euclidean contact inspector (`numpy` vectorized with pure-Python fallback, cutoff `1.5–8.0 Å`, default `4.5 Å`), returning contacting residues, closest atom pairs, distance stats, and honest `geometric_contact_estimate` provenance tag.
+  - Added FastAPI routes (top-level imports, registered ahead of `/`): `GET /api/v1/dna/motifs/presets` (`max-age=3600` + `lru_cache`), `POST /api/v1/dna/motifs/scan`, `GET /api/v1/protein/motifs/presets` (`max-age=3600` + `lru_cache`), `POST /api/v1/protein/motifs/scan`, and `POST /api/v1/structure/contacts`.
+  - Updated frontend (`sw.js` -> `sutra-app-shell-v31`): Motif Lab sub-tab with preset chips, inline-SVG track, and Annotation Track handoff; Protein Explorer Motifs & Hydropathy inline-SVG panel synced to Structure 3D; Structure 3D Binding Contacts panel preserving active 3Dmol.js representation; Home Dashboard drag-and-drop PDB/mmCIF/SDF zone and quick custom PDB-vs-PDB compare trigger.
+  - Added `tests/test_motifs_contacts.py` and updated `tests/test_perf_stability.py` version assertion to semver `>= (1, 0, 1)`.
+  - Bumped `SUTRA_VERSION` to `1.1.0` and Service Worker to `sutra-app-shell-v31` (`510 passed, 1 warning`).
+
 ## [1.0.1] — 2026-12-22 (M-PERF-STABILITY-V101)
 
 ### Fixed & Improved

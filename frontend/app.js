@@ -5248,6 +5248,9 @@
     if (assumpList && data.provenance) {
       assumpList.innerHTML = (data.provenance.assumptions || []).map((a) => `<li>${escHtml(a)}</li>`).join("");
     }
+    if (typeof window.__sutraPopulateContactTargets === "function") {
+      window.__sutraPopulateContactTargets(data);
+    }
   }
 
   async function runStructureParse() {
@@ -10454,6 +10457,401 @@
     }
 
     initUnifiedUxSync();
+
+    // =====================================================================
+    // v1.1.0: Motif Lab, Protein Motifs/TM, 3D Contacts, Home 3D Drop Zone
+    // =====================================================================
+    function initV110Features() {
+      // --- 1. DNA Motif Lab ---
+      let dnaPresetsLoaded = false;
+      let lastMotifHits = [];
+      const selectedDnaPresetIds = new Set();
+
+      async function loadDnaMotifPresets() {
+        if (dnaPresetsLoaded) return;
+        const bar = document.getElementById("motifPresetChips");
+        if (!bar) return;
+        try {
+          const data = await fetchJsonCached(`${API_URL}/api/v1/dna/motifs/presets`);
+          dnaPresetsLoaded = true;
+          bar.innerHTML = (data.presets || []).map((p) =>
+            `<button type="button" class="export-btn motif-preset-chip" data-preset-id="${escHtml(p.id)}" title="${escHtml(p.description || "")}" style="font-size:11px;padding:4px 8px;">${escHtml(p.name)} <code style="opacity:.8;">${escHtml(p.pattern)}</code></button>`
+          ).join("");
+          bar.querySelectorAll(".motif-preset-chip").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const pid = btn.getAttribute("data-preset-id");
+              if (!pid) return;
+              if (selectedDnaPresetIds.has(pid)) {
+                selectedDnaPresetIds.delete(pid);
+                btn.style.background = "";
+                btn.style.color = "";
+              } else {
+                selectedDnaPresetIds.add(pid);
+                btn.style.background = "#1d4ed8";
+                btn.style.color = "#ffffff";
+              }
+            });
+          });
+        } catch (e) {
+          bar.innerHTML = `<span style="font-size:11px;color:#b91c1c;">Could not load presets: ${escHtml(e.message || e)}</span>`;
+        }
+      }
+      document.getElementById("tabBtnMotifs")?.addEventListener("click", loadDnaMotifPresets);
+
+      function renderMotifSvg(data) {
+        const wrap = document.getElementById("motifSvgWrap");
+        if (!wrap) return;
+        const total = Math.max(1, data.sequence_length || 1);
+        const w = 780;
+        const hits = (data.hits || []).slice(0, 120);
+        const cpgs = (data.cpg_islands || []).slice(0, 20);
+        const reps = (data.tandem_repeats || []).slice(0, 40);
+        const h = 116;
+        const cpgSvg = cpgs.map((c) => {
+          const x = 24 + ((c.start - 1) / total) * (w - 48);
+          const cw = Math.max(4, (c.length / total) * (w - 48));
+          return `<rect x="${x.toFixed(1)}" y="24" width="${cw.toFixed(1)}" height="12" rx="2" fill="#0d9488" opacity="0.7"><title>CpG island ${c.start}-${c.end} (GC ${c.gc_percent}%, O/E ${c.obs_exp_cpg})</title></rect>`;
+        }).join("");
+        const repSvg = reps.map((r) => {
+          const x = 24 + ((r.start - 1) / total) * (w - 48);
+          const rw = Math.max(3, (r.length / total) * (w - 48));
+          return `<rect x="${x.toFixed(1)}" y="84" width="${rw.toFixed(1)}" height="10" rx="2" fill="#7c3aed" opacity="0.75"><title>${escHtml(r.type)} ${escHtml(r.unit)}x${r.copies} (${r.start}-${r.end})</title></rect>`;
+        }).join("");
+        const hitSvg = hits.map((ht) => {
+          const x = 24 + ((ht.start - 1) / total) * (w - 48);
+          const hw = Math.max(3, (ht.length / total) * (w - 48));
+          const y = ht.strand === "+" ? 46 : 64;
+          const fill = ht.strand === "+" ? "#2563eb" : "#ea580c";
+          return `<rect x="${x.toFixed(1)}" y="${y}" width="${hw.toFixed(1)}" height="12" rx="2" fill="${fill}"><title>${escHtml(ht.label)} (${ht.strand}) ${ht.start}-${ht.end}: ${escHtml(ht.matched_sequence)}</title></rect>`;
+        }).join("");
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:780px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
+          <text x="24" y="16" font-size="10" fill="#334155">1 bp</text>
+          <text x="${w - 24}" y="16" font-size="10" text-anchor="end" fill="#334155">${total} bp • Blue (+), Orange (−), Teal (CpG), Violet (Repeat)</text>
+          <line x1="24" y1="60" x2="${w - 24}" y2="60" stroke="#94a3b8" stroke-width="1.5"/>
+          ${cpgSvg}${hitSvg}${repSvg}
+          <text x="24" y="108" font-size="9" fill="#64748b">Showing up to 120 motif hits, 20 CpG islands, 40 repeats (curated_educational / gardiner_garden_style_heuristic).</text>
+        </svg>`;
+      }
+
+      document.getElementById("motifLoadSampleBtn")?.addEventListener("click", () => {
+        const inp = document.getElementById("motifSeqInput");
+        if (inp) {
+          inp.value =
+            "GCGCCCGGGCTATAAAAGGGGCCAATCGCCGGCGCCGGCGCCGGCGCCGGCGCCGGCGCCGGC" +
+            "AGGAGGAACCATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGGGG" +
+            "ACCTGACCCAGCCGCAGCCTTTGTGAACCAACACCTGTGCGGCTCACACCTGGTGGAAGCTCT" +
+            "CTACCTAGTGTGCGGGGAACGAGGCTTCTTCTACACACCCAAGACCCGCCGGGAGGCAGAGGA" +
+            "CCCGCCCGCGCGCGCGCGCGCCGCGGGCGCGCGCGGGGAAAAAACCCCCCGAATAAAGTGTGC";
+        }
+        loadDnaMotifPresets();
+      });
+
+      document.getElementById("motifScanBtn")?.addEventListener("click", async () => {
+        const errEl = document.getElementById("motifError");
+        const stEl = document.getElementById("motifStatus");
+        const outEl = document.getElementById("motifResults");
+        if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+        const seq = (document.getElementById("motifSeqInput")?.value || "").trim()
+          || (currentSequenceDetail && currentSequenceDetail.sequence)
+          || "";
+        if (!seq) {
+          if (errEl) { errEl.textContent = "Paste a DNA sequence or run Sequence Analysis first."; errEl.style.display = "block"; }
+          return;
+        }
+        const pattern = (document.getElementById("motifPatternInput")?.value || "").trim() || null;
+        const mode = document.getElementById("motifModeSelect")?.value || "iupac";
+        const preset_ids = Array.from(selectedDnaPresetIds);
+        const include_reverse_strand = Boolean(document.getElementById("motifIncludeRevChk")?.checked);
+        const include_cpg = Boolean(document.getElementById("motifIncludeCpgChk")?.checked);
+        const include_repeats = Boolean(document.getElementById("motifIncludeRepChk")?.checked);
+        if (stEl) stEl.innerHTML = `<span class="sutra-inline-spinner"></span> Scanning motifs...`;
+        try {
+          const res = await fetch(`${API_URL}/api/v1/dna/motifs/scan`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sequence: seq, pattern, mode, preset_ids, include_reverse_strand, include_cpg, include_repeats }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          lastMotifHits = data.hits || [];
+          const sendBtn = document.getElementById("motifSendToAnnotBtn");
+          if (sendBtn) sendBtn.disabled = lastMotifHits.length === 0;
+          if (stEl) stEl.textContent = `${data.hit_count} motif hit(s), ${data.cpg_island_count} CpG island(s), ${data.repeat_count} repeat(s).`;
+          renderMotifSvg(data);
+          if (outEl) {
+            const rows = (data.hits || []).slice(0, 100).map((h) =>
+              `<tr><td>${escHtml(h.label)}</td><td>${escHtml(h.strand)}</td><td class="mono">${h.start}–${h.end}</td><td class="mono">${escHtml(h.matched_sequence)}</td></tr>`
+            ).join("");
+            const cpgHtml = (data.cpg_islands || []).length
+              ? `<div style="margin-top:8px;font-size:12px;"><strong>CpG Islands (${escHtml(data.cpg_method)}):</strong> ` +
+                data.cpg_islands.map((c) => `${c.start}–${c.end} (GC ${c.gc_percent}%, O/E ${c.obs_exp_cpg})`).join(" • ") + `</div>`
+              : "";
+            const repHtml = (data.tandem_repeats || []).length
+              ? `<div style="margin-top:6px;font-size:12px;"><strong>Repeats/Homopolymers:</strong> ` +
+                data.tandem_repeats.slice(0, 20).map((r) => `${escHtml(r.unit)}×${r.copies} @${r.start}`).join(", ") + `</div>`
+              : "";
+            outEl.innerHTML = (rows
+              ? `<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th>Motif</th><th>Strand</th><th>Coords (1-based)</th><th>Match</th></tr></thead><tbody>${rows}</tbody></table>`
+              : `<div style="font-size:12px;color:#475569;">No motif hits found for the selected pattern/presets.</div>`) + cpgHtml + repHtml;
+          }
+        } catch (e) {
+          if (stEl) stEl.textContent = "";
+          if (errEl) { errEl.textContent = e.message || String(e); errEl.style.display = "block"; }
+        }
+      });
+
+      document.getElementById("motifSendToAnnotBtn")?.addEventListener("click", () => {
+        if (!lastMotifHits.length) return;
+        const existing = Array.isArray(window.__sutraLoadedAnnotations) ? window.__sutraLoadedAnnotations : [];
+        const added = lastMotifHits.slice(0, 100).map((h) => ({
+          id: h.label,
+          type: "motif",
+          start_1based: h.start,
+          end_1based: h.end,
+          strand: h.strand,
+        }));
+        window.__sutraLoadedAnnotations = existing.concat(added);
+        document.getElementById("tabBtnAnnot")?.click();
+        if (typeof window.__sutraRefreshAnnotTrack === "function") window.__sutraRefreshAnnotTrack();
+      });
+
+      document.getElementById("clearMotifsBtn")?.addEventListener("click", () => {
+        lastMotifHits = [];
+        selectedDnaPresetIds.clear();
+        document.querySelectorAll(".motif-preset-chip").forEach((b) => { b.style.background = ""; b.style.color = ""; });
+        ["motifPatternInput", "motifSeqInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+        const sendBtn = document.getElementById("motifSendToAnnotBtn"); if (sendBtn) sendBtn.disabled = true;
+        ["motifSvgWrap", "motifResults", "motifStatus"].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+        const errEl = document.getElementById("motifError"); if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+      });
+
+      // --- 2. Protein Motifs & Hydropathy (SVG + Structure 3D sync) ---
+      let protPresetsLoaded = false;
+      async function loadProtMotifPresets() {
+        if (protPresetsLoaded) return;
+        const bar = document.getElementById("protMotifPresetsBar");
+        if (!bar) return;
+        try {
+          const data = await fetchJsonCached(`${API_URL}/api/v1/protein/motifs/presets`);
+          protPresetsLoaded = true;
+          bar.innerHTML = (data.presets || []).map((p) =>
+            `<span class="mut-notation-chip" title="${escHtml(p.description || "")}">${escHtml(p.name)} <code>${escHtml(p.prosite)}</code></span>`
+          ).join("");
+        } catch (_) {}
+      }
+      navProteinBtn?.addEventListener("click", loadProtMotifPresets);
+
+      function renderProtMotifsSvg(data) {
+        const wrap = document.getElementById("protMotifsSvgWrap");
+        if (!wrap) return;
+        const prof = data.hydropathy_profile || [];
+        const len = Math.max(1, data.sequence_length || 1);
+        const w = 780, h = 150, padL = 38, padR = 16, padT = 16, padB = 26;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        const xOf = (pos) => padL + ((pos - 1) / Math.max(1, len - 1)) * pw;
+        const yOf = (val) => padT + ((4.5 - Math.max(-4.5, Math.min(4.5, val))) / 9.0) * ph;
+        const pts = prof.map((p) => `${xOf(p.position).toFixed(1)},${yOf(p.score).toFixed(1)}`).join(" ");
+        const tmBands = (data.putative_tm_windows || []).map((t) =>
+          `<rect x="${xOf(t.start).toFixed(1)}" y="${padT}" width="${Math.max(4, xOf(t.end) - xOf(t.start)).toFixed(1)}" height="${ph}" fill="#f59e0b" opacity="0.22"><title>Putative TM window ${t.start}-${t.end} (mean KD ${t.mean_region_kd})</title></rect>`
+        ).join("");
+        const yZero = yOf(0), yTm = yOf(data.tm_threshold || 1.6);
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:780px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;">
+          ${tmBands}
+          <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${w - padR}" y2="${yZero.toFixed(1)}" stroke="#94a3b8" stroke-dasharray="3,3"/>
+          <line x1="${padL}" y1="${yTm.toFixed(1)}" x2="${w - padR}" y2="${yTm.toFixed(1)}" stroke="#dc2626" stroke-dasharray="4,3"/>
+          <text x="${w - padR - 2}" y="${(yTm - 4).toFixed(1)}" font-size="9" text-anchor="end" fill="#dc2626">TM heuristic ≥ ${escHtml(data.tm_threshold || 1.6)}</text>
+          <polyline points="${pts}" fill="none" stroke="#0284c7" stroke-width="2"/>
+          <text x="6" y="${padT + 8}" font-size="9" fill="#475569">+4.5</text>
+          <text x="12" y="${yZero + 3}" font-size="9" fill="#475569">0</text>
+          <text x="6" y="${h - padB}" font-size="9" fill="#475569">−4.5</text>
+          <text x="${padL}" y="${h - 8}" font-size="9" fill="#64748b">Residue 1</text>
+          <text x="${w - padR}" y="${h - 8}" font-size="9" text-anchor="end" fill="#64748b">${len} aa</text>
+        </svg>`;
+      }
+
+      document.getElementById("protMotifsScanBtn")?.addEventListener("click", async () => {
+        loadProtMotifPresets();
+        const stEl = document.getElementById("protMotifsStatus");
+        const outEl = document.getElementById("protMotifsResults");
+        const seq = (lastProtResult && lastProtResult.sequence)
+          || (document.getElementById("protSeqInput")?.value || "").trim();
+        if (!seq) {
+          if (stEl) stEl.textContent = "Paste or analyze a protein sequence first.";
+          return;
+        }
+        const win = Number(document.getElementById("protWindowInput")?.value || 9);
+        if (stEl) stEl.innerHTML = `<span class="sutra-inline-spinner"></span> Scanning protein motifs &amp; hydropathy...`;
+        try {
+          const res = await fetch(`${API_URL}/api/v1/protein/motifs/scan`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sequence: seq, hydropathy_window: win }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const sig = data.signal_region_hint || {};
+          if (stEl) {
+            stEl.textContent = `${data.hit_count} heuristic motif hit(s) • ${(data.putative_tm_windows || []).length} putative TM window(s) • ` +
+              `Low-complexity: ${(data.low_complexity_regions || []).length} • N-term signal hint: ${sig.detected ? `YES (${sig.best_window_start}-${sig.best_window_end}, KD ${sig.best_window_mean_kd})` : "No"}`;
+          }
+          renderProtMotifsSvg(data);
+          if (outEl) {
+            const rows = (data.hits || []).map((h) =>
+              `<tr class="prot-motif-row" data-pos="${h.start}" style="cursor:pointer;" title="Click to highlight residue ${h.start} in Protein & 3D"><td>${escHtml(h.name)}</td><td class="mono">${h.start}–${h.end}</td><td class="mono">${escHtml(h.matched_sequence)}</td><td><span class="prov-badge prov-inferred">heuristic</span></td></tr>`
+            ).join("");
+            outEl.innerHTML = rows
+              ? `<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th>Motif</th><th>Residues</th><th>Match</th><th>Evidence</th></tr></thead><tbody>${rows}</tbody></table>`
+              : `<div style="font-size:12px;color:#475569;">No PROSITE-style preset motif hits found.</div>`;
+            outEl.querySelectorAll(".prot-motif-row").forEach((tr) => {
+              tr.addEventListener("click", () => {
+                const pos = Number(tr.getAttribute("data-pos"));
+                if (typeof window.__sutraFocus3dResidue === "function") {
+                  window.__sutraFocus3dResidue(pos, seq[pos - 1] || "A", {});
+                }
+                const btn = document.querySelector(`.prot-residue-btn[data-res-pos="${pos}"]`);
+                if (btn) btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+              });
+            });
+          }
+        } catch (e) {
+          if (stEl) stEl.textContent = "Error: " + (e.message || e);
+        }
+      });
+
+      document.getElementById("clearProtMotifsBtn")?.addEventListener("click", () => {
+        ["protMotifsStatus", "protMotifsSvgWrap", "protMotifsResults"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = "";
+        });
+      });
+
+      // --- 3. Structure 3D Binding Contacts ---
+      window.__sutraPopulateContactTargets = (data) => {
+        const sel = document.getElementById("structContactTargetSelect");
+        if (!sel) return;
+        const opts = [`<option value="">Auto-pick first ligand</option>`];
+        (data.ligands || []).forEach((l) => {
+          const val = JSON.stringify({ resname: l.name, chain: l.chain_id, resseq: l.resseq });
+          opts.push(`<option value="${escHtml(val)}">Ligand ${escHtml(l.name)} (${escHtml(l.chain_id)}:${escHtml(l.resseq)})</option>`);
+        });
+        (data.chains || []).forEach((c) => {
+          const val = JSON.stringify({ chain: c.chain_id });
+          opts.push(`<option value="${escHtml(val)}">Chain ${escHtml(c.chain_id)} (${escHtml(c.molecule_type)})</option>`);
+        });
+        sel.innerHTML = opts.join("");
+      };
+
+      const cutSlider = document.getElementById("structContactCutoffInput");
+      const cutVal = document.getElementById("structContactCutoffVal");
+      if (cutSlider && cutVal) {
+        cutSlider.addEventListener("input", () => { cutVal.textContent = Number(cutSlider.value).toFixed(1); });
+      }
+
+      document.getElementById("structContactRunBtn")?.addEventListener("click", async () => {
+        const stEl = document.getElementById("structContactStatus");
+        const outEl = document.getElementById("structContactResults");
+        if (!lastStructText) {
+          if (stEl) stEl.textContent = "Load a PDB/mmCIF structure first.";
+          return;
+        }
+        const rawSel = document.getElementById("structContactTargetSelect")?.value || "";
+        let target = {};
+        if (rawSel) {
+          try { target = JSON.parse(rawSel); } catch (_) {}
+        }
+        const cutoff = Number(document.getElementById("structContactCutoffInput")?.value || 4.5);
+        if (stEl) stEl.innerHTML = `<span class="sutra-inline-spinner"></span> Computing heavy-atom distances...`;
+        try {
+          const res = await fetch(`${API_URL}/api/v1/structure/contacts`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              structure_text: lastStructText,
+              format: lastStructFormat || "auto",
+              target_resname: target.resname || null,
+              target_chain: target.chain || null,
+              target_resseq: target.resseq != null ? target.resseq : null,
+              cutoff_angstrom: cutoff,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const stats = data.distance_stats;
+          if (stEl) {
+            stEl.textContent = `${data.contacting_residue_count} contacting residue(s), ${data.total_contact_pairs} heavy-atom pair(s) ≤ ${data.cutoff_angstrom} Å` +
+              (stats ? ` • min ${stats.min} Å, median ${stats.median} Å, mean ${stats.mean} Å` : "");
+          }
+          if (outEl) {
+            const rows = (data.contacting_residues || []).slice(0, 120).map((r) =>
+              `<tr class="contact-res-row" data-chain="${escHtml(r.chain)}" data-resseq="${r.resseq}" data-resname="${escHtml(r.resname)}" style="cursor:pointer;" title="Focus ${escHtml(r.chain)}:${escHtml(r.resname)} ${r.resseq} in 3D"><td>${escHtml(r.chain)}:${escHtml(r.resname)} ${escHtml(r.res_label)}</td><td>${r.min_distance_angstrom.toFixed(3)} Å</td><td>${escHtml(r.closest_target_atom)} ↔ ${escHtml(r.closest_env_atom)}</td><td>${r.contact_atom_pair_count}</td></tr>`
+            ).join("");
+            outEl.innerHTML = rows
+              ? `<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th>Residue</th><th>Min Dist</th><th>Closest Atoms</th><th>Pairs</th></tr></thead><tbody>${rows}</tbody></table>`
+              : `<div style="font-size:12px;color:#475569;">No contacting residues within ${escHtml(cutoff)} Å.</div>`;
+            outEl.querySelectorAll(".contact-res-row").forEach((tr) => {
+              tr.addEventListener("click", () => {
+                const ch = tr.getAttribute("data-chain");
+                const rs = Number(tr.getAttribute("data-resseq"));
+                const rn = tr.getAttribute("data-resname");
+                structActiveSelection = { chain: ch, resseq: rs, resname: rn, record_type: "ATOM", bonds: [] };
+                if (structViewer) {
+                  applyStructStyle(ch, rs);
+                  structViewer.zoomTo({ chain: ch, resi: rs });
+                  structViewer.render();
+                }
+              });
+            });
+          }
+        } catch (e) {
+          if (stEl) stEl.textContent = "Error: " + (e.message || e);
+        }
+      });
+
+      document.getElementById("clearStructContactsBtn")?.addEventListener("click", () => {
+        ["structContactStatus", "structContactResults"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = "";
+        });
+      });
+
+      // --- 4. Home Dashboard 3D Drag & Drop Zone ---
+      const dropZone = document.getElementById("homeDrop3dZone");
+      const dropInput = document.getElementById("homeDrop3dInput");
+      const dropStatus = document.getElementById("homeDrop3dStatus");
+      function openDropped3dFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const raw = String(reader.result || "");
+          if (structRawInput) structRawInput.value = raw;
+          if (structFileInput) structFileInput.value = "";
+          if (dropStatus) dropStatus.textContent = `Opening ${file.name} in Structure 3D...`;
+          switchView("structure");
+          runStructureParse();
+        };
+        reader.readAsText(file);
+      }
+      if (dropZone) {
+        dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.style.background = "#dbeafe"; });
+        dropZone.addEventListener("dragleave", () => { dropZone.style.background = "#eff6ff"; });
+        dropZone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dropZone.style.background = "#eff6ff";
+          const f = e.dataTransfer?.files?.[0];
+          if (f) openDropped3dFile(f);
+        });
+      }
+      dropInput?.addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (f) openDropped3dFile(f);
+      });
+      document.getElementById("homeComparePdbBtn")?.addEventListener("click", () => {
+        switchView("compare");
+        const structBtn = document.querySelector('[data-cmp-entity="structure"], [data-entity="structure"]');
+        if (structBtn) structBtn.click();
+      });
+    }
+    initV110Features();
 
     // 2. Reference catalogs are lazy-loaded & cached on demand when tabs open
     // (Codons, Biology, Pathways, Databases, ncRNA).

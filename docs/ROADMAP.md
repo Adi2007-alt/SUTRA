@@ -77,6 +77,7 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 1 - independent, foundational
 
+- [DONE] M-MOTIF-PROTEIN-3D-CONTACTS-V110: DNA Motif Lab (`dna/motifs.py`), protein heuristic motifs/TM/signal scan (`protein/motifs.py`), 3D heavy-atom ligand contact inspector (`structure/contacts.py`), Home 3D drop zone. 510 tests passing, SW `v31`.
 - [DONE] M-TEST-AUDIT-V12: Audited v0.11 features, fixed stale `rnaSeqInput` handoff ID, escaped 3 `innerHTML` interpolations, fixed `bio_explain.py` ligand-braces `.format()` edge case, added live smoke & DOM-ID regression tests (`tests/test_v12_audit.py`). 380 tests passing.
 - [DONE] M-CLEAR-ALL-TABS: Added consistent Clear/Reset bars across all 10 tabs, non-destructive filter resets + confirmed destructive actions on History/Data Library/SQLite cache, Delete Selected (with confirm), and header `Reset Workspace` action.
 - [DONE] M-UNIVERSAL-COMPARE: Added pure-Python `comparison/universal.py` (DNA, RNA with logged T→U, Protein with MW/pI/charge/GRAVY/class deltas & substitutions, Small Molecule SDF/MOL/MOL2/XYZ/JSON with element diff & no fake Tanimoto, 3D Structure PDB/mmCIF with chain alignment & NumPy Kabsch CA/P RMSD), `/api/v1/compare/universal` + `/api/v1/compare/samples/{entity_type}`, unified `Compare` tab with dual 3Dmol.js views & Library pickers, and `tests/test_universal_compare.py`. 392 tests passing.

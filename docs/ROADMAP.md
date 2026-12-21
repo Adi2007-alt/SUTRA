@@ -29,19 +29,22 @@ that vision into ordered, dependency-aware, testable milestones.
 - Platform Foundation: Dataset, Workspace, provenance auditing, and ZIP export foundation.
 - API: FastAPI versioned routes (`/api/v1/health`, `/analyze`, `/analyze/detail`,
   `/compare`, `/align`, `/rna/transcribe`, `/mutation/analyze`, `/protein/analyze`,
-  `/genetic-codes`, `/codons`, `/amino-acids`, `/structure/sample`, `/structure/parse`,
-  `/structure/map-sequence`, `/db/ncbi/{acc}`, `/db/uniprot/{acc}`, `/db/pdb/{id}`,
-  `/db/cache/stats`, `/db/cache`, and all `/export/*` routes).
-- Frontend: responsive vanilla JS PWA (service worker v15) covering Sequence Analysis,
+  `/genetic-codes`, `/codons`, `/amino-acids`, `/structure/sample`, `/structure/samples`,
+  `/structure/parse`, `/structure/edit`, `/structure/measure`, `/structure/explain`,
+  `/structure/map-sequence`, `/db/providers`, `/db/universal-search`, `/db/fetch`,
+  `/db/ncbi/{acc}`, `/db/uniprot/{acc}`, `/db/pdb/{id}`, `/db/cache/stats`, `/db/cache`,
+  `/history*`, `/library*`, and all `/export/*` routes).
+- Frontend: responsive vanilla JS PWA (service worker v17) covering Sequence Analysis,
   Comparison & Gapped Alignment, Codon Explorer, Central Dogma / RNA, Mutation Lab,
-  Protein Explorer, Structure 3D (pinned 3Dmol.js v2.5.5, backbone auto-fallback,
-  raw PDB/mmCIF & PNG exports), dynamic Databases DataHub (12 providers + facet
-  picker + provenance badges), persistent Fetch History tab, Unified Data Library
-  tab (multi-file drag-and-drop import, smart routing, Bulk Export ZIP), Active Trace
-  handoffs, collapsible Trace History & Provenance Inspector, and universal JSON exports.
+  Protein Explorer, viewer-first Structure 3D (2-column 3Dmol.js v2.5.5 + Interactive
+  Part Inspector with click-to-explain, direct live PDB buttons, non-destructive edits),
+  4-box auto-routing Databases tab (NCBI, UniProt, RCSB PDB, Universal Search),
+  persistent Fetch History tab with Destination Picker dropdown, Unified Data Library
+  tab (multi-file/ZIP import, smart routing, Bulk Export ZIP), top-right toast
+  notifications with quick-switch chips, Active Trace handoffs, and universal JSON exports.
 - Quality & CI: AST architecture boundary tests, full insulin end-to-end smoke test,
-  and `.github/workflows/ci.yml` (Python 3.12–3.14 + Node JS check).
-- Tests: 305 total, all passing (0 errors, 1 known Starlette httpx deprecation warning).
+  bio-explain & UX-reset contract tests, and `.github/workflows/ci.yml` (Python 3.12–3.14 + Node JS check).
+- Tests: 374 total, all passing (0 errors, 1 known Starlette httpx deprecation warning).
 - Git: clean history, one commit per verified unit of work.
 
 ## Architecture decisions locked in now

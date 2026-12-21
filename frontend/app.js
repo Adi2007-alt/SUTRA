@@ -46,6 +46,57 @@
     }
   }
 
+  function showToast(message, chips = [], durationMs = 7500) {
+    const container = document.getElementById("sutraToastContainer");
+    if (!container) return;
+    const toast = document.createElement("div");
+    toast.className = "sutra-toast";
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex; justify-content:space-between; align-items:flex-start; gap:8px;";
+    const msgEl = document.createElement("div");
+    msgEl.style.flex = "1";
+    msgEl.textContent = String(message || "");
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "sutra-toast-close";
+    closeBtn.setAttribute("aria-label", "Dismiss notification");
+    closeBtn.textContent = "×";
+    closeBtn.addEventListener("click", () => toast.remove());
+    row.appendChild(msgEl);
+    row.appendChild(closeBtn);
+    toast.appendChild(row);
+
+    if (Array.isArray(chips) && chips.length) {
+      const chipRow = document.createElement("div");
+      chipRow.className = "sutra-toast-chips";
+      const lbl = document.createElement("span");
+      lbl.style.cssText = "font-size:10.5px; color:#94a3b8;";
+      lbl.textContent = "Also open in:";
+      chipRow.appendChild(lbl);
+      chips.forEach((chip) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "sutra-toast-chip";
+        b.textContent = chip.label;
+        b.addEventListener("click", () => {
+          if (typeof chip.onClick === "function") chip.onClick();
+          toast.remove();
+        });
+        chipRow.appendChild(b);
+      });
+      toast.appendChild(chipRow);
+    }
+    container.appendChild(toast);
+    while (container.children.length > 4) {
+      container.firstElementChild.remove();
+    }
+    if (durationMs > 0) {
+      setTimeout(() => {
+        if (toast.parentNode) toast.remove();
+      }, durationMs);
+    }
+  }
+
   // =========================================================================
   // 2. Global State Variables
   // =========================================================================
@@ -56,6 +107,19 @@
   let lastCompareResult = null;
   let lastAlignResult = null;
   let traceHistory = [];
+  let stashedUniprotFeatures = { accession: null, features: [], sequence: "" };
+
+  function updateStructUniProtBadge() {
+    const badge = document.getElementById("structUniProtBadge");
+    if (!badge) return;
+    if (stashedUniprotFeatures.features && stashedUniprotFeatures.features.length) {
+      badge.style.display = "inline-block";
+      badge.textContent = `UniProt ${stashedUniprotFeatures.accession || ""} (${stashedUniprotFeatures.features.length} features)`;
+      badge.title = "Matching UniProt curated features will automatically appear in the 3D Interactive Part Inspector.";
+    } else {
+      badge.style.display = "none";
+    }
+  }
 
   function exportReproducibleJson(analysisType, data, provenance, parameters, filenameBase) {
     const envelope = {
@@ -3693,9 +3757,313 @@
   const CHAIN_COLORS = ["#38bdf8", "#4ade80", "#f59e0b", "#c084fc", "#f87171", "#2dd4bf", "#facc15"];
   const BASE_COLORS = { A: "#22c55e", DA: "#22c55e", ADE: "#22c55e", T: "#ef4444", DT: "#ef4444", THY: "#ef4444", U: "#f97316", DU: "#f97316", URA: "#f97316", PSU: "#f97316", G: "#eab308", DG: "#eab308", GUA: "#eab308", C: "#3b82f6", DC: "#3b82f6", CYT: "#3b82f6" };
 
+  function partBadgeMeta(category) {
+    const c = String(category || "").toUpperCase();
+    if (c === "AMINO ACID") return "part-amino";
+    if (c === "DNA BASE") return "part-dna";
+    if (c === "RNA BASE") return "part-rna";
+    if (c === "ION / COFACTOR") return "part-ion";
+    if (c === "WATER") return "part-water";
+    if (c === "DISULFIDE") return "part-disulfide";
+    return "part-ligand";
+  }
+
+  function evidenceBadgeMeta(evType) {
+    const e = String(evType || "general_biochemistry").toLowerCase();
+    if (e === "curated_annotation") return { label: "CURATED ANNOTATION", cls: "prov-curated" };
+    if (e === "structure_derived") return { label: "STRUCTURE-DERIVED", cls: "prov-inferred" };
+    return { label: "GENERAL BIOCHEMISTRY", cls: "prov-computed" };
+  }
+
+  function findNearbyAtoms(chain, resname, resseq, x, y, z, maxDist = 3.5) {
+    if (!lastStructData || !Array.isArray(lastStructData.atoms) || x == null || y == null || z == null) return [];
+    const tx = Number(x), ty = Number(y), tz = Number(z);
+    if (!Number.isFinite(tx) || !Number.isFinite(ty) || !Number.isFinite(tz)) return [];
+    const rUpper = String(resname || "").toUpperCase();
+    const out = [];
+    for (const a of lastStructData.atoms) {
+      if (String(a.chain || "") === String(chain || "") && String(a.resname || "").toUpperCase() === rUpper && String(a.resseq) === String(resseq)) {
+        continue;
+      }
+      const dx = Number(a.x) - tx, dy = Number(a.y) - ty, dz = Number(a.z) - tz;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d <= maxDist) {
+        out.push({
+          chain: a.chain,
+          resname: a.resname,
+          resseq: a.resseq,
+          icode: a.icode || "",
+          name: a.name,
+          element: a.element,
+          x: a.x,
+          y: a.y,
+          z: a.z,
+          distance_angstrom: Number(d.toFixed(2)),
+        });
+      }
+    }
+    out.sort((u, v) => u.distance_angstrom - v.distance_angstrom);
+    return out.slice(0, 24);
+  }
+
+  function findNeighborGap(chainId, resseq) {
+    if (!lastStructData || resseq == null) return null;
+    const ch = (lastStructData.chains || []).find((c) => c.chain_id === chainId);
+    if (!ch || !Array.isArray(ch.gaps)) return null;
+    const rNum = Number(resseq);
+    for (const g of ch.gaps) {
+      const aNum = parseInt(String(g.after_res_label || ""), 10);
+      const bNum = parseInt(String(g.before_res_label || ""), 10);
+      if ((Number.isFinite(aNum) && Math.abs(rNum - aNum) <= 1) || (Number.isFinite(bNum) && Math.abs(rNum - bNum) <= 1)) {
+        return g;
+      }
+    }
+    return null;
+  }
+
+  function highlightExplanationIn3D(selection, coordination) {
+    if (!structViewer || !selection) return;
+    try {
+      structViewer.removeAllShapes();
+      structViewer.removeAllLabels();
+      applyStructStyle(selection.chain, selection.resseq);
+      const bonds = Array.isArray(coordination) ? coordination : [];
+      bonds.forEach((b) => {
+        if ((b.type === "disulfide_bond" || b.type === "coordination_or_contact") && b.partner_chain && b.partner_res_label) {
+          const pRes = parseInt(String(b.partner_res_label), 10);
+          if (Number.isFinite(pRes)) {
+            structViewer.addStyle(
+              { chain: b.partner_chain, resi: pRes },
+              { stick: { color: b.type === "disulfide_bond" ? "#f97316" : "#38bdf8", radius: 0.28 }, sphere: { color: b.type === "disulfide_bond" ? "#f97316" : "#38bdf8", scale: 0.35 } }
+            );
+          }
+        }
+      });
+      structViewer.render();
+    } catch (_) {}
+  }
+
+  async function applyQuickRemoveEdit(editPayload, description) {
+    if (!lastStructText) return;
+    const noteEl = document.getElementById("structInspectorEditNote");
+    if (noteEl) {
+      noteEl.style.display = "block";
+      noteEl.textContent = `Applying local preview edit (${description})...`;
+    }
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/structure/edit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: lastStructText,
+          format: lastStructFormat,
+          ...editPayload,
+        }),
+      });
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (noteEl) noteEl.textContent = `Edit error: ${data.detail || "Failed."}`;
+        return;
+      }
+      lastStructText = data.edited_text;
+      lastStructFormat = data.format;
+      renderStructureData(data.parsed_structure);
+      const undoBtn = document.getElementById("structInspectorUndoBtn");
+      if (undoBtn) undoBtn.style.display = "inline-flex";
+      if (noteEl) noteEl.textContent = `LOCALLY EDITED: ${description} (${data.removed_atoms} atom(s) removed; original preserved).`;
+      showToast(`Preview updated: ${description} (original preserved).`, [], 5000);
+      await render3DStructure(lastStructText, lastStructFormat);
+    } catch (err) {
+      if (noteEl) noteEl.textContent = `Edit failed: ${err.message}`;
+    }
+  }
+
+  function renderPartInspector(explain, rawAtom) {
+    const emptyEl = document.getElementById("structInspectorEmpty");
+    const contentEl = document.getElementById("structInspectorContent");
+    const badgesEl = document.getElementById("structInspectorBadges");
+    const titleEl = document.getElementById("structInspectorTitle");
+    const coordsEl = document.getElementById("structInspectorCoords");
+    const roleEl = document.getElementById("structInspectorRole");
+    const whatIfEl = document.getElementById("structInspectorWhatIf");
+    const bondsBox = document.getElementById("structInspectorBondsBox");
+    const bondsList = document.getElementById("structInspectorBondsList");
+    const actionsEl = document.getElementById("structInspectorActions");
+    const discEl = document.getElementById("structInspectorDisclaimer");
+    const undoBtn = document.getElementById("structInspectorUndoBtn");
+
+    if (!contentEl || !explain) return;
+    if (emptyEl) emptyEl.style.display = "none";
+    contentEl.style.display = "flex";
+    if (undoBtn) {
+      const isEdited = lastStructData && lastStructData.provenance && lastStructData.provenance.source_type === "locally_edited";
+      undoBtn.style.display = isEdited ? "inline-flex" : "none";
+    }
+
+    const ev = evidenceBadgeMeta(explain.evidence_type);
+    const partCls = partBadgeMeta(explain.category);
+    if (badgesEl) {
+      badgesEl.innerHTML =
+        `<span class="part-badge ${partCls}">${escHtml(explain.category || "PART")}</span>` +
+        `<span class="prov-badge ${ev.cls}">${escHtml(ev.label)}</span>`;
+    }
+    if (titleEl) titleEl.textContent = explain.title || "Selected Part";
+    if (coordsEl) {
+      const sel = explain.selection || {};
+      const parts = [];
+      if (sel.atom_name) parts.push(`Atom ${sel.atom_name} (${sel.element || "?"})`);
+      if (rawAtom && rawAtom.x != null) parts.push(`XYZ (${Number(rawAtom.x).toFixed(2)}, ${Number(rawAtom.y).toFixed(2)}, ${Number(rawAtom.z).toFixed(2)})`);
+      if (rawAtom && rawAtom.b != null) parts.push(`B/pLDDT ${Number(rawAtom.b).toFixed(1)}`);
+      coordsEl.textContent = parts.join(" • ");
+    }
+    if (roleEl) roleEl.textContent = explain.role || "—";
+    if (whatIfEl) whatIfEl.textContent = explain.what_if_removed || "—";
+
+    const bonds = explain.coordination_or_bonds || [];
+    if (bondsBox && bondsList) {
+      if (bonds.length) {
+        bondsBox.style.display = "block";
+        bondsList.innerHTML = bonds.map((b) => `<li>${escHtml(b.summary || "")}</li>`).join("");
+      } else {
+        bondsBox.style.display = "none";
+        bondsList.innerHTML = "";
+      }
+    }
+
+    if (actionsEl) {
+      actionsEl.innerHTML = "";
+      const sel = explain.selection || {};
+      const rn = String(sel.resname || "").toUpperCase();
+      const chId = sel.chain || "A";
+
+      // Primary non-destructive remove preview button when ligand/ion/water
+      const actions = Array.isArray(explain.suggested_actions) ? explain.suggested_actions : [];
+      actions.forEach((act) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "export-btn";
+        btn.style.cssText = "font-size:11.5px; padding:4px 9px;";
+        if (act.action_type === "remove_waters") {
+          btn.textContent = "Remove Waters from 3D Preview";
+          btn.addEventListener("click", () => applyQuickRemoveEdit({ remove_waters: true }, "removed waters (HOH)"));
+        } else if (act.action_type === "remove_ligand") {
+          btn.textContent = `Remove ${rn} from 3D Preview`;
+          btn.addEventListener("click", () => applyQuickRemoveEdit({ remove_ligands: [rn] }, `removed ${rn}`));
+        } else if (act.action_type === "send_to_mutation_lab") {
+          btn.textContent = "Send to Mutation Lab";
+          btn.addEventListener("click", () => {
+            const chain = (lastStructData?.chains || []).find((c) => c.chain_id === chId) || (lastStructData?.chains || [])[0];
+            if (!chain) return;
+            setMutSrcMode("paste");
+            setMutMode("edit");
+            if (mutWtInput && chain.sequence) mutWtInput.value = chain.sequence;
+            if (mutWtSeqId) mutWtSeqId.value = `${lastStructData?.pdb_id || "STRUCT"}_${chain.chain_id}`;
+            switchView("mutation");
+            showToast(`Loaded chain ${chain.chain_id} (${chain.length} ${chain.molecule_type === "protein" ? "aa" : "nt"}) in Mutation Lab.`, [], 5000);
+          });
+        } else if (act.action_type === "inspect_protein") {
+          btn.textContent = "Inspect in Protein Explorer";
+          btn.addEventListener("click", () => {
+            const chain = (lastStructData?.chains || []).find((c) => c.chain_id === chId && c.molecule_type === "protein") || (lastStructData?.chains || []).find((c) => c.molecule_type === "protein");
+            if (!chain) return;
+            setProtSrcMode("paste");
+            if (protSeqInput) protSeqInput.value = chain.sequence;
+            if (protSeqIdInput) protSeqIdInput.value = `${lastStructData?.pdb_id || "STRUCT"}_${chain.chain_id}`;
+            switchView("protein");
+            runProteinAnalysis(true);
+          });
+        } else if (act.action_type === "open_nucleic_sequence") {
+          btn.textContent = "Open DNA/RNA Sequence";
+          btn.addEventListener("click", () => {
+            const chain = (lastStructData?.chains || []).find((c) => c.chain_id === chId && (c.molecule_type === "dna" || c.molecule_type === "rna"))
+              || (lastStructData?.chains || []).find((c) => c.molecule_type === "dna" || c.molecule_type === "rna");
+            if (!chain) return;
+            setRnaInputMode("paste");
+            if (rnaDnaInput) rnaDnaInput.value = chain.sequence;
+            if (rnaPasteSeqId) rnaPasteSeqId.value = `${lastStructData?.pdb_id || "STRUCT"}_${chain.chain_id}`;
+            switchView("rna");
+          });
+        } else {
+          return;
+        }
+        actionsEl.appendChild(btn);
+      });
+
+      // Always offer a direct "Remove This Chain/Part from 3D Preview" button for amino/nucleic residues
+      if (["AMINO ACID", "DNA BASE", "RNA BASE", "DISULFIDE"].includes(explain.category) && lastStructData && (lastStructData.chains || []).length > 1) {
+        const rmChBtn = document.createElement("button");
+        rmChBtn.type = "button";
+        rmChBtn.className = "export-btn";
+        rmChBtn.style.cssText = "font-size:11.5px; padding:4px 9px;";
+        rmChBtn.textContent = `Hide Chain ${chId} in Preview`;
+        rmChBtn.addEventListener("click", () => {
+          const keep = (lastStructData.chains || []).map((c) => c.chain_id).filter((id) => id !== chId);
+          applyQuickRemoveEdit({ keep_chains: keep }, `removed chain ${chId}`);
+        });
+        actionsEl.appendChild(rmChBtn);
+      }
+    }
+
+    if (discEl) discEl.textContent = explain.disclaimer || "";
+    highlightExplanationIn3D(explain.selection, bonds);
+  }
+
+  async function requestExplainForPart(params) {
+    const chain = String(params.chain || "A");
+    const resname = String(params.resname || "UNK").toUpperCase();
+    const resseq = params.resseq != null && Number.isFinite(Number(params.resseq)) ? Number(params.resseq) : null;
+    const chObj = lastStructData ? (lastStructData.chains || []).find((c) => c.chain_id === chain) : null;
+    const nearby = findNearbyAtoms(chain, resname, resseq, params.x, params.y, params.z, 3.5);
+    const gap = findNeighborGap(chain, resseq);
+    const seqOffset = (lastStructMap && lastStructMap.chain_id === chain && Number.isFinite(lastStructMap.n_terminal_offset))
+      ? Number(lastStructMap.n_terminal_offset)
+      : 0;
+    const payload = {
+      chain,
+      resname,
+      resseq,
+      icode: params.icode || "",
+      element: params.element || "",
+      atom_name: params.atom_name || "",
+      record_type: params.record_type || "ATOM",
+      molecule_type: params.molecule_type || (chObj ? chObj.molecule_type : null),
+      x: params.x != null ? Number(params.x) : null,
+      y: params.y != null ? Number(params.y) : null,
+      z: params.z != null ? Number(params.z) : null,
+      partner_disulfides: (lastStructData && lastStructData.disulfide_bonds) || [],
+      nearby_atoms: nearby,
+      neighbor_gap: gap,
+      uniprot_features: (stashedUniprotFeatures.features && stashedUniprotFeatures.features.length) ? stashedUniprotFeatures.features : null,
+      uniprot_accession: stashedUniprotFeatures.accession || null,
+      sequence_offset: seqOffset,
+    };
+
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/structure/explain`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await safeParseJson(resp);
+      if (!resp.ok) throw new Error(data.detail || "Explain request failed.");
+      renderPartInspector(data, params);
+    } catch (err) {
+      const emptyEl = document.getElementById("structInspectorEmpty");
+      if (emptyEl) {
+        emptyEl.style.display = "block";
+        emptyEl.textContent = `Could not fetch explanation: ${err.message}`;
+      }
+    }
+  }
+
   function handleAtomPick(atom) {
     if (!atom) return;
-    const label = `${atom.chain || "A"}:${atom.resn || atom.resname || ""}${atom.resi ?? atom.resseq ?? ""} ${atom.atom || atom.name || ""} (${atom.elem || atom.element || "?"})`;
+    const resname = atom.resn || atom.resname || "";
+    const resseq = atom.resi ?? atom.resseq ?? null;
+    const atomName = atom.atom || atom.name || "";
+    const elem = atom.elem || atom.element || "?";
+    const chain = atom.chain || "A";
+    const label = `${chain}:${resname}${resseq ?? ""} ${atomName} (${elem})`;
     const coordStr = `(${Number(atom.x).toFixed(2)}, ${Number(atom.y).toFixed(2)}, ${Number(atom.z).toFixed(2)})`;
     const bf = atom.b != null ? atom.b : (atom.b_factor != null ? atom.b_factor : null);
     if (structMeasureMode) {
@@ -3731,6 +4099,19 @@
       structAtomInspectorBar.style.display = "block";
       structAtomInspectorBar.innerHTML = `<strong>Atom:</strong> ${escHtml(label)} &nbsp;|&nbsp; <strong>XYZ:</strong> ${escHtml(coordStr)}${bf != null ? ` &nbsp;|&nbsp; <strong>B-factor/pLDDT:</strong> ${escHtml(Number(bf).toFixed(2))}` : ""}`;
     }
+    requestExplainForPart({
+      chain,
+      resname,
+      resseq,
+      icode: atom.icode || "",
+      element: elem,
+      atom_name: atomName,
+      record_type: atom.hetflag ? "HETATM" : "ATOM",
+      x: atom.x,
+      y: atom.y,
+      z: atom.z,
+      b: bf,
+    });
   }
 
   function resolveEffectiveStyle() {
@@ -3928,6 +4309,17 @@
           structViewer.zoomTo({ chain: chain.chain_id, resi: r.pdb_resseq });
           structViewer.render();
         }
+        requestExplainForPart({
+          chain: chain.chain_id,
+          resname: r.resname,
+          resseq: r.pdb_resseq,
+          icode: r.icode || "",
+          molecule_type: r.molecule_type || chain.molecule_type,
+          record_type: "ATOM",
+          x: r.ca_coords ? r.ca_coords[0] : null,
+          y: r.ca_coords ? r.ca_coords[1] : null,
+          z: r.ca_coords ? r.ca_coords[2] : null,
+        });
       });
       strip.appendChild(btn);
     }
@@ -4220,19 +4612,63 @@
       }
     });
   });
-  document.querySelectorAll(".struct-live-hint").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const pdbId = btn.dataset.pdb;
-      switchView("databases");
-      const uIn = document.getElementById("univSearchInput");
-      if (uIn && pdbId) {
-        uIn.value = pdbId;
-        uIn.focus();
+  async function fetchAndRenderLivePdb(pdbId) {
+    const cleanId = String(pdbId || "").trim().toUpperCase();
+    if (!cleanId) return;
+    if (structError) structError.textContent = "";
+    if (structStatus) structStatus.textContent = `Fetching live RCSB PDB ${cleanId}...`;
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/db/pdb/${encodeURIComponent(cleanId)}?include_structure=true&format=pdb`);
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (structError) structError.textContent = `Could not fetch PDB ${cleanId}: ${data.detail || resp.status}`;
+        if (structStatus) structStatus.textContent = "";
+        return;
       }
-      if (typeof selectDbProvider === "function") selectDbProvider("rcsb");
-      if (dbQueryInput && pdbId) dbQueryInput.value = pdbId;
-    });
+      const structObj = (data.normalized && data.normalized.structure) || data.structure;
+      const content = (structObj && structObj.content) || "";
+      const fmt = (structObj && structObj.format) || "pdb";
+      if (!content) {
+        if (structError) structError.textContent = `PDB ${cleanId} returned no coordinate text.`;
+        if (structStatus) structStatus.textContent = "";
+        return;
+      }
+      if (structFileInput) structFileInput.value = "";
+      if (structRawInput) structRawInput.value = content;
+      if (structFormatSelect) structFormatSelect.value = fmt;
+      if (structFileStatus) {
+        structFileStatus.textContent = `Loaded live RCSB PDB: ${cleanId}${data.title ? " — " + data.title : ""}`;
+        structFileStatus.classList.add("ready");
+      }
+      setActiveTrace([
+        { label: `RCSB PDB ${cleanId}`, view: "databases" },
+        { label: `${cleanId} (Structure 3D)`, view: "structure" },
+      ]);
+      await runStructureParse();
+      showToast(`Loaded ${cleanId} in Structure 3D${data.title ? " — " + data.title : ""}`);
+    } catch (err) {
+      if (structError) structError.textContent = `Live PDB fetch failed: ${err.message}`;
+      if (structStatus) structStatus.textContent = "";
+    }
+  }
+
+  document.querySelectorAll(".struct-live-pdb-btn").forEach((btn) => {
+    btn.addEventListener("click", () => fetchAndRenderLivePdb(btn.dataset.pdb));
   });
+
+  const structInspectorUndoBtn = document.getElementById("structInspectorUndoBtn");
+  if (structInspectorUndoBtn) {
+    structInspectorUndoBtn.addEventListener("click", async () => {
+      if (!structOriginalText) return;
+      lastStructText = structOriginalText;
+      lastStructFormat = structOriginalFormat;
+      if (structRawInput) structRawInput.value = structOriginalText;
+      const noteEl = document.getElementById("structInspectorEditNote");
+      if (noteEl) noteEl.textContent = "Reset to original coordinates.";
+      structInspectorUndoBtn.style.display = "none";
+      await runStructureParse();
+    });
+  }
   if (structApplyEditBtn) {
     structApplyEditBtn.addEventListener("click", async () => {
       if (!lastStructText) return;
@@ -4278,6 +4714,10 @@
       lastStructFormat = structOriginalFormat;
       if (structRawInput) structRawInput.value = structOriginalText;
       if (structEditStatus) structEditStatus.textContent = "Reset to original coordinates.";
+      const undoBtn = document.getElementById("structInspectorUndoBtn");
+      if (undoBtn) undoBtn.style.display = "none";
+      const noteEl = document.getElementById("structInspectorEditNote");
+      if (noteEl) noteEl.style.display = "none";
       await runStructureParse();
     });
   }
@@ -4439,47 +4879,25 @@
   }
 
   // =========================================================================
-  // 8e. Databases DataHub Controller (M-DATAHUB-UI)
+  // 8e. Databases 4-Box Hub & Auto-Routing Controller (M-UX-RESET-V11)
   // =========================================================================
 
   let lastDbResult = null;
   let dbProvidersCatalog = [];
-  let dbExcludedProviders = [];
   let dbProvidersLoaded = false;
-  let dbActiveCategory = "";
-  let dbSelectedProviderId = null;
 
   const dbCacheStatsLabel = document.getElementById("dbCacheStatsLabel");
   const dbClearCacheBtn = document.getElementById("dbClearCacheBtn");
-  const dbCategoryFilters = document.getElementById("dbCategoryFilters");
-  const dbProviderCountLabel = document.getElementById("dbProviderCountLabel");
-  const dbProviderGrid = document.getElementById("dbProviderGrid");
-  const dbSelectedProviderPanel = document.getElementById("dbSelectedProviderPanel");
-  const dbSelName = document.getElementById("dbSelName");
-  const dbSelProvBadge = document.getElementById("dbSelProvBadge");
-  const dbSelCategory = document.getElementById("dbSelCategory");
-  const dbSelDesc = document.getElementById("dbSelDesc");
-  const dbSelExamples = document.getElementById("dbSelExamples");
-  const dbFacetCheckboxes = document.getElementById("dbFacetCheckboxes");
-  const dbQueryInput = document.getElementById("dbQueryInput");
-  const dbFetchBtn = document.getElementById("dbFetchBtn");
-  const dbSaveToLibraryChk = document.getElementById("dbSaveToLibraryChk");
   const dbForceRefreshChk = document.getElementById("dbForceRefreshChk");
-  const dbSelNotes = document.getElementById("dbSelNotes");
-  const dbExcludedNotice = document.getElementById("dbExcludedNotice");
   const dbStatus = document.getElementById("dbStatus");
   const dbError = document.getElementById("dbError");
-  const dbResultCard = document.getElementById("dbResultCard");
-  const dbResultSourceBadge = document.getElementById("dbResultSourceBadge");
-  const dbResultCacheBadge = document.getElementById("dbResultCacheBadge");
-  const dbResultProvider = document.getElementById("dbResultProvider");
-  const dbResultTitle = document.getElementById("dbResultTitle");
-  const dbOpenInLibraryBtn = document.getElementById("dbOpenInLibraryBtn");
-  const dbSourceLink = document.getElementById("dbSourceLink");
-  const dbExportJsonBtn = document.getElementById("dbExportJsonBtn");
-  const dbResultMeta = document.getElementById("dbResultMeta");
-  const dbResultHandoffs = document.getElementById("dbResultHandoffs");
-  const dbResultPreview = document.getElementById("dbResultPreview");
+
+  const dbNcbiInput = document.getElementById("dbNcbiInput");
+  const dbNcbiFetchBtn = document.getElementById("dbNcbiFetchBtn");
+  const dbUniprotInput = document.getElementById("dbUniprotInput");
+  const dbUniprotFetchBtn = document.getElementById("dbUniprotFetchBtn");
+  const dbRcsbInput = document.getElementById("dbRcsbInput");
+  const dbRcsbFetchBtn = document.getElementById("dbRcsbFetchBtn");
 
   function sourceTypeBadgeMeta(sourceType) {
     const st = String(sourceType || "database_retrieved").toLowerCase();
@@ -4502,109 +4920,9 @@
       const resp = await fetch(`${API_URL}/api/v1/db/cache/stats`);
       if (!resp.ok) return;
       const stats = await safeParseJson(resp);
-      dbCacheStatsLabel.textContent = `Cache: ${stats.active_entries || 0} active entry(s)`;
+      dbCacheStatsLabel.textContent = `Cache: ${stats.active_entries || 0} active`;
     } catch (_) {
       dbCacheStatsLabel.textContent = "Cache: unavailable";
-    }
-  }
-
-  function renderDbCategoryFilters() {
-    if (!dbCategoryFilters) return;
-    const cats = Array.from(new Set(dbProvidersCatalog.map((p) => p.category))).sort();
-    dbCategoryFilters.innerHTML = "";
-    ["", ...cats].forEach((cat) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `export-btn${dbActiveCategory === cat ? " active" : ""}`;
-      btn.style.cssText = dbActiveCategory === cat
-        ? "background:#0284c7; color:#fff; border-color:#0284c7; padding:4px 10px; font-size:11px; text-transform:capitalize;"
-        : "padding:4px 10px; font-size:11px; text-transform:capitalize;";
-      btn.textContent = cat || "All Categories";
-      btn.addEventListener("click", () => {
-        dbActiveCategory = cat;
-        renderDbCategoryFilters();
-        renderDbProviderGrid();
-      });
-      dbCategoryFilters.appendChild(btn);
-    });
-  }
-
-  function renderDbProviderGrid() {
-    if (!dbProviderGrid) return;
-    const filtered = dbActiveCategory
-      ? dbProvidersCatalog.filter((p) => p.category === dbActiveCategory)
-      : dbProvidersCatalog;
-    if (dbProviderCountLabel) {
-      dbProviderCountLabel.textContent = `${filtered.length} of ${dbProvidersCatalog.length} enabled provider(s)`;
-    }
-    dbProviderGrid.innerHTML = "";
-    filtered.forEach((p) => {
-      const badge = sourceTypeBadgeMeta(p.default_source_type);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `provider-chip${p.provider_id === dbSelectedProviderId ? " active" : ""}`;
-      btn.innerHTML =
-        `<span class="provider-chip-name">${escHtml(p.display_name)}</span>` +
-        `<span class="provider-chip-cat">${escHtml(p.category)}</span> ` +
-        `<span class="prov-badge ${badge.cls}" style="margin-top:4px; font-size:9px;">${escHtml(badge.label)}</span>`;
-      btn.addEventListener("click", () => selectDbProvider(p.provider_id));
-      dbProviderGrid.appendChild(btn);
-    });
-  }
-
-  function selectDbProvider(providerId, prefillQuery = null, prefillFacets = null) {
-    const spec = dbProvidersCatalog.find((p) => p.provider_id === providerId);
-    if (!spec) return;
-    dbSelectedProviderId = spec.provider_id;
-    renderDbProviderGrid();
-    if (dbSelectedProviderPanel) dbSelectedProviderPanel.style.display = "block";
-    if (dbSelName) dbSelName.textContent = spec.display_name;
-    applyProvBadge(dbSelProvBadge, spec.default_source_type);
-    if (dbSelCategory) dbSelCategory.textContent = spec.category;
-    if (dbSelDesc) dbSelDesc.textContent = spec.description || "";
-    if (dbSelNotes) dbSelNotes.textContent = spec.notes || "";
-
-    if (dbSelExamples) {
-      dbSelExamples.innerHTML = `<span style="font-size:11px; color:#64748b;">Examples:</span>`;
-      (spec.example_accessions || []).forEach((ex) => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "export-btn mono";
-        chip.style.cssText = "padding:2px 7px; font-size:11px;";
-        chip.textContent = ex;
-        chip.addEventListener("click", () => {
-          if (dbQueryInput) dbQueryInput.value = ex;
-        });
-        dbSelExamples.appendChild(chip);
-      });
-    }
-
-    if (dbFacetCheckboxes) {
-      dbFacetCheckboxes.innerHTML = "";
-      const selectedSet = new Set(
-        Array.isArray(prefillFacets) && prefillFacets.length
-          ? prefillFacets
-          : (spec.default_facets || [])
-      );
-      (spec.data_facets || []).forEach((f) => {
-        const lbl = document.createElement("label");
-        lbl.className = "facet-pill";
-        lbl.title = f.description || "";
-        const chk = document.createElement("input");
-        chk.type = "checkbox";
-        chk.value = f.facet_id;
-        chk.checked = selectedSet.has(f.facet_id);
-        lbl.appendChild(chk);
-        const span = document.createElement("span");
-        span.innerHTML = `<strong>${escHtml(f.label)}</strong> <span style="color:#64748b; font-size:10px;">(${escHtml(f.format)})</span>`;
-        lbl.appendChild(span);
-        dbFacetCheckboxes.appendChild(lbl);
-      });
-    }
-
-    if (dbQueryInput) {
-      dbQueryInput.value = prefillQuery !== null ? prefillQuery : ((spec.example_accessions || [])[0] || "");
-      dbQueryInput.placeholder = `e.g. ${(spec.example_accessions || [""])[0]}`;
     }
   }
 
@@ -4627,176 +4945,251 @@
     try {
       const resp = await fetch(`${API_URL}/api/v1/db/providers`);
       const data = await safeParseJson(resp);
-      if (!resp.ok) throw new Error(data.detail || "Failed to load providers.");
+      if (!resp.ok) return;
       dbProvidersCatalog = data.providers || [];
-      dbExcludedProviders = data.excluded_providers || [];
       dbProvidersLoaded = true;
-      renderDbCategoryFilters();
-      renderDbProviderGrid();
       populateHistoryProviderDropdown();
-      if (dbExcludedNotice && dbExcludedProviders.length) {
-        dbExcludedNotice.style.display = "block";
-        dbExcludedNotice.innerHTML = dbExcludedProviders
-          .map((e) => `<strong>${escHtml(e.display_name)} (${escHtml(e.status)}):</strong> ${escHtml(e.reason)}`)
-          .join("<br>");
-      }
-      if (!dbSelectedProviderId && dbProvidersCatalog.length) {
-        selectDbProvider(dbProvidersCatalog[0].provider_id);
-      }
-    } catch (err) {
-      if (dbProviderGrid) {
-        dbProviderGrid.innerHTML = `<div style="color:#c0392b; font-size:13px;">Could not load providers from backend: ${escHtml(err.message)}</div>`;
-      }
+    } catch (_) {
+      // Quietly fail; the 4 core boxes remain directly usable.
     }
   }
 
-  function getSelectedDbFacets() {
-    if (!dbFacetCheckboxes) return [];
-    return Array.from(dbFacetCheckboxes.querySelectorAll('input[type="checkbox"]:checked')).map((el) => el.value);
+  function getBoxFacets(containerId, fallback) {
+    const el = document.getElementById(containerId);
+    if (!el) return fallback;
+    const checked = Array.from(el.querySelectorAll('input[type="checkbox"]:checked')).map((c) => c.value);
+    return checked.length ? checked : fallback;
   }
 
-  function renderDbHubResult(data) {
-    lastDbResult = data;
-    if (dbResultCard) dbResultCard.style.display = "block";
-    const prov = data.provenance || {};
-    applyProvBadge(dbResultSourceBadge, prov.source_type || "database_retrieved");
-    if (dbResultCacheBadge) dbResultCacheBadge.style.display = prov.cache_hit ? "inline-block" : "none";
-    if (dbResultProvider) {
-      dbResultProvider.textContent = `${prov.provider || data.provider || ""} • Facets: ${(data.facets || prov.facets || []).join(", ")} • ${prov.retrieved_at_utc || ""}`;
+  function inferNcbiRoute(accession) {
+    const a = String(accession || "").trim().toUpperCase();
+    if (/^(NP_|XP_|YP_|WP_|AP_)/.test(a)) {
+      return { dest: "protein", label: "Fetch & Open in Protein Explorer" };
     }
-    if (dbResultTitle) dbResultTitle.textContent = data.title || data.accession || "Database Record";
-    if (dbOpenInLibraryBtn) {
-      dbOpenInLibraryBtn.style.display = data.dataset_id ? "inline-flex" : "none";
+    if (/^(NM_|NR_|XM_|XR_)/.test(a)) {
+      return { dest: "rna", label: "Fetch & Open in RNA Tab" };
     }
-    if (dbSourceLink) {
-      if (prov.url && /^https?:\/\//i.test(prov.url)) {
-        dbSourceLink.href = prov.url;
-        dbSourceLink.style.display = "inline-flex";
-      } else {
-        dbSourceLink.style.display = "none";
-      }
+    if (/^(NC_|NG_|NT_|NW_|AC_)/.test(a)) {
+      return { dest: "analysis", label: "Fetch & Open" };
     }
+    return { dest: "analysis", label: "Fetch & Open" };
+  }
 
+  function inferProviderFetchLabel(providerId, accession, dataTypeHint) {
+    const p = String(providerId || "").toLowerCase();
+    const dt = String(dataTypeHint || "").toLowerCase();
+    if (p === "rcsb" || p === "alphafold" || dt === "structure") return "Fetch & Open in Structure 3D";
+    if (p === "uniprot" || dt === "protein") return "Fetch & Open in Protein Explorer";
+    if (p === "ncbi") return inferNcbiRoute(accession).label;
+    if (dt === "rna") return "Fetch & Open in RNA Tab";
+    if (dt === "dna") return "Fetch & Open";
+    return "Fetch & Open";
+  }
+
+  function updateNcbiButtonLabel() {
+    if (!dbNcbiFetchBtn || !dbNcbiInput) return;
+    dbNcbiFetchBtn.textContent = inferNcbiRoute(dbNcbiInput.value).label;
+  }
+
+  function formatFastaText(id, seq) {
+    const cleanId = String(id || "SEQ").replace(/[\r\n]/g, " ").trim();
+    const cleanSeq = String(seq || "").replace(/\s+/g, "").toUpperCase();
+    return `>${cleanId}\n${cleanSeq}\n`;
+  }
+
+  function openSequenceInAnalysis(seq, id, provenanceLabel) {
+    const fasta = formatFastaText(id || "SEQ", seq);
+    const f = new File([fasta], `${String(id || "sequence").replace(/[^a-zA-Z0-9._-]/g, "_")}.fasta`, { type: "text/plain" });
+    setSelectedFile(f);
+    setActiveTrace([
+      { label: provenanceLabel || id || "Sequence", view: "databases" },
+      { label: `${id || "SEQ"} (Sequence Analysis)`, view: "analysis" },
+    ]);
+    switchView("analysis");
+    if (analyzeBtn && !analyzeBtn.disabled) analyzeBtn.click();
+  }
+
+  function openSequenceInRna(seq, id, provenanceLabel) {
+    setRnaInputMode("paste");
+    if (rnaDnaInput) rnaDnaInput.value = seq;
+    if (rnaPasteSeqId) rnaPasteSeqId.value = id || "SEQ";
+    setActiveTrace([
+      { label: provenanceLabel || id || "Sequence", view: "databases" },
+      { label: `${id || "SEQ"} (RNA / Central Dogma)`, view: "rna" },
+    ]);
+    switchView("rna");
+  }
+
+  function openSequenceInMutation(seq, id, provenanceLabel) {
+    setMutSrcMode("paste");
+    setMutMode("edit");
+    if (mutWtInput) mutWtInput.value = seq;
+    if (mutWtSeqId) mutWtSeqId.value = id || "SEQ";
+    setActiveTrace([
+      { label: provenanceLabel || id || "Sequence", view: "databases" },
+      { label: `${id || "SEQ"} (Mutation Lab)`, view: "mutation" },
+    ]);
+    switchView("mutation");
+  }
+
+  function openSequenceInCompare(seq, id, provenanceLabel) {
+    setComparisonMode("raw-pair");
+    const rawA = document.getElementById("rawSeqAInput");
+    const idA = document.getElementById("rawSeqAId");
+    if (rawA) rawA.value = seq;
+    if (idA) idA.value = id || "SEQ_A";
+    setActiveTrace([
+      { label: provenanceLabel || id || "Sequence", view: "databases" },
+      { label: `${id || "SEQ"} (Sequence Comparison)`, view: "compare" },
+    ]);
+    switchView("compare");
+  }
+
+  function showMetadataDetailModal(title, metaText, bodyText) {
+    if (typeof showLibPreviewModal === "function") {
+      showLibPreviewModal({
+        id: "db-detail",
+        label: title,
+        data_type: "metadata",
+        source: "database_retrieved",
+        provider: "",
+        size_bytes: bodyText.length,
+        sha256: "",
+        content_text: bodyText,
+      });
+      if (libModalMeta && metaText) libModalMeta.textContent = metaText;
+    }
+  }
+
+  function stashUniprotIfPresent(data) {
+    const prov = String(data.provider || "").toLowerCase();
     const norm = data.normalized || {};
-    if (dbResultMeta) {
-      const parts = [];
-      parts.push(`<strong>Accession:</strong> <span class="mono">${escHtml(data.accession || data.query_or_accession || "—")}</span>`);
-      parts.push(`<strong>Data Type:</strong> ${escHtml(data.data_type || "other")}`);
-      if (norm.organism) parts.push(`<strong>Organism:</strong> ${escHtml(norm.organism)}`);
-      if (norm.length) parts.push(`<strong>Length:</strong> ${escHtml(norm.length)}`);
-      if (norm.global_plddt != null) parts.push(`<strong>Global pLDDT:</strong> ${escHtml(norm.global_plddt)} (predicted)`);
-      if (norm.resolution_angstrom != null) parts.push(`<strong>Resolution:</strong> ${escHtml(norm.resolution_angstrom)} Å`);
-      if (norm.molecular_formula) parts.push(`<strong>Formula:</strong> ${escHtml(norm.molecular_formula)}`);
-      if (norm.molecular_weight) parts.push(`<strong>MW:</strong> ${escHtml(norm.molecular_weight)}`);
-      if (norm.source_api) parts.push(`<strong>API:</strong> ${escHtml(norm.source_api)}`);
-      if (data.dataset_id) parts.push(`<strong>Saved Dataset ID:</strong> <span class="mono">${escHtml(data.dataset_id)}</span>`);
-      let metaHtml = parts.join(" &nbsp;|&nbsp; ");
-      if (prov.notes) metaHtml += `<div style="margin-top:4px; font-size:11px; color:#64748b;">${escHtml(prov.notes)}</div>`;
-      dbResultMeta.innerHTML = metaHtml;
+    const feats = norm.features || data.features || [];
+    if (prov === "uniprot" && Array.isArray(feats) && feats.length) {
+      stashedUniprotFeatures = {
+        accession: data.accession || norm.accession || "UNIPROT",
+        features: feats,
+        sequence: norm.sequence || data.sequence || "",
+      };
+      updateStructUniProtBadge();
     }
+  }
 
-    if (dbResultHandoffs) {
-      dbResultHandoffs.innerHTML = "";
-      const seq = norm.sequence || "";
-      const structObj = norm.structure;
-      const molType = (data.data_type || norm.molecule_type || "").toLowerCase();
+  async function routeDbPayload(data, preferredDest = null) {
+    stashUniprotIfPresent(data);
+    const norm = data.normalized || {};
+    const prov = String(data.provider || "").toLowerCase();
+    const acc = String(data.accession || data.pdb_id || data.query_or_accession || "RECORD");
+    const title = String(data.title || norm.protein_name || acc);
+    const dt = String(data.data_type || norm.molecule_type || "").toLowerCase();
+    const structObj = (norm.structure && norm.structure.content) ? norm.structure : ((data.structure && data.structure.content) ? data.structure : null);
+    const seq = String(norm.sequence || data.sequence || (norm.fasta_text ? stripFastaHeader(norm.fasta_text) : "")).trim();
 
+    // 1. Structure 3D (RCSB, AlphaFold, PDB/mmCIF/SDF/MOL/MOL2/XYZ)
+    if (preferredDest === "structure" || (!preferredDest && structObj)) {
       if (structObj && structObj.content) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "trace-handoff-btn";
-        btn.textContent = "Load in Structure 3D";
-        btn.addEventListener("click", async () => {
-          if (structFileInput) structFileInput.value = "";
-          if (structRawInput) structRawInput.value = structObj.content;
-          if (structFormatSelect) structFormatSelect.value = structObj.format || "pdb";
-          if (structFileStatus) {
-            structFileStatus.textContent = `Loaded from ${data.display_name || data.provider}: ${data.accession}`;
-            structFileStatus.classList.add("ready");
-          }
-          setActiveTrace([
-            { label: `${data.accession} (${data.display_name || data.provider})`, view: "databases" },
-            { label: `${data.accession} (Structure 3D)`, view: "structure" },
-          ]);
-          switchView("structure");
-          await runStructureParse();
-        });
-        dbResultHandoffs.appendChild(btn);
+        if (structFileInput) structFileInput.value = "";
+        if (structRawInput) structRawInput.value = structObj.content;
+        if (structFormatSelect) structFormatSelect.value = structObj.format || "pdb";
+        if (structFileStatus) {
+          structFileStatus.textContent = `Loaded from ${data.display_name || prov.toUpperCase()}: ${acc}${title !== acc ? " — " + title : ""}`;
+          structFileStatus.classList.add("ready");
+        }
+        setActiveTrace([
+          { label: `${acc} (${data.display_name || prov.toUpperCase()})`, view: "databases" },
+          { label: `${acc} (Structure 3D)`, view: "structure" },
+        ]);
+        switchView("structure");
+        await runStructureParse();
+        showToast(`Loaded ${acc} in Structure 3D${title && title !== acc ? " — " + title : ""}`);
+        return;
       }
-
-      if (seq && molType === "protein") {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "trace-handoff-btn";
-        btn.textContent = "Inspect in Protein Explorer";
-        btn.addEventListener("click", () => {
-          setProtSrcMode("paste");
-          if (protSeqInput) protSeqInput.value = seq;
-          if (protSeqIdInput) protSeqIdInput.value = data.accession || "PROTEIN";
-          setActiveTrace([
-            { label: `${data.accession} (${data.display_name || data.provider})`, view: "databases" },
-            { label: `${data.accession} (Protein)`, view: "protein" },
-          ]);
-          switchView("protein");
-          runProteinAnalysis(true);
-        });
-        dbResultHandoffs.appendChild(btn);
-      }
-
-      if (seq && (molType === "dna" || molType === "rna" || molType === "nucleotide")) {
-        const rnaBtn = document.createElement("button");
-        rnaBtn.type = "button";
-        rnaBtn.className = "trace-handoff-btn";
-        rnaBtn.textContent = "Send to Central Dogma / RNA";
-        rnaBtn.addEventListener("click", () => {
-          setRnaInputMode("paste");
-          if (rnaDnaInput) rnaDnaInput.value = seq;
-          if (rnaPasteSeqId) rnaPasteSeqId.value = data.accession || "SEQ";
-          switchView("rna");
-        });
-        const mutBtn = document.createElement("button");
-        mutBtn.type = "button";
-        mutBtn.className = "trace-handoff-btn";
-        mutBtn.textContent = "Send to Mutation Lab";
-        mutBtn.addEventListener("click", () => {
-          setMutSrcMode("paste");
-          setMutMode("edit");
-          if (mutWtInput) mutWtInput.value = seq;
-          if (mutWtSeqId) mutWtSeqId.value = data.accession || "SEQ";
-          switchView("mutation");
-        });
-        dbResultHandoffs.appendChild(rnaBtn);
-        dbResultHandoffs.appendChild(mutBtn);
+      if (preferredDest === "structure") {
+        showToast(`No 3D coordinates found in ${acc}. Opening details instead.`);
       }
     }
 
-    if (dbResultPreview) {
-      if (norm.structure && norm.structure.content) {
-        const txt = norm.structure.content;
-        dbResultPreview.textContent = txt.slice(0, 4000) + (txt.length > 4000 ? "\n... (truncated preview)" : "");
-      } else if (norm.fasta_text) {
-        dbResultPreview.textContent = norm.fasta_text;
+    // 2. Protein Explorer (UniProt, NCBI protein, or explicit request)
+    if (preferredDest === "protein" || (!preferredDest && (prov === "uniprot" || dt === "protein" || /^(NP_|XP_|YP_|WP_|AP_)/i.test(acc)))) {
+      if (seq) {
+        setProtSrcMode("paste");
+        if (protSeqInput) protSeqInput.value = seq;
+        if (protSeqIdInput) protSeqIdInput.value = acc;
+        setActiveTrace([
+          { label: `${acc} (${data.display_name || prov.toUpperCase()})`, view: "databases" },
+          { label: `${acc} (Protein Explorer)`, view: "protein" },
+        ]);
+        switchView("protein");
+        runProteinAnalysis(true);
+        const featMsg = (stashedUniprotFeatures.accession === acc && stashedUniprotFeatures.features.length)
+          ? ` • ${stashedUniprotFeatures.features.length} UniProt feature(s) stashed for Structure 3D`
+          : "";
+        showToast(`Loaded ${acc} in Protein Explorer${featMsg}`);
+        return;
+      }
+      if (preferredDest === "protein") {
+        showToast(`No protein sequence found in ${acc}. Opening details instead.`);
+      }
+    }
+
+    // 3. Explicit nucleotide routing or auto-routing
+    if (seq && ["analysis", "rna", "mutation", "compare"].includes(preferredDest || "")) {
+      if (preferredDest === "rna") openSequenceInRna(seq, acc, `${acc} (${prov.toUpperCase()})`);
+      else if (preferredDest === "mutation") openSequenceInMutation(seq, acc, `${acc} (${prov.toUpperCase()})`);
+      else if (preferredDest === "compare") openSequenceInCompare(seq, acc, `${acc} (${prov.toUpperCase()})`);
+      else openSequenceInAnalysis(seq, acc, `${acc} (${prov.toUpperCase()})`);
+      const chips = [
+        { label: "RNA Tab", onClick: () => openSequenceInRna(seq, acc, `${acc} (${prov.toUpperCase()})`) },
+        { label: "Mutation Lab", onClick: () => openSequenceInMutation(seq, acc, `${acc} (${prov.toUpperCase()})`) },
+        { label: "Sequence Comparison", onClick: () => openSequenceInCompare(seq, acc, `${acc} (${prov.toUpperCase()})`) },
+      ];
+      showToast(`Loaded ${acc} in ${preferredDest === "rna" ? "Central Dogma / RNA" : (preferredDest === "mutation" ? "Mutation Lab" : (preferredDest === "compare" ? "Sequence Comparison" : "Sequence Analysis"))}`, chips, 9000);
+      return;
+    }
+
+    if (!preferredDest && seq && (dt === "dna" || dt === "rna" || dt === "nucleotide" || prov === "ncbi" || prov === "ena" || prov === "ensembl")) {
+      const isRna = dt === "rna" || /^(NM_|NR_|XM_|XR_)/i.test(acc);
+      if (isRna) {
+        openSequenceInRna(seq, acc, `${acc} (${prov.toUpperCase()})`);
+        showToast(`Loaded ${acc} in Central Dogma / RNA`, [
+          { label: "Sequence Analysis", onClick: () => openSequenceInAnalysis(seq, acc, `${acc} (${prov.toUpperCase()})`) },
+          { label: "Mutation Lab", onClick: () => openSequenceInMutation(seq, acc, `${acc} (${prov.toUpperCase()})`) },
+          { label: "Sequence Comparison", onClick: () => openSequenceInCompare(seq, acc, `${acc} (${prov.toUpperCase()})`) },
+        ], 9000);
       } else {
-        dbResultPreview.textContent = JSON.stringify(norm, null, 2).slice(0, 12000);
+        openSequenceInAnalysis(seq, acc, `${acc} (${prov.toUpperCase()})`);
+        showToast(`Loaded ${acc} in Sequence Analysis`, [
+          { label: "RNA Tab", onClick: () => openSequenceInRna(seq, acc, `${acc} (${prov.toUpperCase()})`) },
+          { label: "Mutation Lab", onClick: () => openSequenceInMutation(seq, acc, `${acc} (${prov.toUpperCase()})`) },
+          { label: "Sequence Comparison", onClick: () => openSequenceInCompare(seq, acc, `${acc} (${prov.toUpperCase()})`) },
+        ], 9000);
       }
+      return;
     }
+
+    // 4. Pathway / Reaction / Chemical metadata without 3D coords -> detail modal
+    const prettyBody = JSON.stringify(norm && Object.keys(norm).length ? norm : data, null, 2);
+    const meta = `Provider: ${prov.toUpperCase()} • Accession: ${acc} • Type: ${dt || "metadata"}`;
+    showMetadataDetailModal(`${acc} — ${title}`, meta, prettyBody);
+    showToast(`Opened ${acc} details (${prov.toUpperCase()})`, [], 5000);
   }
 
   async function runDbHubFetch(opts = {}) {
-    const providerId = opts.provider || dbSelectedProviderId;
-    const query = (opts.query !== undefined ? opts.query : (dbQueryInput && dbQueryInput.value) || "").trim();
-    const facets = opts.facets !== undefined ? opts.facets : getSelectedDbFacets();
+    const providerId = String(opts.provider || "").trim().toLowerCase();
+    const query = String(opts.query || "").trim();
+    const facets = Array.isArray(opts.facets) && opts.facets.length ? opts.facets : null;
     const forceRefresh = opts.forceRefresh !== undefined ? opts.forceRefresh : !!(dbForceRefreshChk && dbForceRefreshChk.checked);
-    const saveToLib = dbSaveToLibraryChk ? dbSaveToLibraryChk.checked : true;
+    const saveToLib = opts.saveToLibrary !== undefined ? opts.saveToLibrary : true;
+    const autoRoute = opts.autoRoute !== undefined ? opts.autoRoute : true;
+    const triggerBtn = opts.triggerBtn || null;
 
-    if (!providerId) return;
-    if (!query) {
-      if (dbError) dbError.textContent = "Enter an accession or search term.";
-      return;
+    if (!providerId || !query) {
+      if (dbError) dbError.textContent = "Enter an accession or ID to fetch.";
+      return null;
     }
     if (dbError) dbError.textContent = "";
-    if (dbStatus) dbStatus.textContent = `Fetching from ${providerId.toUpperCase()} (${facets.join(", ") || "defaults"})...`;
-    if (dbFetchBtn) dbFetchBtn.disabled = true;
+    if (dbStatus) dbStatus.textContent = `Fetching ${query} from ${providerId.toUpperCase()}...`;
+    if (triggerBtn) triggerBtn.disabled = true;
 
     try {
       const resp = await fetch(`${API_URL}/api/v1/db/fetch`, {
@@ -4805,7 +5198,7 @@
         body: JSON.stringify({
           provider: providerId,
           query_or_accession: query,
-          facets: facets.length ? facets : null,
+          facets,
           force_refresh: forceRefresh,
           save_to_library: saveToLib,
         }),
@@ -4825,12 +5218,10 @@
             const sbtn = document.createElement("button");
             sbtn.type = "button";
             sbtn.className = "export-btn";
-            sbtn.textContent = "Search in Universal Search";
+            sbtn.textContent = "Try Universal Search";
             sbtn.addEventListener("click", () => {
-              const uIn = document.getElementById("univSearchInput");
-              const uTarget = document.getElementById("univTargetSelect");
-              if (uIn) uIn.value = query;
-              if (uTarget) uTarget.value = "all";
+              if (univSearchInput) univSearchInput.value = query;
+              if (univTargetSelect) univTargetSelect.value = "all";
               runUniversalSearch();
             });
             sugDiv.appendChild(stxt);
@@ -4839,9 +5230,11 @@
           }
         }
         if (dbStatus) dbStatus.textContent = "";
-        return;
+        return null;
       }
-      renderDbHubResult(data);
+
+      lastDbResult = data;
+      stashUniprotIfPresent(data);
       recordTraceHistory({
         label: `DB ${providerId.toUpperCase()}: ${data.accession || query}`,
         view: "databases",
@@ -4850,37 +5243,81 @@
       });
       if (dbStatus) {
         dbStatus.textContent =
-          `Loaded ${providerId.toUpperCase()} record` +
-          (data.provenance && data.provenance.cache_hit ? " (from local cache)" : "") +
-          (data.dataset_id ? " • Saved to Data Library." : ".");
+          `Saved ${providerId.toUpperCase()} record ${data.accession || query}` +
+          (data.provenance && data.provenance.cache_hit ? " (cache hit)" : "") +
+          (data.dataset_id ? " to History & Data Library." : " to History.");
       }
       refreshDbCacheStats();
+      if (autoRoute) {
+        await routeDbPayload(data, opts.preferredDest || null);
+      } else {
+        showToast(`Saved ${data.accession || query} to History & Data Library.`, [
+          { label: "Open Data Library", onClick: () => switchView("library") },
+        ], 6000);
+      }
+      return data;
     } catch (err) {
       if (dbError) dbError.textContent = `Request failed (backend or network unreachable): ${err.message}`;
       if (dbStatus) dbStatus.textContent = "";
+      return null;
     } finally {
-      if (dbFetchBtn) dbFetchBtn.disabled = false;
+      if (triggerBtn) triggerBtn.disabled = false;
     }
   }
 
-  if (dbFetchBtn) dbFetchBtn.addEventListener("click", () => runDbHubFetch());
-  if (dbQueryInput) {
-    dbQueryInput.addEventListener("keydown", (e) => {
+  // Wire up the 3 direct database boxes (NCBI, UniProt, RCSB PDB)
+  if (dbNcbiInput) {
+    dbNcbiInput.addEventListener("input", updateNcbiButtonLabel);
+    dbNcbiInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        runDbHubFetch();
+        runDbHubFetch({ provider: "ncbi", query: dbNcbiInput.value, facets: getBoxFacets("dbNcbiFacets", ["sequence"]), triggerBtn: dbNcbiFetchBtn });
       }
     });
   }
-  if (dbOpenInLibraryBtn) {
-    dbOpenInLibraryBtn.addEventListener("click", () => {
-      switchView("library");
-      if (lastDbResult && lastDbResult.data_type) {
-        libActiveType = "";
-        loadDataLibrary();
+  if (dbNcbiFetchBtn) {
+    dbNcbiFetchBtn.addEventListener("click", () => {
+      runDbHubFetch({ provider: "ncbi", query: dbNcbiInput ? dbNcbiInput.value : "", facets: getBoxFacets("dbNcbiFacets", ["sequence"]), triggerBtn: dbNcbiFetchBtn });
+    });
+  }
+  if (dbUniprotInput) {
+    dbUniprotInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runDbHubFetch({ provider: "uniprot", query: dbUniprotInput.value, facets: getBoxFacets("dbUniprotFacets", ["metadata", "sequence", "features", "xrefs"]), triggerBtn: dbUniprotFetchBtn });
       }
     });
   }
+  if (dbUniprotFetchBtn) {
+    dbUniprotFetchBtn.addEventListener("click", () => {
+      runDbHubFetch({ provider: "uniprot", query: dbUniprotInput ? dbUniprotInput.value : "", facets: getBoxFacets("dbUniprotFacets", ["metadata", "sequence", "features", "xrefs"]), triggerBtn: dbUniprotFetchBtn });
+    });
+  }
+  if (dbRcsbInput) {
+    dbRcsbInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runDbHubFetch({ provider: "rcsb", query: dbRcsbInput.value, facets: getBoxFacets("dbRcsbFacets", ["metadata", "structure_pdb"]), triggerBtn: dbRcsbFetchBtn });
+      }
+    });
+  }
+  if (dbRcsbFetchBtn) {
+    dbRcsbFetchBtn.addEventListener("click", () => {
+      runDbHubFetch({ provider: "rcsb", query: dbRcsbInput ? dbRcsbInput.value : "", facets: getBoxFacets("dbRcsbFacets", ["metadata", "structure_pdb"]), triggerBtn: dbRcsbFetchBtn });
+    });
+  }
+
+  document.querySelectorAll(".db-quick-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const targetEl = document.getElementById(chip.dataset.targetInput || "");
+      if (targetEl) {
+        targetEl.value = chip.dataset.val || "";
+        targetEl.dispatchEvent(new Event("input"));
+        targetEl.focus();
+      }
+    });
+  });
+
   if (dbClearCacheBtn) {
     dbClearCacheBtn.addEventListener("click", async () => {
       try {
@@ -4891,22 +5328,6 @@
       } catch (err) {
         if (dbError) dbError.textContent = `Cache clear failed: ${err.message}`;
       }
-    });
-  }
-  if (dbExportJsonBtn) {
-    dbExportJsonBtn.addEventListener("click", () => {
-      if (!lastDbResult) return;
-      const payload = {
-        sutra_export_type: `database_${lastDbResult.provider || "hub"}`,
-        exported_at_utc: new Date().toISOString(),
-        provenance: lastDbResult.provenance || { source_type: "database_retrieved" },
-        data: lastDbResult,
-      };
-      const acc = (lastDbResult.accession || lastDbResult.query_or_accession || "entry").replace(/[^a-zA-Z0-9._-]/g, "_");
-      downloadBlob(
-        new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
-        `sutra_db_${lastDbResult.provider || "hub"}_${acc}.json`
-      );
     });
   }
 
@@ -4944,11 +5365,12 @@
     const query = (univSearchInput && univSearchInput.value || "").trim();
     const target = (univTargetSelect && univTargetSelect.value) || "all";
     if (!query) {
-      if (univSearchError) univSearchError.textContent = "Enter an ID or name (e.g. insulin, P13073, 4INS, aspirin).";
+      if (univSearchError) univSearchError.textContent = "Enter an ID or keyword (e.g. insulin, P01308, 4INS, aspirin).";
+      if (univResultsContainer) univResultsContainer.style.display = "block";
       return;
     }
     if (univSearchError) univSearchError.textContent = "";
-    if (univSearchStatus) univSearchStatus.textContent = `Searching ${target === "all" ? "all compatible websites in parallel" : target.toUpperCase()} for "${query}"...`;
+    if (univSearchStatus) univSearchStatus.textContent = `Searching ${target === "all" ? "all websites in parallel" : target.toUpperCase()} for "${query}"...`;
     if (univSearchBtn) univSearchBtn.disabled = true;
 
     try {
@@ -4969,13 +5391,13 @@
       const sum = data.summary || {};
       if (univSearchStatus) {
         univSearchStatus.textContent =
-          `Mode: ${data.mode.toUpperCase()} (${data.detected_label}) • ${data.total_results} result(s) from ${sum.providers_ok || 0}/${sum.providers_queried || 0} provider(s) in ${sum.total_latency_ms || 0} ms.`;
+          `${data.total_results} result(s) from ${sum.providers_ok || 0}/${sum.providers_queried || 0} provider(s) in ${sum.total_latency_ms || 0} ms`;
       }
       if (univResultsContainer) univResultsContainer.style.display = "block";
       if (univResultsList) {
         univResultsList.innerHTML = "";
         if (!hits.length) {
-          univResultsList.innerHTML = `<div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; font-size:12px; color:#475569;">No matches found. Check the Provider Status Breakdown below to see which sites responded or timed out.</div>`;
+          univResultsList.innerHTML = `<div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; font-size:12px; color:#475569;">No matches found. Check Provider Status Breakdown below.</div>`;
         } else {
           hits.forEach((h) => {
             const card = document.createElement("div");
@@ -4987,7 +5409,6 @@
                   <span style="font-size:11px; font-weight:700; color:#0f172a; background:#e2e8f0; padding:1px 6px; border-radius:4px;">${escHtml(h.provider_name || h.provider)}</span>
                   <span class="prov-badge ${badgeCls}">${escHtml(h.source_type || "database_retrieved")}</span>
                   <span class="mono" style="font-size:12px; font-weight:700; color:#0369a1;">${escHtml(h.accession)}</span>
-                  <span style="font-size:10px; color:#64748b;">score ${escHtml(h.score)}</span>
                 </div>
                 <div style="font-size:13px; font-weight:600; color:#0f172a;">${escHtml(h.title)}</div>
                 ${h.subtitle ? `<div style="font-size:11px; color:#64748b; margin-top:2px;">${escHtml(h.subtitle)}</div>` : ""}
@@ -4995,30 +5416,52 @@
               <div class="univ-card-actions" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"></div>
             `;
             const act = card.querySelector(".univ-card-actions");
+            const recFacets = (h.recommended_facets && h.recommended_facets.length) ? h.recommended_facets : undefined;
+
             const fetchBtn = document.createElement("button");
             fetchBtn.type = "button";
-            fetchBtn.className = "export-btn";
-            fetchBtn.textContent = "Fetch & Save";
+            fetchBtn.style.cssText = "padding:6px 12px; font-size:12px;";
+            fetchBtn.textContent = inferProviderFetchLabel(h.provider, h.accession, h.data_type);
             fetchBtn.addEventListener("click", () => {
-              if (typeof selectDbProvider === "function") selectDbProvider(h.provider);
               runDbHubFetch({
                 provider: h.provider,
                 query: h.accession,
-                facets: (h.recommended_facets && h.recommended_facets.length) ? h.recommended_facets : undefined,
+                facets: recFacets,
+                autoRoute: true,
+                triggerBtn: fetchBtn,
               });
             });
             act.appendChild(fetchBtn);
+
+            const saveOnlyBtn = document.createElement("button");
+            saveOnlyBtn.type = "button";
+            saveOnlyBtn.className = "export-btn";
+            saveOnlyBtn.style.cssText = "padding:5px 9px; font-size:11px;";
+            saveOnlyBtn.textContent = "Save only";
+            saveOnlyBtn.addEventListener("click", () => {
+              runDbHubFetch({
+                provider: h.provider,
+                query: h.accession,
+                facets: recFacets,
+                autoRoute: false,
+                triggerBtn: saveOnlyBtn,
+              });
+            });
+            act.appendChild(saveOnlyBtn);
 
             if (h.provider === "uniprot" && h.extra && h.extra.can_jump_alphafold) {
               const afBtn = document.createElement("button");
               afBtn.type = "button";
               afBtn.className = "export-btn";
+              afBtn.style.cssText = "padding:5px 9px; font-size:11px;";
               afBtn.textContent = "AlphaFold 3D";
               afBtn.addEventListener("click", () => {
                 runDbHubFetch({
                   provider: "alphafold",
                   query: h.accession,
                   facets: ["metadata", "structure_pdb"],
+                  autoRoute: true,
+                  triggerBtn: afBtn,
                 });
               });
               act.appendChild(afBtn);
@@ -5065,7 +5508,7 @@
   });
 
   // =========================================================================
-  // 8g. Fetch History Controller (M-DATAHUB-UI)
+  // 8g. Fetch History Controller with Destination Picker (M-UX-RESET-V11)
   // =========================================================================
 
   const histSearchInput = document.getElementById("histSearchInput");
@@ -5076,6 +5519,128 @@
   const histClearAllBtn = document.getElementById("histClearAllBtn");
   const histStatus = document.getElementById("histStatus");
   const histTableBody = document.getElementById("histTableBody");
+
+  const HIST_DEST_OPTIONS = [
+    { value: "analysis", label: "Sequence Analysis (DNA)" },
+    { value: "rna", label: "Central Dogma / RNA" },
+    { value: "mutation", label: "Mutation Lab" },
+    { value: "compare", label: "Sequence Comparison" },
+    { value: "protein", label: "Protein Explorer" },
+    { value: "structure", label: "Structure 3D" },
+    { value: "library", label: "Data Library (Details / Export)" },
+  ];
+
+  function inferHistoryCategory(row) {
+    const prov = String(row.provider || "").toLowerCase();
+    const acc = String(row.accession_or_query || "").toUpperCase();
+    const facets = (row.facets || []).map((f) => String(f).toLowerCase());
+    if (prov.startsWith("universal:")) return "metadata";
+    if (prov === "rcsb" || prov === "alphafold" || facets.includes("structure_pdb") || facets.includes("structure_mmcif")) {
+      return "structure";
+    }
+    if (prov === "uniprot" || /^(NP_|XP_|YP_|WP_|AP_)/.test(acc)) return "protein";
+    if (/^(NM_|NR_|XM_|XR_)/.test(acc)) return "rna";
+    if (prov === "ncbi" || prov === "ena" || prov === "ensembl") return "dna";
+    return "metadata";
+  }
+
+  function defaultHistoryDestination(row) {
+    const cat = inferHistoryCategory(row);
+    if (cat === "structure") return "structure";
+    if (cat === "protein") return "protein";
+    if (cat === "rna") return "rna";
+    if (cat === "dna") return "analysis";
+    return "library";
+  }
+
+  function isDestinationMismatched(cat, dest) {
+    if (dest === "library") return false;
+    if (cat === "structure") return dest !== "structure";
+    if (cat === "protein") return !["protein", "compare"].includes(dest);
+    if (cat === "dna" || cat === "rna") return !["analysis", "rna", "mutation", "compare"].includes(dest);
+    return true;
+  }
+
+  async function openHistoryRowInDestination(row, dest) {
+    const prov = String(row.provider || "").toLowerCase();
+    if (prov.startsWith("universal:")) {
+      const target = prov.split(":")[1] || "all";
+      if (univSearchInput) univSearchInput.value = row.accession_or_query || "";
+      if (univTargetSelect) univTargetSelect.value = target;
+      switchView("databases");
+      runUniversalSearch();
+      return;
+    }
+
+    if (dest === "library") {
+      switchView("library");
+      if (row.dataset_id) openLibraryDataset(row.dataset_id);
+      return;
+    }
+
+    // Try loading saved payload from Data Library first for instant offline-friendly open
+    if (row.dataset_id) {
+      try {
+        const resp = await fetch(`${API_URL}/api/v1/library/${encodeURIComponent(row.dataset_id)}`);
+        if (resp.ok) {
+          const ds = await safeParseJson(resp);
+          const content = ds.content_text || "";
+          const fmt = String((ds.metadata && ds.metadata.format) || "").toLowerCase();
+          if (dest === "structure" && (ds.data_type === "structure" || ["pdb", "mmcif", "sdf", "mol", "mol2", "xyz"].includes(fmt))) {
+            if (structFileInput) structFileInput.value = "";
+            if (structRawInput) structRawInput.value = content;
+            if (structFormatSelect) structFormatSelect.value = ["pdb", "mmcif", "sdf", "mol", "mol2", "xyz"].includes(fmt) ? fmt : "auto";
+            if (structFileStatus) {
+              structFileStatus.textContent = `Loaded from History: ${ds.label}`;
+              structFileStatus.classList.add("ready");
+            }
+            setActiveTrace([
+              { label: `History: ${row.accession_or_query}`, view: "history" },
+              { label: `${row.accession_or_query} (Structure 3D)`, view: "structure" },
+            ]);
+            switchView("structure");
+            await runStructureParse();
+            showToast(`Opened ${row.accession_or_query} in Structure 3D`);
+            return;
+          }
+          const seq = stripFastaHeader(content);
+          if (dest === "protein" && seq && ds.data_type === "protein") {
+            setProtSrcMode("paste");
+            if (protSeqInput) protSeqInput.value = seq;
+            if (protSeqIdInput) protSeqIdInput.value = ds.accession || row.accession_or_query;
+            setActiveTrace([
+              { label: `History: ${row.accession_or_query}`, view: "history" },
+              { label: `${row.accession_or_query} (Protein Explorer)`, view: "protein" },
+            ]);
+            switchView("protein");
+            runProteinAnalysis(true);
+            showToast(`Opened ${row.accession_or_query} in Protein Explorer`);
+            return;
+          }
+          if (["analysis", "rna", "mutation", "compare"].includes(dest) && seq && ["dna", "rna"].includes(ds.data_type)) {
+            if (dest === "rna") openSequenceInRna(seq, row.accession_or_query, `History: ${row.accession_or_query}`);
+            else if (dest === "mutation") openSequenceInMutation(seq, row.accession_or_query, `History: ${row.accession_or_query}`);
+            else if (dest === "compare") openSequenceInCompare(seq, row.accession_or_query, `History: ${row.accession_or_query}`);
+            else openSequenceInAnalysis(seq, row.accession_or_query, `History: ${row.accession_or_query}`);
+            showToast(`Opened ${row.accession_or_query} in ${HIST_DEST_OPTIONS.find((o) => o.value === dest)?.label || dest}`);
+            return;
+          }
+        }
+      } catch (_) {
+        // Fallback to live/cached fetch below
+      }
+    }
+
+    // Re-fetch cleanly if no saved dataset payload matches
+    await runDbHubFetch({
+      provider: row.provider,
+      query: row.accession_or_query,
+      facets: row.facets,
+      forceRefresh: false,
+      autoRoute: true,
+      preferredDest: dest,
+    });
+  }
 
   async function loadFetchHistory() {
     if (!histTableBody) return;
@@ -5116,45 +5681,58 @@
           <td style="white-space:nowrap;"></td>
         `;
         const actionsCell = tr.lastElementChild;
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "display:flex; gap:5px; align-items:center; flex-wrap:wrap;";
 
-        const reopenBtn = document.createElement("button");
-        reopenBtn.type = "button";
-        reopenBtn.className = "export-btn";
-        reopenBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
-        reopenBtn.textContent = "Re-open";
-        reopenBtn.addEventListener("click", async () => {
-          await ensureProvidersLoaded();
-          selectDbProvider(row.provider, row.accession_or_query, row.facets);
-          switchView("databases");
-          runDbHubFetch({ provider: row.provider, query: row.accession_or_query, facets: row.facets, forceRefresh: false });
-        });
-        actionsCell.appendChild(reopenBtn);
-
-        const refetchBtn = document.createElement("button");
-        refetchBtn.type = "button";
-        refetchBtn.className = "export-btn";
-        refetchBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
-        refetchBtn.textContent = "Re-fetch";
-        refetchBtn.title = "Bypass local cache and fetch fresh upstream data";
-        refetchBtn.addEventListener("click", async () => {
-          await ensureProvidersLoaded();
-          selectDbProvider(row.provider, row.accession_or_query, row.facets);
-          switchView("databases");
-          runDbHubFetch({ provider: row.provider, query: row.accession_or_query, facets: row.facets, forceRefresh: true });
-        });
-        actionsCell.appendChild(refetchBtn);
-
-        if (row.dataset_id) {
-          const libBtn = document.createElement("button");
-          libBtn.type = "button";
-          libBtn.className = "export-btn";
-          libBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
-          libBtn.textContent = "Open in Library";
-          libBtn.addEventListener("click", () => {
-            switchView("library");
-            openLibraryDataset(row.dataset_id);
+        if (row.status === "ok") {
+          const cat = inferHistoryCategory(row);
+          const defDest = defaultHistoryDestination(row);
+          const sel = document.createElement("select");
+          sel.className = "hist-dest-select";
+          sel.setAttribute("aria-label", `Choose section to open ${row.accession_or_query}`);
+          HIST_DEST_OPTIONS.forEach((opt) => {
+            const o = document.createElement("option");
+            o.value = opt.value;
+            const mismatch = isDestinationMismatched(cat, opt.value);
+            o.textContent = mismatch ? `${opt.label} (type mismatch)` : opt.label;
+            if (mismatch) o.style.color = "#94a3b8";
+            if (opt.value === defDest) o.selected = true;
+            sel.appendChild(o);
           });
-          actionsCell.appendChild(libBtn);
+          wrap.appendChild(sel);
+
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.style.cssText = "padding:3px 9px; font-size:11px;";
+          openBtn.textContent = "Open ->";
+          openBtn.addEventListener("click", () => {
+            const chosen = sel.value;
+            if (isDestinationMismatched(cat, chosen)) {
+              showToast(`Note: "${row.accession_or_query}" looks like ${cat}, which may not match ${chosen}. Attempting to open...`, [], 5500);
+            }
+            openHistoryRowInDestination(row, chosen);
+          });
+          wrap.appendChild(openBtn);
+        }
+
+        if (!String(row.provider || "").startsWith("universal:")) {
+          const refetchBtn = document.createElement("button");
+          refetchBtn.type = "button";
+          refetchBtn.className = "export-btn";
+          refetchBtn.style.cssText = "padding:2px 6px; font-size:10px;";
+          refetchBtn.textContent = "Re-fetch";
+          refetchBtn.title = "Bypass local cache and fetch fresh upstream data";
+          refetchBtn.addEventListener("click", async () => {
+            await runDbHubFetch({
+              provider: row.provider,
+              query: row.accession_or_query,
+              facets: row.facets,
+              forceRefresh: true,
+              autoRoute: true,
+            });
+            loadFetchHistory();
+          });
+          wrap.appendChild(refetchBtn);
         }
 
         const delBtn = document.createElement("button");
@@ -5166,8 +5744,9 @@
           await fetch(`${API_URL}/api/v1/history/${encodeURIComponent(row.id)}`, { method: "DELETE" });
           loadFetchHistory();
         });
-        actionsCell.appendChild(delBtn);
+        wrap.appendChild(delBtn);
 
+        actionsCell.appendChild(wrap);
         histTableBody.appendChild(tr);
       });
     } catch (err) {

@@ -21,7 +21,7 @@
     border-bottom: 1px solid #2c3e50;
   }
   .header-inner {
-    max-width: 1100px;
+    max-width: 1280px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
@@ -55,16 +55,254 @@
     color: #8fa0b2;
     font-size: 13px;
   }
-  .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 18px 20px; }
 
   /* Top-level Navigation */
   .main-nav {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 20px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 2px;
+    margin-bottom: 18px;
     border-bottom: 2px solid #dfe4ea;
     padding-bottom: 0;
+    scrollbar-width: thin;
+  }
+  .main-nav::-webkit-scrollbar { height: 5px; }
+  .main-nav::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+  /* Inline link-style buttons */
+  .link-btn {
+    background: transparent;
+    color: #0369a1;
+    border: none;
+    padding: 2px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .link-btn:hover { background: #e0f2fe; color: #0c4a6e; }
+
+  /* 4-Box Databases Hub Grid */
+  .db-four-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 860px) {
+    .db-four-grid { grid-template-columns: 1fr; }
+  }
+  .db-box {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+  .db-box-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .db-box-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .db-box-sub {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.4;
+  }
+  .db-box-accent-ncbi { border-top: 4px solid #2563eb; }
+  .db-box-accent-uniprot { border-top: 4px solid #16a34a; }
+  .db-box-accent-rcsb { border-top: 4px solid #0891b2; }
+  .db-box-accent-univ { border-top: 4px solid #7c3aed; background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 72px); }
+  .db-example-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: 11px;
+    color: #64748b;
+  }
+  .db-fetch-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .db-fetch-row input[type="text"] {
+    flex: 1;
+    min-width: 150px;
+  }
+  .db-adv-details {
+    font-size: 12px;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+  .db-adv-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  /* Structure 3D 2-Column Viewer-First Workspace */
+  .struct-compact-loader {
+    padding: 12px 16px;
+    margin-bottom: 12px;
+  }
+  .struct-workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    gap: 16px;
+    align-items: start;
+    margin-top: 10px;
+  }
+  @media (max-width: 980px) {
+    .struct-workspace-grid { grid-template-columns: 1fr; }
+  }
+  .struct-inspector-panel {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 14px;
+    min-height: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .struct-inspector-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .struct-inspector-section {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #1e293b;
+    line-height: 1.5;
+  }
+  .struct-inspector-section h4 {
+    margin: 0 0 4px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #475569;
+  }
+  .struct-whatif-box {
+    background: #fffbeb;
+    border-color: #fde68a;
+  }
+  .struct-whatif-box h4 { color: #92400e; }
+  .struct-disclaimer-box {
+    font-size: 11px;
+    color: #64748b;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 7px 10px;
+    line-height: 1.4;
+  }
+  .part-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .part-amino { background: #dbeafe; color: #1e40af; }
+  .part-dna { background: #dcfce7; color: #166534; }
+  .part-rna { background: #f3e8ff; color: #6b21a8; }
+  .part-ion { background: #ffedd5; color: #9a3412; }
+  .part-ligand { background: #fce7f3; color: #9d174d; }
+  .part-water { background: #e0f2fe; color: #0369a1; }
+  .part-disulfide { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+
+  /* Top-Right Auto-Routing Toast Notification */
+  .sutra-toast-container {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 400px;
+    width: calc(100vw - 32px);
+    pointer-events: none;
+  }
+  .sutra-toast {
+    pointer-events: auto;
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.32);
+    border-left: 4px solid #38bdf8;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .sutra-toast-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    align-items: center;
+  }
+  .sutra-toast-chip {
+    background: rgba(56, 189, 248, 0.18);
+    color: #bae6fd;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sutra-toast-chip:hover { background: rgba(56, 189, 248, 0.32); color: #ffffff; }
+  .sutra-toast-close {
+    background: transparent;
+    color: #94a3b8;
+    border: none;
+    padding: 0 4px;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .sutra-toast-close:hover { background: transparent; color: #ffffff; }
+
+  /* History Destination Picker */
+  .hist-dest-select {
+    font-size: 11px;
+    padding: 3px 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    background: #ffffff;
+    color: #0f172a;
+    max-width: 195px;
   }
 
   /* Provenance Badges (v0.7+) */
@@ -174,9 +412,9 @@
   .struct-viewer-box {
     position: relative;
     width: 100%;
-    height: 400px;
+    height: 460px;
     border: 1px solid #cbd5e1;
-    border-radius: 8px;
+    border-radius: 10px;
     background: #0f172a;
     overflow: hidden;
   }
@@ -218,25 +456,35 @@
   .struct-res-btn.mapped-mismatch { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
   .struct-res-btn.mapped-exact { border-color: #16a34a; background: #dcfce7; color: #166534; }
   .nav-btn {
-    background: none;
-    color: #4b6584;
+    background: transparent;
+    color: #475569;
     border: none;
-    padding: 10px 20px;
-    font-size: 14px;
+    padding: 10px 11px;
+    font-size: 12.5px;
     font-weight: 600;
     border-bottom: 3px solid transparent;
     border-radius: 0;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: color 0.15s, border-color 0.15s;
     margin-bottom: -2px;
   }
   .nav-btn:hover {
-    color: #1a2634;
-    background: rgba(41, 128, 185, 0.05);
+    color: #0f172a;
+    background: rgba(41, 128, 185, 0.06);
+  }
+  .nav-btn:focus {
+    outline: none;
+    background: transparent;
   }
   .nav-btn.active {
-    color: #2980b9;
-    border-bottom-color: #2980b9;
+    color: #1d4ed8;
+    border-bottom-color: #1d4ed8;
+    background: transparent;
+  }
+  .nav-btn.active:hover {
+    color: #1e40af;
     background: transparent;
   }
   .view-panel { display: none; }
@@ -2600,145 +2848,194 @@
   </div>
 
   <!-- ================================================================== -->
-  <!-- VIEW 7: Structure 3D (M-STRUCTURE-3D)                              -->
+  <!-- VIEW 7: Structure 3D (M-UX-RESET-V11 Viewer-First + Click-Explain) -->
   <!-- ================================================================== -->
   <div id="viewStructure" class="view-panel" role="tabpanel" aria-labelledby="navStructureBtn">
-    <div class="card">
-      <div class="mode-switcher-header">
-        <div>
-          <h2 style="margin:0; border:none; padding:0;">Structure &amp; 3D Synchronization</h2>
-          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Parse proteins, DNA, RNA, complexes, and small molecules (<code>PDB</code>, <code>mmCIF</code>, <code>SDF</code>, <code>MOL</code>, <code>MOL2</code>, <code>XYZ</code>). Inspect atoms, measure distances, and apply non-destructive local edits via 3Dmol.js.</p>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+    <!-- Compact Top Loader Bar -->
+    <div class="card struct-compact-loader">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h2 style="margin:0; border:none; padding:0; font-size:16px;">Structure 3D</h2>
           <span class="prov-badge prov-parsed" id="structOriginBadge">Parsed from File</span>
           <span class="prov-badge" id="structEditedBadge" style="display:none; background:#fef3c7; color:#92400e; border:1px solid #f59e0b;">LOCALLY EDITED</span>
+          <span id="structUniProtBadge" class="prov-badge prov-curated" style="display:none;">UniProt Features Ready</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:11.5px; color:#475569;">
+          <span>Live RCSB PDB:</span>
+          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="4INS" style="padding:3px 9px; font-size:11.5px;">4INS</button>
+          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="1BNA" style="padding:3px 9px; font-size:11.5px;">1BNA (DNA)</button>
+          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="1EHZ" style="padding:3px 9px; font-size:11.5px;">1EHZ (tRNA)</button>
+          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="1TUP" style="padding:3px 9px; font-size:11.5px;">1TUP (p53–DNA)</button>
         </div>
       </div>
 
-      <div class="two-file-grid">
-        <div class="form-group">
-          <label class="form-label" for="structFileInput">Upload Structure / Molecule File</label>
-          <input type="file" id="structFileInput" accept=".pdb,.ent,.cif,.mmcif,.sdf,.sd,.mol,.mol2,.xyz,.txt">
-          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="export-btn" id="structLoadSampleBtn" title="Synthetic protein/ligand fixture (offline)">Protein Fixture</button>
-            <button type="button" class="export-btn struct-sample-chip" data-sample-id="dna_mini" title="Synthetic minimal DNA duplex (offline)">DNA Fixture</button>
-            <button type="button" class="export-btn struct-sample-chip" data-sample-id="rna_mini" title="Synthetic minimal RNA snippet (offline)">RNA Fixture</button>
-            <button type="button" class="export-btn struct-sample-chip" data-sample-id="small_mol_sdf" title="Synthetic aspirin-like heavy-atom SDF (offline)">Small Molecule SDF</button>
-          </div>
-          <div style="margin-top:6px; font-size:11px; color:#64748b;">
-            Live RCSB PDB examples (in Databases tab):
-            <button type="button" class="link-btn struct-live-hint" data-pdb="4INS">4INS</button> ·
-            <button type="button" class="link-btn struct-live-hint" data-pdb="1BNA">1BNA (DNA)</button> ·
-            <button type="button" class="link-btn struct-live-hint" data-pdb="1EHZ">1EHZ (tRNA)</button> ·
-            <button type="button" class="link-btn struct-live-hint" data-pdb="1TUP">1TUP (p53–DNA)</button>
-          </div>
-          <div id="structFileStatus" class="file-summary-badge">No structure file loaded.</div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="structFormatSelect">Format</label>
-          <select id="structFormatSelect" class="form-select">
-            <option value="auto" selected>Auto-detect (PDB / mmCIF / SDF / MOL / MOL2 / XYZ)</option>
-            <option value="pdb">PDB</option>
-            <option value="mmcif">mmCIF</option>
-            <option value="sdf">SDF</option>
-            <option value="mol">MOL (V2000/V3000)</option>
-            <option value="mol2">MOL2 (Tripos)</option>
-            <option value="xyz">XYZ</option>
-          </select>
-          <details style="margin-top:8px;">
-            <summary style="font-size:12px; color:#475569; cursor:pointer; font-weight:600;">Advanced Options</summary>
-            <label style="font-size:12px; color:#334155; margin-top:6px; display:flex; align-items:center; gap:6px;">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <input type="file" id="structFileInput" accept=".pdb,.ent,.cif,.mmcif,.sdf,.sd,.mol,.mol2,.xyz,.txt" style="max-width:230px; font-size:12px;">
+        <button type="button" class="export-btn" id="structLoadSampleBtn" title="Synthetic protein/ligand fixture (offline)" style="padding:4px 9px; font-size:11.5px;">Sample: Protein</button>
+        <button type="button" class="export-btn struct-sample-chip" data-sample-id="dna_mini" title="Synthetic minimal DNA duplex (offline)" style="padding:4px 9px; font-size:11.5px;">DNA</button>
+        <button type="button" class="export-btn struct-sample-chip" data-sample-id="rna_mini" title="Synthetic minimal RNA snippet (offline)" style="padding:4px 9px; font-size:11.5px;">RNA</button>
+        <button type="button" class="export-btn struct-sample-chip" data-sample-id="small_mol_sdf" title="Synthetic aspirin-like heavy-atom SDF (offline)" style="padding:4px 9px; font-size:11.5px;">Small Mol</button>
+        <button type="button" id="structParseBtn" style="padding:6px 14px; font-size:12.5px; margin-left:auto;">Parse &amp; Render</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px;">
+        <div id="structFileStatus" class="file-summary-badge" style="margin:0;">No structure file loaded yet — click a live PDB example or offline sample above.</div>
+        <div id="structStatus" style="font-size:12px; color:#0369a1; font-style:italic;"></div>
+      </div>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+        <details style="flex:1; min-width:260px; font-size:12px;">
+          <summary style="cursor:pointer; font-weight:600; color:#475569;">Paste raw text (PDB / mmCIF / SDF / MOL / MOL2 / XYZ)</summary>
+          <textarea id="structRawInput" rows="4" class="form-select mono" style="font-size:11px; margin-top:6px; width:100%;" placeholder="HEADER ... / ATOM ... or data_... or V2000/V3000 SDF or @<TRIPOS>MOLECULE or XYZ"></textarea>
+        </details>
+        <details style="min-width:240px; font-size:12px;">
+          <summary style="cursor:pointer; font-weight:600; color:#475569;">Advanced options</summary>
+          <div style="margin-top:6px; display:flex; flex-direction:column; gap:6px;">
+            <label class="form-label" for="structFormatSelect" style="margin:0; font-size:11px;">Format</label>
+            <select id="structFormatSelect" class="form-select" style="font-size:12px; padding:4px 8px;">
+              <option value="auto" selected>Auto-detect (PDB / mmCIF / SDF / MOL / MOL2 / XYZ)</option>
+              <option value="pdb">PDB</option>
+              <option value="mmcif">mmCIF</option>
+              <option value="sdf">SDF</option>
+              <option value="mol">MOL (V2000/V3000)</option>
+              <option value="mol2">MOL2 (Tripos)</option>
+              <option value="xyz">XYZ</option>
+            </select>
+            <label style="font-size:11.5px; color:#334155; display:flex; align-items:center; gap:6px;">
               <input type="checkbox" id="structInferDisulfidesChk" checked>
-              Infer CYS SG–SG disulfides (&le; 2.3 &Aring;, tagged <code>geometry_inferred</code>)
+              Infer CYS SG–SG disulfides (&le; 2.3 &Aring;)
             </label>
-          </details>
-        </div>
+          </div>
+        </details>
       </div>
-
-      <div class="form-group" style="margin-bottom:12px;">
-        <label class="form-label" for="structRawInput">Or Paste PDB / mmCIF / SDF / MOL / MOL2 / XYZ Text</label>
-        <textarea id="structRawInput" rows="5" class="form-select mono" style="font-size:11px;" placeholder="HEADER ... / ATOM ... or data_... or V2000/V3000 SDF or @<TRIPOS>MOLECULE or XYZ"></textarea>
-      </div>
-
-      <div class="action-bar" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
-        <div id="structStatus" style="font-size:13px; color:#475569; font-style:italic;"></div>
-        <button type="button" id="structParseBtn">Parse &amp; Visualize Structure</button>
-      </div>
-      <div id="structError" style="color:#c0392b; font-weight:bold; margin-top:10px;"></div>
+      <div id="structError" style="color:#c0392b; font-weight:bold; font-size:12.5px; margin-top:6px;"></div>
     </div>
 
-    <div id="structResultsCard" class="card" style="display:none;">
-      <div class="results-header">
+    <!-- Viewer-First 2-Column Workspace -->
+    <div id="structResultsCard" class="card">
+      <div class="results-header" style="margin-bottom:8px;">
         <div>
-          <div class="results-kicker" id="structResultKicker">Structure Summary</div>
-          <h2 id="structResultTitle" style="margin:2px 0 0; border:none; padding:0;">—</h2>
+          <div class="results-kicker" id="structResultKicker">Interactive 3D Viewer &amp; Part Inspector</div>
+          <h2 id="structResultTitle" style="margin:2px 0 0; border:none; padding:0;">Load a structure to begin exploring</h2>
         </div>
-        <div class="export-btn-group">
-          <button type="button" class="export-btn" id="structExportJsonBtn">Export JSON</button>
-          <button type="button" class="export-btn" id="structDownloadRawBtn" title="Download raw PDB/mmCIF/SDF structure text (edited or original)">Download Raw File</button>
-          <button type="button" class="export-btn" id="structExportPngBtn" title="Save current 3D viewer snapshot as PNG">Save 3D Snapshot (PNG)</button>
+        <div class="export-btn-group" style="flex-wrap:wrap;">
+          <button type="button" class="export-btn" id="structExportPngBtn" title="Save current 3D viewer snapshot as PNG">Save PNG</button>
+          <button type="button" class="export-btn" id="structDownloadRawBtn" title="Download raw PDB/mmCIF/SDF structure text">Download File</button>
+          <button type="button" class="export-btn" id="structExportJsonBtn">JSON</button>
           <button type="button" class="export-btn" id="structToProtBtn">Open Protein Chain</button>
           <button type="button" class="export-btn" id="structToRnaBtn" style="display:none;">Open DNA/RNA Chain</button>
         </div>
       </div>
 
       <div id="structWarnings" class="warnings"></div>
-      <div class="overview-grid" id="structStatsGrid"></div>
 
-      <!-- 3D Viewer Controls -->
-      <div style="margin-top:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <label class="form-label" for="structStyleSelect" style="margin:0;">Style:</label>
-          <select id="structStyleSelect" class="form-select" style="padding:5px 10px;">
-            <option value="auto" selected>Smart Auto</option>
-            <option value="cartoon">Cartoon</option>
-            <option value="ball_and_stick">Ball &amp; Stick</option>
-            <option value="stick">Stick</option>
-            <option value="sphere">Sphere</option>
-          </select>
-          <label class="form-label" for="structColorSelect" style="margin:0;">Color:</label>
-          <select id="structColorSelect" class="form-select" style="padding:5px 10px;">
-            <option value="chain" selected>By Chain</option>
-            <option value="element">Element (CPK)</option>
-            <option value="ss">Secondary Structure</option>
-            <option value="bfactor">B-factor / pLDDT</option>
-            <option value="base">Nucleotide Base (A/T/U/G/C)</option>
-          </select>
-          <label style="font-size:12px; color:#334155; display:inline-flex; align-items:center; gap:4px;">
-            <input type="checkbox" id="structSurfaceChk"> Surface
-          </label>
-          <button type="button" class="export-btn" id="structMeasureToggleBtn" title="Click 2 atoms in 3D or the atom table to measure Å distance">Measure Distance (2 clicks)</button>
-          <button type="button" class="export-btn" id="structResetViewBtn">Reset View</button>
+      <div class="struct-workspace-grid">
+        <!-- LEFT COLUMN: 3D Viewer + Clean Toolbar -->
+        <div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:6px; font-size:12px;">
+            <select id="structStyleSelect" class="form-select" style="padding:4px 8px; font-size:12px;" aria-label="3D Style">
+              <option value="auto" selected>Style: Auto</option>
+              <option value="cartoon">Cartoon</option>
+              <option value="ball_and_stick">Ball &amp; Stick</option>
+              <option value="stick">Stick</option>
+              <option value="sphere">Sphere</option>
+            </select>
+            <select id="structColorSelect" class="form-select" style="padding:4px 8px; font-size:12px;" aria-label="3D Color">
+              <option value="chain" selected>Color: Chain</option>
+              <option value="element">Element (CPK)</option>
+              <option value="ss">Secondary Structure</option>
+              <option value="bfactor">B-factor / pLDDT</option>
+              <option value="base">Base (A/T/U/G/C)</option>
+            </select>
+            <select id="structChainSelect" class="form-select" style="padding:4px 8px; font-size:12px;" aria-label="Active Chain"></select>
+            <label style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:#334155;">
+              <input type="checkbox" id="structSurfaceChk"> Surface
+            </label>
+            <button type="button" class="export-btn" id="structMeasureToggleBtn" style="padding:4px 8px; font-size:11.5px;" title="Click 2 atoms to measure Å distance">Measure Distance</button>
+            <button type="button" class="export-btn" id="structResetViewBtn" style="padding:4px 8px; font-size:11.5px;">Reset View</button>
+          </div>
+
+          <div id="structVisibilityPanel" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:5px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px; font-size:11.5px;">
+            <strong>Show:</strong>
+            <label style="display:inline-flex; align-items:center; gap:3px;"><input type="checkbox" id="structVisProtein" checked> Protein</label>
+            <label style="display:inline-flex; align-items:center; gap:3px;"><input type="checkbox" id="structVisDna" checked> DNA</label>
+            <label style="display:inline-flex; align-items:center; gap:3px;"><input type="checkbox" id="structVisRna" checked> RNA</label>
+            <label style="display:inline-flex; align-items:center; gap:3px;"><input type="checkbox" id="structVisLigands" checked> Ligands</label>
+            <label style="display:inline-flex; align-items:center; gap:3px;"><input type="checkbox" id="structVisIons" checked> Ions</label>
+            <label style="display:inline-flex; align-items:center; gap:3px;"><input type="checkbox" id="structVisWaters" checked> Waters</label>
+            <span id="structChainVisContainer" style="display:inline-flex; gap:6px; flex-wrap:wrap; margin-left:4px;"></span>
+          </div>
+
+          <div id="structViewerNotice" class="info-callout" style="display:none; margin-bottom:6px; font-size:12px;"></div>
+          <div id="structAtomInspectorBar" style="display:none; padding:6px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; margin-bottom:6px; font-size:12px; color:#1e3a8a;"></div>
+
+          <div id="structViewerBox" class="struct-viewer-box">
+            <div id="structViewerFallback" class="struct-viewer-fallback">
+              Click any live PDB example above (<strong>4INS</strong>, <strong>1BNA</strong>, <strong>1EHZ</strong>, <strong>1TUP</strong>), load an offline sample, or upload a file to explore in 3D.
+            </div>
+          </div>
+
+          <div class="overview-grid" id="structStatsGrid" style="margin-top:10px;"></div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <label class="form-label" for="structChainSelect" style="margin:0;">Chain:</label>
-          <select id="structChainSelect" class="form-select" style="padding:5px 10px;"></select>
-        </div>
+
+        <!-- RIGHT COLUMN: Interactive Part Inspector -->
+        <aside class="struct-inspector-panel" id="structInspectorPanel" aria-live="polite" aria-label="Interactive Part Inspector">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.05em; color:#334155;">Interactive Part Inspector</strong>
+            <button type="button" class="export-btn" id="structInspectorUndoBtn" style="padding:2px 8px; font-size:11px; display:none;">Undo / Reset to Original</button>
+          </div>
+
+          <div id="structInspectorEmpty" class="struct-inspector-section" style="color:#475569;">
+            <strong>Click any atom, residue, base, ion, or water in the 3D view</strong> (or pick a residue chip or atom row below) to see:
+            <ul style="margin:6px 0 0; padding-left:18px; font-size:12px;">
+              <li>Its biological role &amp; chemical properties</li>
+              <li>Detected disulfide bonds or coordinating neighbors</li>
+              <li>Curated UniProt annotations (when available)</li>
+              <li><em>What happens if I remove or alter this?</em></li>
+            </ul>
+          </div>
+
+          <div id="structInspectorContent" style="display:none; flex-direction:column; gap:10px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="structInspectorBadges"></div>
+            <h3 class="struct-inspector-title" id="structInspectorTitle">—</h3>
+            <div id="structInspectorCoords" class="mono" style="font-size:11px; color:#64748b;"></div>
+
+            <div class="struct-inspector-section">
+              <h4>Function / Biological Role</h4>
+              <div id="structInspectorRole">—</div>
+            </div>
+
+            <div class="struct-inspector-section struct-whatif-box">
+              <h4>What happens if I remove or alter this?</h4>
+              <div id="structInspectorWhatIf">—</div>
+            </div>
+
+            <div class="struct-inspector-section" id="structInspectorBondsBox" style="display:none;">
+              <h4>Bonds, Coordination &amp; Annotations</h4>
+              <ul id="structInspectorBondsList" style="margin:4px 0 0; padding-left:18px; font-size:12px;"></ul>
+            </div>
+
+            <div id="structInspectorActions" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+
+            <div class="struct-disclaimer-box" id="structInspectorDisclaimer"></div>
+          </div>
+
+          <div id="structInspectorEditNote" style="font-size:11.5px; color:#92400e; display:none;"></div>
+        </aside>
       </div>
 
-      <!-- Per-Group & Chain Visibility Controls -->
-      <div id="structVisibilityPanel" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:8px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:8px; font-size:12px;">
-        <strong>Show:</strong>
-        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisProtein" checked> Protein</label>
-        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisDna" checked> DNA</label>
-        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisRna" checked> RNA</label>
-        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisLigands" checked> Ligands</label>
-        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisIons" checked> Ions</label>
-        <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structVisWaters" checked> Waters</label>
-        <span id="structChainVisContainer" style="display:inline-flex; gap:8px; flex-wrap:wrap; margin-left:8px;"></span>
-      </div>
-
-      <div id="structViewerNotice" class="info-callout" style="display:none; margin-bottom:8px;"></div>
-      <div id="structAtomInspectorBar" style="display:none; padding:8px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; margin-bottom:8px; font-size:12px; color:#1e3a8a;"></div>
-      <div id="structViewerBox" class="struct-viewer-box">
-        <div id="structViewerFallback" class="struct-viewer-fallback">
-          Click "Parse &amp; Visualize Structure" to load parsed coordinates and initialize 3Dmol.js.
+      <!-- Clickable Residue Strip -->
+      <div style="margin-top:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0; font-size:14px; color:#1a2634;">Chain Residues (click to inspect &amp; zoom in 3D)</h3>
+          <span id="structSelectedResInfo" style="font-size:12px; color:#0369a1; font-weight:600;"></span>
         </div>
+        <div id="structResidueStrip" class="struct-res-strip"></div>
       </div>
 
-      <!-- Non-Destructive Structure Editor Panel -->
+      <!-- Collapsible Advanced Tools -->
       <details style="margin-top:14px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:10px 14px;">
-        <summary style="cursor:pointer; font-size:13px; font-weight:700; color:#92400e;">Non-Destructive Structure Editor (creates a new LOCALLY EDITED copy)</summary>
+        <summary style="cursor:pointer; font-size:13px; font-weight:700; color:#92400e;">Bulk Non-Destructive Structure Editor (creates a LOCALLY EDITED copy)</summary>
         <p style="margin:6px 0 10px; font-size:11px; color:#78350f;">Original coordinates are never overwritten. Every edited output carries <code>source_type = "locally_edited"</code>.</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
           <label style="font-size:12px; display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structEditRemoveWaters"> Remove waters (HOH)</label>
@@ -2760,18 +3057,16 @@
         <div id="structEditStatus" style="margin-top:6px; font-size:12px; color:#92400e;"></div>
       </details>
 
-      <!-- Atom Inspector Table (for offline & precision clicking) -->
-      <details style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
-        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:#334155;">Atom Coordinate Table (click rows to inspect or measure distance)</summary>
+      <details style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:#334155;">Atom Coordinate Table (click rows to explain or measure distance)</summary>
         <div id="structAtomTableWrap" style="max-height:220px; overflow:auto; margin-top:8px;">
           <table id="structAtomTable" style="font-size:11px;"></table>
         </div>
       </details>
 
-      <!-- Sequence-to-Structure Mapper -->
-      <div style="margin-top:18px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
-        <h3 style="margin:0 0 8px; font-size:14px; color:#1a2634;">Map Protein Sequence to Selected Chain</h3>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+      <details style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:#334155;">Map Protein Sequence to Selected Chain</summary>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:8px;">
           <div class="form-group" style="flex:1; min-width:260px;">
             <label class="form-label" for="structMapSeqInput">Query Protein Sequence (1-letter)</label>
             <input type="text" id="structMapSeqInput" class="form-select mono" placeholder="e.g. MALWMRLLPLL...FVNQHLCGSHL">
@@ -2783,19 +3078,9 @@
           <button type="button" id="structMapBtn" style="padding:8px 18px;">Map to Chain</button>
         </div>
         <div id="structMapSummary" style="margin-top:10px; font-size:12px; color:#334155;"></div>
-      </div>
+      </details>
 
-      <!-- Clickable Residue Strip -->
-      <div style="margin-top:18px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <h3 style="margin:0; font-size:14px; color:#1a2634;">Chain Residues (click to highlight &amp; zoom in 3D)</h3>
-          <span id="structSelectedResInfo" style="font-size:12px; color:#0369a1; font-weight:600;"></span>
-        </div>
-        <div id="structResidueStrip" class="struct-res-strip"></div>
-      </div>
-
-      <!-- Gaps, Disulfides, Ligands -->
-      <div class="two-file-grid" style="margin-top:18px;">
+      <div class="two-file-grid" style="margin-top:16px;">
         <div>
           <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Disulfide Bonds</h3>
           <table id="structDisulfideTable"></table>
@@ -2806,12 +3091,12 @@
         </div>
       </div>
 
-      <div style="margin-top:18px;">
+      <div style="margin-top:14px;">
         <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Numbering Gaps (Possible Unmodeled Loops)</h3>
         <div id="structGapsBox" style="font-size:12px; color:#475569;"></div>
       </div>
 
-      <div style="margin-top:18px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
+      <div style="margin-top:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
         <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Provenance &amp; Assumptions</h3>
         <div id="structProvenanceMeta" style="font-size:12px; color:#334155; margin-bottom:6px;"></div>
         <ul class="rna-assumptions-list" id="structAssumptionsList"></ul>
@@ -2820,151 +3105,165 @@
   </div>
 
   <!-- ================================================================== -->
-  <!-- VIEW 8: Databases DataHub (M-DATAHUB-UI)                           -->
+  <!-- VIEW 8: Databases — Strictly 4 Boxes + Auto-Routing (M-UX-RESET)   -->
   <!-- ================================================================== -->
   <div id="viewDatabases" class="view-panel" role="tabpanel" aria-labelledby="navDatabasesBtn">
-    <!-- 4th Box: Universal Search (All Websites) — added alongside intact provider cards -->
-    <div class="card" id="universalSearchBox" style="border-left:4px solid #0284c7; background:linear-gradient(135deg,#f0f9ff 0%,#ffffff 65%);">
-      <div class="mode-switcher-header">
-        <div>
-          <h2 style="margin:0; border:none; padding:0; color:#0c4a6e;">Universal Search (All Websites)</h2>
-          <p style="margin:4px 0 0; font-size:12px; color:#475569;">Type any <strong>ID</strong> (e.g. <code>P13073</code>, <code>4INS</code>, <code>NM_000207.3</code>) or <strong>name/keyword</strong> (e.g. <code>insulin</code>, <code>aspirin</code>) to search compatible biological databases concurrently.</p>
-        </div>
-        <span class="prov-badge prov-retrieved">Parallel Search</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0; font-size:18px; color:#0f172a;">Fetch Biological Data</h2>
+        <p style="margin:2px 0 0; font-size:12.5px; color:#475569;">Every fetch saves automatically to <strong>History</strong> &amp; <strong>Data Library</strong> and opens directly in the right analysis tab.</p>
       </div>
+      <div style="display:flex; gap:8px; align-items:center; font-size:12px; color:#475569;">
+        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="dbForceRefreshChk"> Bypass cache
+        </label>
+        <span id="dbCacheStatsLabel">Cache: —</span>
+        <button type="button" class="export-btn" id="dbClearCacheBtn" style="padding:4px 10px; font-size:11.5px;">Clear Cache</button>
+      </div>
+    </div>
 
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:10px;">
-        <div class="form-group" style="flex:1; min-width:240px;">
-          <label class="form-label" for="univSearchInput">Gene, Protein, Structure, Compound, Pathway, or ID</label>
-          <input type="text" id="univSearchInput" class="form-select" style="width:100%;" placeholder="e.g. insulin, P13073, 4INS, 1BNA, aspirin...">
+    <div class="db-four-grid">
+      <!-- BOX 1: NCBI -->
+      <section class="db-box db-box-accent-ncbi" id="dbBoxNcbi" aria-label="NCBI database">
+        <div class="db-box-header">
+          <div>
+            <h3 class="db-box-title">NCBI</h3>
+            <p class="db-box-sub">DNA, RNA &amp; protein sequences (RefSeq / GenBank)</p>
+          </div>
+          <span class="prov-badge prov-retrieved">Sequences</span>
         </div>
-        <div class="form-group" style="width:210px;">
-          <label class="form-label" for="univTargetSelect">Search Target</label>
-          <select id="univTargetSelect" class="form-select" style="width:100%;">
-            <option value="all" selected>All Websites (Parallel)</option>
-            <option value="ncbi">NCBI E-utilities</option>
-            <option value="uniprot">UniProtKB</option>
+        <div class="db-fetch-row">
+          <input type="text" id="dbNcbiInput" class="form-select mono" placeholder="e.g. NM_000207.3, NP_000198.1, NC_000011.10">
+          <button type="button" id="dbNcbiFetchBtn" style="padding:8px 14px; font-size:13px; white-space:nowrap;">Fetch &amp; Open</button>
+        </div>
+        <div class="db-example-row">
+          <span>Try:</span>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbNcbiInput" data-val="NM_000207.3">NM_000207.3 (mRNA)</button>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbNcbiInput" data-val="NP_000198.1">NP_000198.1 (protein)</button>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbNcbiInput" data-val="NM_000518.5">NM_000518.5 (HBB)</button>
+        </div>
+        <details class="db-adv-details">
+          <summary>Advanced options</summary>
+          <div class="facet-grid" id="dbNcbiFacets">
+            <label class="facet-pill"><input type="checkbox" value="sequence" checked> FASTA Sequence</label>
+            <label class="facet-pill"><input type="checkbox" value="metadata" checked> Metadata / GenBank</label>
+          </div>
+        </details>
+      </section>
+
+      <!-- BOX 2: UniProt -->
+      <section class="db-box db-box-accent-uniprot" id="dbBoxUniprot" aria-label="UniProt database">
+        <div class="db-box-header">
+          <div>
+            <h3 class="db-box-title">UniProt</h3>
+            <p class="db-box-sub">Proteins &amp; curated functional annotations (active sites, disulfides, domains)</p>
+          </div>
+          <span class="prov-badge prov-curated">Curated</span>
+        </div>
+        <div class="db-fetch-row">
+          <input type="text" id="dbUniprotInput" class="form-select mono" placeholder="e.g. P01308, P13073, P04637">
+          <button type="button" id="dbUniprotFetchBtn" style="padding:8px 14px; font-size:13px; white-space:nowrap;">Fetch &amp; Open in Protein Explorer</button>
+        </div>
+        <div class="db-example-row">
+          <span>Try:</span>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbUniprotInput" data-val="P01308">P01308 (Insulin)</button>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbUniprotInput" data-val="P04637">P04637 (p53)</button>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbUniprotInput" data-val="P13073">P13073 (COX4)</button>
+        </div>
+        <details class="db-adv-details">
+          <summary>Advanced options</summary>
+          <div class="facet-grid" id="dbUniprotFacets">
+            <label class="facet-pill"><input type="checkbox" value="metadata" checked> Metadata</label>
+            <label class="facet-pill"><input type="checkbox" value="sequence" checked> Sequence</label>
+            <label class="facet-pill"><input type="checkbox" value="features" checked> Features &amp; Sites</label>
+            <label class="facet-pill"><input type="checkbox" value="xrefs" checked> PDB Cross-refs</label>
+          </div>
+        </details>
+      </section>
+
+      <!-- BOX 3: RCSB PDB -->
+      <section class="db-box db-box-accent-rcsb" id="dbBoxRcsb" aria-label="RCSB PDB database">
+        <div class="db-box-header">
+          <div>
+            <h3 class="db-box-title">RCSB PDB</h3>
+            <p class="db-box-sub">3D structures: proteins, DNA, RNA &amp; macromolecular complexes</p>
+          </div>
+          <span class="prov-badge prov-experimental">Experimental</span>
+        </div>
+        <div class="db-fetch-row">
+          <input type="text" id="dbRcsbInput" class="form-select mono" placeholder="e.g. 4INS, 1BNA, 1EHZ, 1TUP">
+          <button type="button" id="dbRcsbFetchBtn" style="padding:8px 14px; font-size:13px; white-space:nowrap;">Fetch &amp; Open in Structure 3D</button>
+        </div>
+        <div class="db-example-row">
+          <span>Try:</span>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbRcsbInput" data-val="4INS">4INS (Insulin)</button>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbRcsbInput" data-val="1BNA">1BNA (DNA)</button>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbRcsbInput" data-val="1EHZ">1EHZ (tRNA)</button>
+          <button type="button" class="link-btn db-quick-chip" data-target-input="dbRcsbInput" data-val="1TUP">1TUP (p53–DNA)</button>
+        </div>
+        <details class="db-adv-details">
+          <summary>Advanced options</summary>
+          <div class="facet-grid" id="dbRcsbFacets">
+            <label class="facet-pill"><input type="checkbox" value="metadata" checked> Metadata</label>
+            <label class="facet-pill"><input type="checkbox" value="structure_pdb" checked> PDB Coordinates</label>
+            <label class="facet-pill"><input type="checkbox" value="structure_mmcif"> mmCIF Coordinates</label>
+          </div>
+        </details>
+      </section>
+
+      <!-- BOX 4: Universal Search -->
+      <section class="db-box db-box-accent-univ" id="universalSearchBox" aria-label="Universal Search">
+        <div class="db-box-header">
+          <div>
+            <h3 class="db-box-title">Universal Search</h3>
+            <p class="db-box-sub">Search any ID or keyword across all connected biological websites at once</p>
+          </div>
+          <span class="prov-badge prov-retrieved">All Websites</span>
+        </div>
+        <div class="db-fetch-row">
+          <input type="text" id="univSearchInput" class="form-select" placeholder="e.g. insulin, P01308, 4INS, aspirin...">
+          <select id="univTargetSelect" class="form-select" style="width:145px; font-size:12px;" aria-label="Search Target">
+            <option value="all" selected>All Websites</option>
+            <option value="ncbi">NCBI</option>
+            <option value="uniprot">UniProt</option>
             <option value="rcsb">RCSB PDB</option>
             <option value="ena">ENA</option>
-            <option value="alphafold">AlphaFold DB (ID only)</option>
+            <option value="alphafold">AlphaFold DB</option>
             <option value="ensembl">Ensembl</option>
             <option value="reactome">Reactome</option>
             <option value="rhea">Rhea</option>
-            <option value="chebi">ChEBI 2.0</option>
+            <option value="chebi">ChEBI</option>
             <option value="pubchem">PubChem</option>
             <option value="interpro">InterPro</option>
             <option value="europepmc">Europe PMC</option>
           </select>
+          <button type="button" id="univSearchBtn" style="padding:8px 14px; font-size:13px; white-space:nowrap;">Search</button>
         </div>
-        <button type="button" id="univSearchBtn" style="padding:9px 20px;">Search All</button>
-      </div>
-
-      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; font-size:11px; color:#64748b;">
-        <span>Try:</span>
-        <button type="button" class="export-btn univ-example-chip" data-q="insulin">insulin</button>
-        <button type="button" class="export-btn univ-example-chip" data-q="P13073">P13073</button>
-        <button type="button" class="export-btn univ-example-chip" data-q="4INS">4INS</button>
-        <button type="button" class="export-btn univ-example-chip" data-q="1BNA">1BNA</button>
-        <button type="button" class="export-btn univ-example-chip" data-q="1EHZ">1EHZ</button>
-        <button type="button" class="export-btn univ-example-chip" data-q="aspirin">aspirin</button>
-      </div>
-
-      <div id="univSearchStatus" style="margin-top:10px; font-size:12px; color:#0369a1; font-style:italic;"></div>
-      <div id="univSearchError" style="margin-top:6px; font-size:12px; color:#b91c1c; font-weight:600;"></div>
-
-      <div id="univResultsContainer" style="margin-top:12px; display:none;">
-        <div id="univResultsList" style="display:grid; gap:8px;"></div>
-        <details id="univProviderStatusDetails" style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px;">
-          <summary id="univProviderStatusSummary" style="cursor:pointer; font-size:12px; font-weight:600; color:#334155;">Provider Status Breakdown</summary>
-          <div id="univProviderStatusList" style="margin-top:8px; font-size:11px; display:grid; gap:4px;"></div>
-        </details>
-      </div>
+        <div class="db-example-row">
+          <span>Try:</span>
+          <button type="button" class="link-btn univ-example-chip" data-q="insulin">insulin</button>
+          <button type="button" class="link-btn univ-example-chip" data-q="P01308">P01308</button>
+          <button type="button" class="link-btn univ-example-chip" data-q="1TUP">1TUP</button>
+          <button type="button" class="link-btn univ-example-chip" data-q="aspirin">aspirin</button>
+        </div>
+      </section>
     </div>
 
-    <div class="card">
-      <div class="mode-switcher-header">
-        <div>
-          <h2 style="margin:0; border:none; padding:0;">Biological Database Hub</h2>
-          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Providers are loaded dynamically from the backend registry. Select a database, choose exact data facets to fetch, and inspect honest provenance badges (<span class="prov-badge prov-experimental">Experimental</span> <span class="prov-badge prov-predicted">Predicted</span> <span class="prov-badge prov-curated">Curated</span> <span class="prov-badge prov-retrieved">Database Retrieved</span>).</p>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <span id="dbCacheStatsLabel" style="font-size:12px; color:#475569;">Cache: —</span>
-          <button type="button" class="export-btn" id="dbClearCacheBtn">Clear Cache</button>
-        </div>
+    <div id="dbStatus" style="margin-top:12px; font-size:13px; color:#0369a1; font-style:italic;"></div>
+    <div id="dbError" style="margin-top:8px; color:#c0392b; font-weight:bold;"></div>
+
+    <!-- Universal Search Results Panel -->
+    <div id="univResultsContainer" class="card" style="margin-top:14px; display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:15px; color:#0f172a;">Universal Search Results</h3>
+        <span id="univSearchStatus" style="font-size:12px; color:#0369a1;"></span>
       </div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-        <div id="dbCategoryFilters" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
-        <span id="dbProviderCountLabel" style="font-size:12px; color:#64748b;"></span>
-      </div>
-
-      <div id="dbProviderGrid" class="provider-chip-grid">
-        <div style="font-size:13px; color:#64748b;">Loading database providers from <code>/api/v1/db/providers</code>...</div>
-      </div>
-
-      <div id="dbSelectedProviderPanel" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
-          <div>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <h3 id="dbSelName" style="margin:0; font-size:16px; color:#0f172a;">—</h3>
-              <span id="dbSelProvBadge" class="prov-badge prov-retrieved">Database Retrieved</span>
-              <span id="dbSelCategory" style="font-size:11px; color:#475569; text-transform:capitalize;"></span>
-            </div>
-            <p id="dbSelDesc" style="margin:4px 0 0; font-size:12px; color:#475569;"></p>
-          </div>
-          <div id="dbSelExamples" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"></div>
-        </div>
-
-        <details style="margin-top:12px;">
-          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:#475569;">Advanced Options (Select Data Facets &amp; Cache)</summary>
-          <div style="margin-top:8px;">
-            <label class="form-label" style="margin-bottom:4px;">Select Data Facets to Retrieve</label>
-            <div id="dbFacetCheckboxes" class="facet-grid"></div>
-          </div>
-          <div style="margin-top:10px; display:flex; gap:18px; flex-wrap:wrap; font-size:12px; color:#334155;">
-            <label style="display:inline-flex; align-items:center; gap:6px;">
-              <input type="checkbox" id="dbSaveToLibraryChk" checked> Auto-save to Data Library
-            </label>
-            <label style="display:inline-flex; align-items:center; gap:6px;">
-              <input type="checkbox" id="dbForceRefreshChk"> Bypass cache (force refresh)
-            </label>
-          </div>
-        </details>
-        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
-          <div class="form-group" style="flex:1; min-width:240px;">
-            <label class="form-label" for="dbQueryInput">Accession or Query</label>
-            <input type="text" id="dbQueryInput" class="form-select mono" style="width:100%;" placeholder="Select an example or enter accession...">
-          </div>
-          <button type="button" id="dbFetchBtn" style="padding:9px 20px;">Fetch Selected Facets</button>
-        </div>
-        <div id="dbSelNotes" style="margin-top:8px; font-size:11px; color:#64748b;"></div>
-      </div>
-
-      <div id="dbExcludedNotice" class="info-callout" style="display:none; margin-top:12px; font-size:12px;"></div>
-      <div id="dbStatus" style="margin-top:12px; font-size:13px; color:#475569; font-style:italic;"></div>
-      <div id="dbError" style="margin-top:8px; color:#c0392b; font-weight:bold;"></div>
-    </div>
-
-    <div id="dbResultCard" class="card" style="display:none;">
-      <div class="results-header">
-        <div>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
-            <span id="dbResultSourceBadge" class="prov-badge prov-retrieved">Database Retrieved</span>
-            <span id="dbResultCacheBadge" class="prov-badge prov-computed" style="display:none;">Cache Hit</span>
-            <span id="dbResultProvider" style="font-size:12px; color:#475569; font-weight:600;"></span>
-          </div>
-          <h2 id="dbResultTitle" style="margin:0; border:none; padding:0;">—</h2>
-        </div>
-        <div class="export-btn-group">
-          <button type="button" class="export-btn" id="dbOpenInLibraryBtn" style="display:none;">Open in Library</button>
-          <a id="dbSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="export-btn" style="text-decoration:none;">Open Source URL</a>
-          <button type="button" class="export-btn" id="dbExportJsonBtn">Export JSON</button>
-        </div>
-      </div>
-
-      <div id="dbResultMeta" style="font-size:13px; color:#334155; line-height:1.6;"></div>
-      <div id="dbResultHandoffs" class="trace-handoff-row" style="margin-top:12px;"></div>
-      <pre id="dbResultPreview" class="mono" style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:12px; font-size:11px; max-height:300px; overflow:auto; white-space:pre-wrap; word-break:break-all;"></pre>
+      <div id="univSearchError" style="margin-bottom:8px; font-size:12px; color:#b91c1c; font-weight:600;"></div>
+      <div id="univResultsList" style="display:grid; gap:8px;"></div>
+      <details id="univProviderStatusDetails" style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px;">
+        <summary id="univProviderStatusSummary" style="cursor:pointer; font-size:12px; font-weight:600; color:#334155;">Provider Status Breakdown</summary>
+        <div id="univProviderStatusList" style="margin-top:8px; font-size:11px; display:grid; gap:4px;"></div>
+      </details>
     </div>
   </div>
 
@@ -3017,7 +3316,7 @@
               <th>Facets</th>
               <th>Status</th>
               <th>Provenance / Cache</th>
-              <th>Actions</th>
+              <th>Open In / Actions</th>
             </tr>
           </thead>
           <tbody id="histTableBody">
@@ -3118,6 +3417,8 @@
   </div>
 
 </div>
+
+<div id="sutraToastContainer" class="sutra-toast-container" aria-live="polite" aria-label="Notifications"></div>
 
 <script src="app.js"></script>
 <script>

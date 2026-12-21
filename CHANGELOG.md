@@ -3,6 +3,13 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.11.0] — 2026-12-21 (M-UX-RESET-V11)
+
+### Added & Changed
+- **M-UX-RESET-V11 — Databases Tab Reset & Auto-Routing**: Removed the cluttered 12-card "Biological Database Hub" grid and category filter pills. Replaced with **strictly 4 equal-clarity boxes**: **NCBI**, **UniProt**, **RCSB PDB**, and **Universal Search** (with all extra backend providers quietly searchable via Universal Search). Every fetch saves automatically to History & Data Library and **auto-routes** directly into the right workspace tab (`Structure 3D`, `Protein Explorer`, `Sequence Analysis`, `Central Dogma / RNA`, or readable detail modal for metadata-only records). UniProt fetches stash curated features for automatic display in Structure 3D. Added dynamic fetch button labels, secondary `"Save only"` buttons on Universal Search rows, and top-right toast notifications with one-click cross-tab switch chips.
+- **M-UX-RESET-V11 — Structure 3D Viewer-First + Click-to-Explain**: Added pure-Python `structure/bio_explain.py` covering all 20 standard amino acids, DNA/RNA nucleotides, common ions/cofactors (`ZN`, `MG`, `CA`, `FE`, `HEM`, `ATP`, etc.), water (`HOH`), unknown ligands, structure-derived disulfide/coordination/gap context, and UniProt curated feature merging, all using calibrated language and explicit disclaimer. Added `POST /api/v1/structure/explain` ahead of static mounts. Redesigned Structure 3D with a compact loader bar, direct live RCSB PDB example buttons (`4INS`, `1BNA`, `1EHZ`, `1TUP`), and a 2-column desktop layout (**3D Viewer** | **Interactive Part Inspector**) with non-destructive `"Remove This from 3D Preview"` and `"Undo / Reset to Original"`.
+- **M-UX-RESET-V11 — History Destination Picker & Nav Polish**: Added a **Destination `<select>` dropdown** (`Sequence Analysis (DNA)`, `Central Dogma / RNA`, `Mutation Lab`, `Sequence Comparison`, `Protein Explorer`, `Structure 3D`, `Data Library (Details / Export)`) with smart auto-default, mismatch warnings, and **`Open ->`** button on every successful History row. Polished the top navigation bar (single-line horizontal layout on desktop, fixed stray button focus/hover tints, `.link-btn` styling). Bumped Service Worker to `v17` and `SUTRA_VERSION` to `0.11.0`. Added `tests/test_bio_explain.py` (374 tests passing).
+
 ## [0.10.0] — 2026-12-21 (M-UNIVERSAL-SEARCH, M-STRUCTURE-ALL, M-UNIVERSAL-IMPORT, M-UX-FRIENDLY-V10)
 
 ### Added

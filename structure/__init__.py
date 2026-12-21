@@ -28,6 +28,10 @@ from structure.editor import (
     calculate_angle,
     calculate_distance,
 )
+from structure.bio_explain import (
+    DEFAULT_DISCLAIMER,
+    explain_structure_part,
+)
 
 __all__ = [
     "ChainInfo",
@@ -47,4 +51,6 @@ __all__ = [
     "apply_structure_edits",
     "calculate_angle",
     "calculate_distance",
+    "DEFAULT_DISCLAIMER",
+    "explain_structure_part",
 ]

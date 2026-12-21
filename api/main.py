@@ -1162,6 +1162,26 @@ class StructureMeasureRequest(BaseModel):
     atom_c: Optional[dict[str, Any]] = None
 
 
+class StructureExplainRequest(BaseModel):
+    resname: str
+    chain: str = "A"
+    resseq: Optional[int] = None
+    icode: str = ""
+    element: str = ""
+    atom_name: str = ""
+    record_type: str = "ATOM"
+    molecule_type: Optional[str] = None
+    x: Optional[float] = None
+    y: Optional[float] = None
+    z: Optional[float] = None
+    partner_disulfides: Optional[list[dict[str, Any]]] = None
+    nearby_atoms: Optional[list[dict[str, Any]]] = None
+    neighbor_gap: Optional[dict[str, Any]] = None
+    uniprot_features: Optional[list[dict[str, Any]]] = None
+    sequence_offset: int = 0
+    uniprot_accession: Optional[str] = None
+
+
 @app.get("/api/v1/structure/sample")
 def get_sample_structure_endpoint() -> dict:
     """Return the bundled synthetic mini PDB fixture for offline demos/tests."""
@@ -1324,6 +1344,32 @@ def measure_structure_endpoint(req: StructureMeasureRequest) -> dict:
         return out
     except (StructureEditError, KeyError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/v1/structure/explain")
+def explain_structure_endpoint(req: StructureExplainRequest) -> dict:
+    """Return structured, evidence-labeled biological explanation for a clicked 3D part."""
+    from structure.bio_explain import explain_structure_part
+
+    return explain_structure_part(
+        resname=req.resname,
+        chain=req.chain,
+        resseq=req.resseq,
+        icode=req.icode,
+        element=req.element,
+        atom_name=req.atom_name,
+        record_type=req.record_type,
+        molecule_type=req.molecule_type,
+        x=req.x,
+        y=req.y,
+        z=req.z,
+        partner_disulfides=req.partner_disulfides,
+        nearby_atoms=req.nearby_atoms,
+        neighbor_gap=req.neighbor_gap,
+        uniprot_features=req.uniprot_features,
+        sequence_offset=req.sequence_offset,
+        uniprot_accession=req.uniprot_accession,
+    )
 
 
 @app.post("/api/v1/structure/map-sequence")

@@ -57,6 +57,18 @@
   let _kgSearchAbort = null;
   let _codonsBackendSynced = false;
 
+  function formatApiError(err, targetUrl) {
+    const raw = (err && (err.message || String(err))) || "Unknown error";
+    const isNet =
+      (err && err.name === "TypeError") ||
+      /failed to fetch|networkerror|load failed|fetch failed|err_connection/i.test(raw);
+    if (isNet) {
+      const base = targetUrl || API_URL || window.location.origin;
+      return `SŪTRA's local server is unreachable (${base}). Start it with ./scripts/start_sutra.sh or uvicorn api.main:app, then retry. (${raw})`;
+    }
+    return raw;
+  }
+
   async function fetchJsonCached(url) {
     if (_apiMemCache.has(url)) {
       return _apiMemCache.get(url);
@@ -65,7 +77,14 @@
       return _apiInflightGets.get(url);
     }
     const promise = (async () => {
-      const resp = await fetch(url);
+      let resp;
+      try {
+        resp = await fetch(url);
+      } catch (netErr) {
+        const err = new Error(formatApiError(netErr, API_URL));
+        err.isOffline = true;
+        throw err;
+      }
       if (!resp.ok) {
         const errData = await safeParseJson(resp);
         const err = new Error(errData.detail || `HTTP ${resp.status}`);
@@ -6661,7 +6680,7 @@
       }
     } catch (err) {
       if (err && err.name === "AbortError") return;
-      if (univSearchError) univSearchError.textContent = `Universal search failed: ${err.message}`;
+      if (univSearchError) univSearchError.textContent = `Universal search failed: ${formatApiError(err, API_URL)}`;
       if (univSearchStatus) univSearchStatus.textContent = "";
     } finally {
       if (_univSearchAbort === myAbort && univSearchBtn) univSearchBtn.disabled = false;
@@ -8472,7 +8491,11 @@
     if (exportBtn) exportBtn.disabled = false;
     const d = data.damage;
     if (meta) {
-      meta.textContent = `Len: ${d.original_length} nt · Lesions: ${d.lesion_count} · Seed: ${d.parameters.seed} · SHA-256: ${(d.input_sha256 || "").slice(0, 12)}…`;
+      meta.innerHTML = `${escHtml(`Len: ${d.original_length} nt · Lesions: ${d.lesion_count} · Seed: ${d.parameters.seed} · SHA-256: ${(d.input_sha256 || "").slice(0, 12)}…`)} <button type="button" class="export-btn dmg-trace-btn" style="font-size:10.5px;padding:2px 7px;margin-left:6px;">Trace in SŪTRA</button>`;
+      meta.querySelector(".dmg-trace-btn")?.addEventListener("click", () => {
+        const q = (d.damage_info && (d.damage_info.typical_repair || d.damage_info.name)) || "DNA repair";
+        if (typeof window.__sutraTraceInGraph === "function") window.__sutraTraceInGraph(q);
+      });
     }
 
     // Visual lesion track along DNA
@@ -9344,11 +9367,17 @@
         });
         const data = await res.json();
         out.innerHTML = (data.results || []).length
-          ? `<div class="damage-pathway-grid">${data.results.map((n) => `<div style="padding:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;"><strong>${escHtml(n.label)}</strong> <span class="prov-badge prov-curated" style="font-size:9px;">${escHtml(n.node_type)}</span><div style="font-size:11px; color:#475569; margin-top:3px;">${escHtml(n.summary)}</div><div class="mono" style="font-size:10px; color:#64748b; margin-top:2px;">${escHtml(n.id)}</div></div>`).join("")}</div>`
+          ? `<div class="damage-pathway-grid">${data.results.map((n) => `<div style="padding:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;"><strong>${escHtml(n.label)}</strong> <span class="prov-badge prov-curated" style="font-size:9px;">${escHtml(n.node_type)}</span><div style="font-size:11px; color:#475569; margin-top:3px;">${escHtml(n.summary)}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;"><span class="mono" style="font-size:10px; color:#64748b;">${escHtml(n.id)}</span><button type="button" class="export-btn kg-node-trace-btn" data-trace-q="${escHtml(n.label || n.id)}" style="font-size:10px;padding:2px 6px;">Trace in SŪTRA</button></div></div>`).join("")}</div>`
           : "No matching graph nodes found (deterministic search never fabricates entities).";
+        out.querySelectorAll(".kg-node-trace-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const tq = b.getAttribute("data-trace-q") || "";
+            if (typeof window.__sutraTraceInGraph === "function") window.__sutraTraceInGraph(tq);
+          });
+        });
       } catch (err) {
         if (err && err.name === "AbortError") return;
-        out.textContent = "Search failed: " + (err.message || err);
+        out.textContent = "Search failed: " + formatApiError(err, API_URL);
       }
     }
     document.getElementById("kgSearchBtn")?.addEventListener("click", runKgSmartSearch);
@@ -9852,7 +9881,7 @@
         </div>`;
         out.querySelectorAll(".asst-jump-btn").forEach((b) => b.addEventListener("click", () => switchView(b.getAttribute("data-jump"))));
       } catch (e) {
-        out.innerHTML = `<div class="error-msg">${escHtml(e.message || String(e))}</div>`;
+        out.innerHTML = `<div class="error-msg">${escHtml(formatApiError(e, API_URL))}</div>`;
       }
     }
     document.getElementById("asstAskBtn")?.addEventListener("click", runAskSutra);
@@ -9988,14 +10017,19 @@
           lastRestrictionCuts = data.cut_sites || [];
           const cutRows = lastRestrictionCuts.map((c) => `<tr><td><strong>${escHtml(c.enzyme)}</strong></td><td class="mono">${escHtml(c.recognition_site)}</td><td>${c.cut_position_1based}</td><td>${escHtml(c.overhang)}</td><td style="font-size:10.5px;">${escHtml(c.methylation_note)}</td></tr>`).join("") || "<tr><td colspan='5'>No cut sites found.</td></tr>";
           if (out) {
-            out.innerHTML = `<div style="font-size:12px;margin-bottom:8px;"><span class="prov-badge prov-computed">${escHtml(data.topology.toUpperCase())}</span> ${data.total_cuts} cuts &middot; ${data.fragment_count} fragments: <strong>${escHtml((data.fragment_sizes_bp_desc || []).join(", "))} bp</strong></div>
+            const traceLabel = (lastRestrictionCuts[0] && lastRestrictionCuts[0].enzyme) || "restriction";
+            out.innerHTML = `<div style="font-size:12px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"><span class="prov-badge prov-computed">${escHtml(data.topology.toUpperCase())}</span> <span>${data.total_cuts} cuts &middot; ${data.fragment_count} fragments: <strong>${escHtml((data.fragment_sizes_bp_desc || []).join(", "))} bp</strong></span> <button type="button" class="export-btn res-trace-btn" data-trace-q="${escHtml(traceLabel)}" style="font-size:10.5px;padding:2px 7px;">Trace in SŪTRA</button></div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start;">
                 <div>${renderVirtualGelSvg(data.virtual_gel || {})}<div style="font-size:10.5px;color:#64748b;margin-top:4px;">${escHtml(data.virtual_gel?.note || "")}</div></div>
                 <table class="data-table" style="width:100%;font-size:11px;"><thead><tr><th>Enzyme</th><th>Site</th><th>Cut</th><th>End</th><th>Methylation</th></tr></thead><tbody>${cutRows}</tbody></table>
               </div>`;
+            out.querySelector(".res-trace-btn")?.addEventListener("click", (ev) => {
+              const tq = ev.currentTarget.getAttribute("data-trace-q") || "DNA";
+              if (typeof window.__sutraTraceInGraph === "function") window.__sutraTraceInGraph(tq);
+            });
           }
         } catch (e) {
-          if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+          if (err) { err.style.display = "block"; err.textContent = formatApiError(e, API_URL); }
         }
       });
       document.getElementById("clearRestrictionBtn")?.addEventListener("click", () => {
@@ -10312,7 +10346,19 @@
       document.getElementById("clearHomeBtn")?.addEventListener("click", refreshHomeDashboard);
       document.getElementById("homeOpenCmdBtn")?.addEventListener("click", () => openCmdPalette());
 
-      // 3. Universal Inspector Slide-Over Drawer
+      // 3. Universal Inspector Slide-Over Drawer + Trace helper
+      function traceInSutra(query) {
+        const q = String(query || "").trim() || "insulin";
+        switchView("pathways");
+        const storyTab = document.querySelector('#kgSubNavBar [data-kg-sub="story"]');
+        if (storyTab) storyTab.click();
+        const storyIn = document.getElementById("kgStoryQuery");
+        if (storyIn) storyIn.value = q;
+        const storyBtn = document.getElementById("kgStoryRunBtn");
+        if (storyBtn) storyBtn.click();
+      }
+      window.__sutraTraceInGraph = traceInSutra;
+
       const drawer = document.getElementById("sutraInspectorDrawer");
       const inspType = document.getElementById("inspectorEntityType");
       const inspBody = document.getElementById("inspectorBody");
@@ -10323,15 +10369,26 @@
         if (inspType) inspType.textContent = String(obj.type || "object").replace(/_/g, " ");
         if (inspBody) {
           const valRows = Object.entries(obj.values || {}).map(([k, v]) => `<tr><th style="text-align:left;padding:4px;color:#475569;">${escHtml(k)}</th><td style="padding:4px;" class="mono">${escHtml(String(v))}</td></tr>`).join("");
-          const actBtns = (obj.actions || []).map((a, idx) => `<button type="button" class="export-btn insp-act-btn" data-act-idx="${idx}" style="margin-right:6px;margin-top:6px;">${escHtml(a.label)}</button>`).join("");
+          const actions = Array.isArray(obj.actions) ? obj.actions.slice() : [];
+          const hasTraceAction = actions.some((a) => a && (a.traceQuery || /trace in/i.test(a.label || "")));
+          if (!hasTraceAction && (obj.traceQuery || obj.identity)) {
+            actions.push({ label: "Trace in SŪTRA", traceQuery: obj.traceQuery || obj.identity });
+          }
+          const actBtns = actions.map((a, idx) => `<button type="button" class="export-btn insp-act-btn" data-act-idx="${idx}" style="margin-right:6px;margin-top:6px;">${escHtml(a.label)}</button>`).join("");
           inspBody.innerHTML = `<div style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:6px;">${escHtml(obj.identity || "")}</div>
             <div style="margin-bottom:8px;"><span class="prov-badge prov-computed">${escHtml(obj.provenance || "computed")}</span></div>
             <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:10px;">${valRows}</table>
             <div>${actBtns}</div>`;
           inspBody.querySelectorAll(".insp-act-btn").forEach((b) => {
             b.addEventListener("click", () => {
-              const a = (obj.actions || [])[Number(b.getAttribute("data-act-idx"))];
-              if (a && a.view) switchView(a.view);
+              const a = actions[Number(b.getAttribute("data-act-idx"))];
+              if (!a) return;
+              if (a.traceQuery) {
+                drawer.classList.remove("open");
+                traceInSutra(a.traceQuery);
+              } else if (a.view) {
+                switchView(a.view);
+              }
             });
           });
         }
@@ -10369,59 +10426,577 @@
         });
       };
 
-      // 5. Ctrl+K / Cmd+K Quick Jump Palette
+      // 5. Ctrl+K / Cmd+K Quick Jump Command & Suggestion Palette (v1.4.1)
       const palette = document.getElementById("sutraCmdPalette");
       const cmdIn = document.getElementById("cmdPaletteInput");
       const cmdRes = document.getElementById("cmdPaletteResults");
-      const staticTargets = [
-        { label: "Home Dashboard", kind: "view", target: "home" },
-        { label: "Sequence Analysis (DNA / ORFs / Restriction / Primers)", kind: "view", target: "analysis" },
-        { label: "Cell & Organism Explorer", kind: "view", target: "biology" },
-        { label: "Universal Compare", kind: "view", target: "compare" },
-        { label: "Codon Explorer", kind: "view", target: "codons" },
-        { label: "Central Dogma / RNA (Replication, Splicing, ncRNA)", kind: "view", target: "rna" },
-        { label: "Mutation Lab", kind: "view", target: "mutation" },
-        { label: "Damage & Repair Lab", kind: "view", target: "damage" },
-        { label: "Protein Explorer", kind: "view", target: "protein" },
-        { label: "Structure 3D", kind: "view", target: "structure" },
-        { label: "Pathways & Knowledge Graph", kind: "view", target: "pathways" },
-        { label: "Reports, Workflows & Read QC", kind: "view", target: "reports" },
-        { label: "Projects Manager", kind: "view", target: "projects" },
-        { label: "Databases (NCBI, UniProt, RCSB, Universal)", kind: "view", target: "databases" },
-        { label: "Fetch History", kind: "view", target: "history" },
-        { label: "Data Library", kind: "view", target: "library" },
-        { label: "Restriction Enzyme: EcoRI / BamHI / HindIII", kind: "view", target: "analysis" },
-        { label: "Organism: Homo sapiens / Mus musculus / E. coli", kind: "view", target: "biology" },
-        { label: "Pathway: Central Dogma / DNA Damage Response / Insulin", kind: "view", target: "pathways" },
+      const cmdSpinner = document.getElementById("cmdPaletteSpinner");
+      const cmdCount = document.getElementById("cmdPaletteCount");
+      const cmdNote = document.getElementById("cmdPaletteHydrateNote");
+      let lastFocusBeforeOverlay = null;
+      let cmdHydrated = false;
+      let cmdHydrating = false;
+      let cmdActiveIdx = 0;
+      let cmdCurrentItems = [];
+      let cmdIndexedItems = [];
+      let cmdRecentItems = [];
+
+      function clickSubTab(selector) {
+        const el = document.querySelector(selector);
+        if (el) el.click();
+      }
+      function runAskFromPalette(question) {
+        switchView("reports");
+        clickSubTab('#repSubNavBar [data-rep-sub="assistant"]');
+        const qEl = document.getElementById("asstQuestionInput");
+        if (qEl) qEl.value = question;
+        document.getElementById("asstAskBtn")?.click();
+      }
+      function runDbSearchFromPalette(query) {
+        switchView("databases");
+        const uIn = document.getElementById("univSearchInput");
+        if (uIn) uIn.value = query;
+        document.getElementById("univSearchBtn")?.click();
+      }
+      function runKgSearchFromPalette(query) {
+        switchView("pathways");
+        clickSubTab('#kgSubNavBar [data-kg-sub="search"]');
+        const kIn = document.getElementById("kgSearchInput");
+        if (kIn) kIn.value = query;
+        document.getElementById("kgSearchBtn")?.click();
+      }
+
+      const cmdQuickActions = [
+        {
+          id: "qa-insulin-ncbi", icon: "INS", group: "Start Here / Quick Actions", tag: "Action",
+          label: "Load Human Insulin (NM_000207.3)",
+          subtitle: "Fetch human INS mRNA from NCBI into Sequence Analysis",
+          keywords: "insulin nm_000207 mrna ncbi fetch starter demo",
+          run: () => {
+            switchView("databases");
+            const el = document.getElementById("dbNcbiInput");
+            if (el) el.value = "NM_000207.3";
+            document.getElementById("dbNcbiFetchBtn")?.click();
+          },
+        },
+        {
+          id: "qa-ins-compare", icon: "CMP", group: "Start Here / Quick Actions", tag: "Action",
+          label: "Human vs Mouse Insulin Compare",
+          subtitle: "Load preproinsulin pair with dot-plot & 4INS context",
+          keywords: "compare human mouse insulin dotplot 4ins preset",
+          run: () => {
+            switchView("compare");
+            document.getElementById("ucInsulinPresetBtn")?.click();
+          },
+        },
+        {
+          id: "qa-uv-damage", icon: "UV", group: "Start Here / Quick Actions", tag: "Action",
+          label: "Simulate UV Damage & Repair",
+          subtitle: "Introduce pyrimidine dimers on INS CDS and preview NER",
+          keywords: "uv damage repair dimer ner simulation insulin",
+          run: () => {
+            switchView("damage");
+            document.getElementById("dmgLoadInsulinBtn")?.click();
+            const tSel = document.getElementById("dmgTypeSelect");
+            if (tSel) tSel.value = "uv_pyrimidine_dimer";
+            document.getElementById("dmgRunBtn")?.click();
+          },
+        },
+        {
+          id: "qa-1ehz", icon: "3D", group: "Start Here / Quick Actions", tag: "3D PDB",
+          label: "Open 1EHZ tRNA in 3D",
+          subtitle: "Fetch yeast phenylalanine tRNA crystal structure from RCSB",
+          keywords: "1ehz trna rna 3d structure pdb",
+          run: () => {
+            switchView("structure");
+            const b = document.querySelector('.struct-live-pdb-btn[data-pdb="1EHZ"]');
+            if (b) b.click();
+          },
+        },
+        {
+          id: "qa-4ins", icon: "3D", group: "Start Here / Quick Actions", tag: "3D PDB",
+          label: "Open 4INS Insulin in 3D",
+          subtitle: "Fetch porcine/insulin hexamer structure with zinc ions",
+          keywords: "4ins insulin zinc protein 3d structure pdb",
+          run: () => {
+            switchView("structure");
+            const b = document.querySelector('.struct-live-pdb-btn[data-pdb="4INS"]');
+            if (b) b.click();
+          },
+        },
+        {
+          id: "qa-sample-report", icon: "RPT", group: "Start Here / Quick Actions", tag: "Report",
+          label: "Generate Sample Report Bundle",
+          subtitle: "Build starter insulin report workflow in Report Center",
+          keywords: "report bundle export markdown html pdf insulin sample",
+          run: () => {
+            switchView("reports");
+            clickSubTab('#repSubNavBar [data-rep-sub="center"]');
+            document.getElementById("repLoadBundleBtn")?.click();
+          },
+        },
+        {
+          id: "qa-omics-demo", icon: "STA", group: "Start Here / Quick Actions", tag: "Demo",
+          label: "Open Stats & Omics Demo",
+          subtitle: "Load synthetic expression matrix for PCA, volcano & heatmap",
+          keywords: "stats omics pca volcano heatmap fdr demo synthetic",
+          run: () => {
+            switchView("reports");
+            clickSubTab('#repSubNavBar [data-rep-sub="stats"]');
+            document.getElementById("omicsLoadDemoBtn")?.click();
+          },
+        },
       ];
-      function renderCmdItems(q) {
+
+      const cmdQueryChips = [
+        "DNA repair pathways",
+        "charged to nonpolar mutation",
+        "mitochondrial genetic code",
+        "trace insulin",
+        "glycolysis ATP",
+      ];
+
+      const cmdModules = [
+        // Explore
+        { icon: "HM", group: "Explore", tag: "View", label: "Home Dashboard", subtitle: "Workspace overview, 3D drop zone & recent activity", keywords: "home dashboard start overview", run: () => switchView("home") },
+        { icon: "CL", group: "Explore", tag: "View", label: "Cell & Organism Explorer", subtitle: "Interactive prokaryote, animal & plant cells + organisms", keywords: "cell organism organelle biology eukaryote prokaryote", run: () => switchView("biology") },
+        { icon: "CD", group: "Explore", tag: "View", label: "Codon Explorer", subtitle: "64-codon table, genetic codes & amino acid properties", keywords: "codon table genetic code amino acid translation", run: () => switchView("codons") },
+        { icon: "3D", group: "Explore", tag: "View", label: "Structure 3D", subtitle: "PDB/mmCIF/SDF viewer, binding contacts & sequence sync", keywords: "structure 3d pdb mmcif sdf mol 3dmol ligand contacts", run: () => switchView("structure") },
+        { icon: "PW", group: "Explore", tag: "View", label: "Pathways & Knowledge Graph", subtitle: "Curated reactions, graph trace & Biological Story", keywords: "pathway graph trace story search knowledge", run: () => switchView("pathways") },
+        { icon: "ST", group: "Explore", tag: "Sub-tab", label: "Biological Story Tracer", subtitle: "Trace organism -> gene -> protein -> pathway links", keywords: "story trace insulin path biology", run: () => { switchView("pathways"); clickSubTab('#kgSubNavBar [data-kg-sub="story"]'); } },
+        // Analyze
+        { icon: "SA", group: "Analyze", tag: "View", label: "Sequence Analysis", subtitle: "DNA/RNA composition, ORFs, codons & reverse complement", keywords: "sequence dna rna composition gc tm analyze", run: () => switchView("analysis") },
+        { icon: "OF", group: "Analyze", tag: "Sub-tab", label: "ORF Explorer", subtitle: "Six-frame ATG->stop open reading frame scanner", keywords: "orf open reading frame six frame start stop", run: () => { switchView("analysis"); clickSubTab("#tabBtnOrfs"); } },
+        { icon: "RE", group: "Analyze", tag: "Sub-tab", label: "Restriction & Virtual Gel", subtitle: "Enzyme digest, overhangs & agarose gel simulation", keywords: "restriction enzyme digest gel cut site ecori bamhi hindiii", run: () => { switchView("analysis"); clickSubTab("#tabBtnRestriction"); } },
+        { icon: "PR", group: "Analyze", tag: "Sub-tab", label: "Primer Lab", subtitle: "Primer GC%, salt-adjusted/Wallace Tm, dimer & hairpin checks", keywords: "primer pcr tm wallace salt hairpin dimer", run: () => { switchView("analysis"); clickSubTab("#tabBtnPrimers"); } },
+        { icon: "MF", group: "Analyze", tag: "Sub-tab", label: "Motif Lab", subtitle: "IUPAC/regex DNA motifs, CpG islands & tandem repeats", keywords: "motif tata kozak cpg repeat iupac regex", run: () => { switchView("analysis"); clickSubTab("#tabBtnMotifs"); } },
+        { icon: "CP", group: "Analyze", tag: "View", label: "Universal Compare", subtitle: "Pairwise alignment, dot-plot SVG, phylogeny & file diff", keywords: "compare alignment dotplot phylogeny upgma nj tree", run: () => switchView("compare") },
+        { icon: "PT", group: "Analyze", tag: "View", label: "Protein Explorer", subtitle: "Residue chemistry, PROSITE motifs & Kyte-Doolittle hydropathy", keywords: "protein amino acid hydropathy tm motif isoelectric", run: () => switchView("protein") },
+        // Simulate
+        { icon: "RN", group: "Simulate", tag: "View", label: "Central Dogma / RNA", subtitle: "Transcription, replication fork, splicing & ncRNA", keywords: "rna transcription central dogma replication splicing ncrna", run: () => switchView("rna") },
+        { icon: "RP", group: "Simulate", tag: "Sub-tab", label: "Replication Fork", subtitle: "Leading/lagging strand & Okazaki fragment simulator", keywords: "replication fork helicase okazaki leading lagging", run: () => { switchView("rna"); clickSubTab('#rnaSubNavBar [data-rna-sub="replication"]'); } },
+        { icon: "SP", group: "Simulate", tag: "Sub-tab", label: "Splicing & Isoforms", subtitle: "GT-AG intron removal & alternative exon assembly", keywords: "splicing intron exon isoform mrna", run: () => { switchView("rna"); clickSubTab('#rnaSubNavBar [data-rna-sub="splicing"]'); } },
+        { icon: "NC", group: "Simulate", tag: "Sub-tab", label: "ncRNA Explorer", subtitle: "Catalog of tRNA, rRNA, miRNA, snRNA & lncRNA classes", keywords: "ncrna trna rrna mirna snrna lncrna", run: () => { switchView("rna"); clickSubTab('#rnaSubNavBar [data-rna-sub="ncrna"]'); } },
+        { icon: "MU", group: "Simulate", tag: "View", label: "Mutation Lab", subtitle: "Point, indel & frameshift impact with chemistry deltas", keywords: "mutation snp missense nonsense silent frameshift indel", run: () => switchView("mutation") },
+        { icon: "DM", group: "Simulate", tag: "View", label: "Damage & Repair Lab", subtitle: "UV dimers, deamination, oxidation & BER/NER/MMR/DSB repair", keywords: "damage repair uv dimer ber ner mmr dsb lesion", run: () => switchView("damage") },
+        // Data & Projects
+        { icon: "DB", group: "Data & Projects", tag: "View", label: "Databases", subtitle: "NCBI, UniProt, RCSB PDB & Universal Search", keywords: "database ncbi uniprot rcsb pdb alphafold ensembl pubchem search", run: () => switchView("databases") },
+        { icon: "PJ", group: "Data & Projects", tag: "View", label: "Projects Manager", subtitle: "Save study snapshots, tags & .sutra.zip/.tar.gz archives", keywords: "project workspace archive snapshot zip tar export import", run: () => switchView("projects") },
+        { icon: "HS", group: "Data & Projects", tag: "View", label: "Fetch History & Run Versions", subtitle: "Audit fetched accessions & diff v1->v2->v3 analysis runs", keywords: "history versions diff lineage runs audit", run: () => switchView("history") },
+        { icon: "LB", group: "Data & Projects", tag: "View", label: "Data Library", subtitle: "Local SQLite library of imported & fetched datasets", keywords: "library dataset fasta json import export", run: () => switchView("library") },
+        // Reports
+        { icon: "RP", group: "Reports", tag: "View", label: "Report Center", subtitle: "Export reproducible MD, HTML, PDF, JSON, CSV, TSV & R", keywords: "report export markdown html pdf csv json reproducibility", run: () => { switchView("reports"); clickSubTab('#repSubNavBar [data-rep-sub="center"]'); } },
+        { icon: "QC", group: "Reports", tag: "Sub-tab", label: "Read QC & Formats", subtitle: "FASTQ Phred QC, GenBank/EMBL/GFF3/BED/VCF conversion", keywords: "fastq qc read format genbank embl gff3 bed vcf phred", run: () => { switchView("reports"); clickSubTab('#repSubNavBar [data-rep-sub="formats"]'); } },
+        { icon: "WF", group: "Reports", tag: "Sub-tab", label: "Workflow Builder", subtitle: "Save, duplicate, rerun & import/export multi-step pipelines", keywords: "workflow pipeline crud save rerun import export", run: () => { switchView("reports"); clickSubTab('#repSubNavBar [data-rep-sub="workflows"]'); } },
+        { icon: "AS", group: "Reports", tag: "Sub-tab", label: "Ask SŪTRA Assistant", subtitle: "Deterministic grounded Q&A linked to active sequence & KG", keywords: "assistant ask sutra question qa grounded help", run: () => { switchView("reports"); clickSubTab('#repSubNavBar [data-rep-sub="assistant"]'); } },
+        { icon: "MS", group: "Reports", tag: "Sub-tab", label: "Multi-Seq Conservation", subtitle: "Consensus, Shannon entropy & conserved regions across FASTA", keywords: "msa conservation consensus entropy multiseq", run: () => { switchView("reports"); clickSubTab('#repSubNavBar [data-rep-sub="msa"]'); } },
+        { icon: "BM", group: "Reports", tag: "Sub-tab", label: "Benchmark & R Bridge", subtitle: "Runtime/memory benchmark & runnable external .R templates", keywords: "benchmark r rscript template performance", run: () => { switchView("reports"); clickSubTab('#repSubNavBar [data-rep-sub="benchmark"]'); } },
+        { icon: "OM", group: "Reports", tag: "Sub-tab", label: "Stats & Omics", subtitle: "Welch t-test, OLS, PCA, k-means, BH-FDR volcano & heatmap", keywords: "stats omics pca volcano heatmap fdr regression ttest", run: () => { switchView("reports"); clickSubTab('#repSubNavBar [data-rep-sub="stats"]'); } },
+      ];
+
+      function buildContinueItems() {
+        const items = [];
+        if (currentSequenceDetail && (currentSequenceDetail.sequence_id || currentSequenceDetail.sequence)) {
+          const sid = currentSequenceDetail.sequence_id || "Active sequence";
+          const len = currentSequenceDetail.length || (currentSequenceDetail.sequence || "").length;
+          items.push({
+            icon: "SEQ", group: "Continue / Recent", tag: "Active",
+            label: `Active Sequence: ${sid}`,
+            subtitle: `${len} nt loaded — jump back to Sequence Analysis`,
+            keywords: `active sequence ${sid}`,
+            run: () => switchView("analysis"),
+          });
+        }
+        if (typeof lastStructData !== "undefined" && lastStructData) {
+          const stName = lastStructData.pdb_id || lastStructData.source_name || lastStructData.title || lastStructData.filename || "Loaded Structure";
+          items.push({
+            icon: "3D", group: "Continue / Recent", tag: "Active",
+            label: `Active 3D Structure: ${stName}`,
+            subtitle: "Return to interactive Structure 3D viewport",
+            keywords: `active structure 3d ${stName}`,
+            run: () => switchView("structure"),
+          });
+        }
+        cmdRecentItems.forEach((r) => items.push(r));
+        return items;
+      }
+
+      async function hydrateCmdIndexOnce() {
+        if (cmdHydrated || cmdHydrating) return;
+        cmdHydrating = true;
+        if (cmdSpinner) cmdSpinner.style.display = "inline-block";
+        if (cmdNote) { cmdNote.style.display = "none"; cmdNote.textContent = ""; }
+        const endpoints = [
+          { key: "organisms", url: `${API_URL}/api/v1/biology/organisms` },
+          { key: "cell_animal", url: `${API_URL}/api/v1/biology/cells/animal` },
+          { key: "cell_plant", url: `${API_URL}/api/v1/biology/cells/plant` },
+          { key: "cell_prok", url: `${API_URL}/api/v1/biology/cells/prokaryote` },
+          { key: "pathways", url: `${API_URL}/api/v1/knowledge/pathways` },
+          { key: "enzymes", url: `${API_URL}/api/v1/dna/restriction/enzymes` },
+          { key: "motifs", url: `${API_URL}/api/v1/dna/motifs/presets` },
+          { key: "samples", url: `${API_URL}/api/v1/structure/samples` },
+          { key: "projects", url: `${API_URL}/api/v1/projects?limit=15` },
+          { key: "library", url: `${API_URL}/api/v1/library?limit=15` },
+          { key: "history", url: `${API_URL}/api/v1/history?limit=6` },
+        ];
+        try {
+          const settled = await Promise.allSettled(endpoints.map((ep) => fetchJsonCached(ep.url)));
+          const byKey = {};
+          let okCount = 0;
+          settled.forEach((res, i) => {
+            if (res.status === "fulfilled") {
+              byKey[endpoints[i].key] = res.value;
+              okCount += 1;
+            }
+          });
+          const idx = [];
+          const recents = [];
+          const seenOrg = new Set();
+
+          (byKey.organisms?.items || []).forEach((o) => {
+            idx.push({
+              icon: "ORG", group: "Indexed Reference Items", tag: "Organism",
+              label: `${o.common_name || o.scientific_name} (${o.scientific_name})`,
+              subtitle: o.genome_note || o.taxonomy || "Model organism profile",
+              keywords: `organism ${o.id} ${o.common_name} ${o.scientific_name} ${o.taxonomy || ""}`,
+              run: () => { switchView("biology"); clickSubTab('#bioSubNavBar [data-bio-sub="organisms"]'); },
+            });
+          });
+          [["cell_animal", "animal"], ["cell_plant", "plant"], ["cell_prok", "prokaryote"]].forEach(([k, ct]) => {
+            (byKey[k]?.organelles || []).forEach((og) => {
+              const dedupKey = `${ct}:${og.id}`;
+              if (seenOrg.has(dedupKey)) return;
+              seenOrg.add(dedupKey);
+              idx.push({
+                icon: "OG", group: "Indexed Reference Items", tag: `Organelle (${ct})`,
+                label: og.name,
+                subtitle: og.role || "Cell compartment details",
+                keywords: `organelle ${og.id} ${og.name} ${ct} ${(og.processes || []).join(" ")}`,
+                run: () => { switchView("biology"); clickSubTab(`#bioSubNavBar [data-bio-sub="${ct}"]`); },
+              });
+            });
+          });
+          (byKey.pathways?.items || []).forEach((pw) => {
+            idx.push({
+              icon: "PW", group: "Indexed Reference Items", tag: "Pathway",
+              label: pw.name,
+              subtitle: pw.summary || `${pw.reaction_count || 0} reactions (${pw.compartment || ""})`,
+              keywords: `pathway ${pw.id} ${pw.name} ${pw.category || ""} ${pw.compartment || ""}`,
+              run: () => { switchView("pathways"); clickSubTab('#kgSubNavBar [data-kg-sub="pathways"]'); },
+            });
+          });
+          (byKey.enzymes?.enzymes || []).forEach((ez) => {
+            idx.push({
+              icon: "RE", group: "Indexed Reference Items", tag: "Enzyme",
+              label: `${ez.name} (${ez.recognition_site})`,
+              subtitle: `${ez.overhang || "cut"} overhang · ${ez.site_length}-bp cutter`,
+              keywords: `restriction enzyme ${ez.name} ${ez.recognition_site} ${ez.overhang || ""} digest`,
+              run: () => {
+                switchView("analysis");
+                clickSubTab("#tabBtnRestriction");
+                const rIn = document.getElementById("resEnzymesInput");
+                if (rIn) rIn.value = ez.name;
+              },
+            });
+          });
+          (byKey.motifs?.presets || []).forEach((mp) => {
+            idx.push({
+              icon: "MF", group: "Indexed Reference Items", tag: "Motif",
+              label: `${mp.name} (${mp.pattern})`,
+              subtitle: mp.description || "Curated DNA motif preset",
+              keywords: `motif preset ${mp.id} ${mp.name} ${mp.pattern} ${mp.category || ""}`,
+              run: () => {
+                switchView("analysis");
+                clickSubTab("#tabBtnMotifs");
+                const mIn = document.getElementById("motifPatternInput");
+                if (mIn) mIn.value = mp.pattern;
+              },
+            });
+          });
+          (byKey.samples?.samples || []).forEach((sp) => {
+            idx.push({
+              icon: "3D", group: "Indexed Reference Items", tag: "Sample 3D",
+              label: sp.label || sp.filename,
+              subtitle: sp.note || `${sp.molecule_type || ""} (${sp.format || "pdb"}) offline sample`,
+              keywords: `sample dataset structure 3d ${sp.id} ${sp.label} ${sp.molecule_type || ""}`,
+              run: () => switchView("structure"),
+            });
+          });
+          (byKey.projects?.projects || []).forEach((p, i) => {
+            const pItem = {
+              icon: "PJ", group: i < 3 ? "Continue / Recent" : "Indexed Reference Items", tag: "Project",
+              label: p.name,
+              subtitle: `${(p.snapshots || []).length} snapshot(s) · ${(p.tags || []).join(", ") || "saved project"}`,
+              keywords: `project ${p.name} ${(p.tags || []).join(" ")} ${p.notes || ""}`,
+              run: () => switchView("projects"),
+            };
+            if (i < 3) recents.push(pItem);
+            idx.push(pItem);
+          });
+          (byKey.library?.items || []).forEach((li) => {
+            idx.push({
+              icon: "LB", group: "Indexed Reference Items", tag: "Library",
+              label: li.label || li.accession || li.id,
+              subtitle: `${li.data_type || "dataset"} · ${li.provider || li.source || "local"}`,
+              keywords: `library dataset ${li.label || ""} ${li.accession || ""} ${li.provider || ""} ${(li.tags || []).join(" ")}`,
+              run: () => switchView("library"),
+            });
+          });
+          (byKey.history?.items || []).slice(0, 3).forEach((hi) => {
+            recents.push({
+              icon: "HS", group: "Continue / Recent", tag: "Recent",
+              label: `${hi.provider || "fetch"}: ${hi.accession_or_query || hi.record_title || ""}`,
+              subtitle: hi.record_title || hi.status || "Recent fetch history entry",
+              keywords: `history ${hi.provider || ""} ${hi.accession_or_query || ""} ${hi.record_title || ""}`,
+              run: () => switchView("history"),
+            });
+          });
+
+          cmdIndexedItems = idx;
+          cmdRecentItems = recents;
+          cmdHydrated = okCount > 0;
+          if (okCount === 0 && cmdNote) {
+            cmdNote.textContent = "SŪTRA's local server is unreachable — showing offline navigation & quick actions.";
+            cmdNote.style.display = "block";
+          } else if (okCount < endpoints.length && cmdNote) {
+            cmdNote.textContent = `Some catalogs could not be loaded (${okCount}/${endpoints.length} ready). Static actions remain available.`;
+            cmdNote.style.display = "block";
+          }
+          if (palette?.classList.contains("open")) {
+            renderCmdItems(cmdIn ? cmdIn.value : "");
+          }
+        } catch (err) {
+          if (cmdNote) {
+            cmdNote.textContent = formatApiError(err, API_URL);
+            cmdNote.style.display = "block";
+          }
+        } finally {
+          cmdHydrating = false;
+          if (cmdSpinner) cmdSpinner.style.display = "none";
+        }
+      }
+
+      function setActiveCmdIndex(nextIdx) {
         if (!cmdRes) return;
-        const ql = (q || "").trim().toLowerCase();
-        const hits = staticTargets.filter((t) => !ql || t.label.toLowerCase().includes(ql) || t.target.includes(ql));
-        cmdRes.innerHTML = hits.map((h, i) => `<button type="button" class="sutra-cmd-item" data-cmd-idx="${i}"><span>${escHtml(h.label)}</span><span style="color:#64748b;font-size:11px;">${escHtml(h.kind)}</span></button>`).join("") || `<div style="padding:12px;color:#64748b;font-size:12px;">No matching jump target.</div>`;
+        const buttons = Array.from(cmdRes.querySelectorAll(".sutra-cmd-item"));
+        if (!buttons.length) { cmdActiveIdx = -1; cmdIn?.removeAttribute("aria-activedescendant"); return; }
+        const wrapped = ((nextIdx % buttons.length) + buttons.length) % buttons.length;
+        cmdActiveIdx = wrapped;
+        buttons.forEach((b, i) => {
+          const isAct = i === wrapped;
+          b.classList.toggle("active", isAct);
+          b.setAttribute("aria-selected", isAct ? "true" : "false");
+        });
+        const actEl = buttons[wrapped];
+        if (actEl) {
+          cmdIn?.setAttribute("aria-activedescendant", actEl.id);
+          actEl.scrollIntoView({ block: "nearest" });
+        }
+      }
+
+      function renderCmdItemRow(item, idx) {
+        const isAct = idx === cmdActiveIdx;
+        return `<button type="button" id="cmdOpt_${idx}" role="option" aria-selected="${isAct ? "true" : "false"}" class="sutra-cmd-item${isAct ? " active" : ""}" data-cmd-idx="${idx}">
+          <span class="sutra-cmd-item-main">
+            <span class="sutra-cmd-icon" aria-hidden="true">${escHtml(item.icon || "•")}</span>
+            <span class="sutra-cmd-item-text">
+              <div class="sutra-cmd-title">${escHtml(item.label)}</div>
+              ${item.subtitle ? `<div class="sutra-cmd-sub">${escHtml(item.subtitle)}</div>` : ""}
+            </span>
+          </span>
+          <span class="sutra-cmd-tag">${escHtml(item.tag || item.group || "Jump")}</span>
+        </button>`;
+      }
+
+      function scoreCmdMatch(item, tokens) {
+        const title = (item.label || "").toLowerCase();
+        const sub = (item.subtitle || "").toLowerCase();
+        const kw = (item.keywords || "").toLowerCase();
+        const grp = (item.group || "").toLowerCase();
+        let score = 0;
+        for (const tk of tokens) {
+          if (title.startsWith(tk)) score += 10;
+          else if (title.includes(tk)) score += 6;
+          else if (kw.includes(tk)) score += 4;
+          else if (sub.includes(tk) || grp.includes(tk)) score += 2;
+          else return -1;
+        }
+        return score;
+      }
+
+      function renderCmdItems(rawQuery) {
+        if (!cmdRes) return;
+        const q = (rawQuery || "").trim();
+        const ql = q.toLowerCase();
+        const flat = [];
+        let html = "";
+
+        if (!ql) {
+          // Empty state: crisp grouped sections
+          const addSection = (title, list) => {
+            if (!list.length) return;
+            html += `<div class="sutra-cmd-group">${escHtml(title)}</div>`;
+            list.forEach((it) => {
+              html += renderCmdItemRow(it, flat.length);
+              flat.push(it);
+            });
+          };
+          addSection("Start Here / Quick Actions", cmdQuickActions);
+          addSection("Continue / Recent", buildContinueItems());
+
+          html += `<div class="sutra-cmd-group">Try Searching / Ask SŪTRA</div>`;
+          html += `<div class="sutra-cmd-chips">${cmdQueryChips.map((chip) => `<button type="button" class="sutra-cmd-chip" data-cmd-chip="${escHtml(chip)}">${escHtml(chip)}</button>`).join("")}</div>`;
+
+          const modGroups = ["Explore", "Analyze", "Simulate", "Data & Projects", "Reports"];
+          modGroups.forEach((mg) => {
+            addSection(`Jump to Module · ${mg}`, cmdModules.filter((m) => m.group === mg));
+          });
+
+          const refPreview = cmdIndexedItems.slice(0, 24);
+          if (refPreview.length) {
+            addSection(`Indexed Reference Items (${cmdIndexedItems.length} ready — type to filter all)`, refPreview);
+          } else if (cmdHydrating) {
+            html += `<div class="sutra-cmd-group">Indexed Reference Items</div><div style="padding:10px 14px;font-size:11.5px;color:#64748b;">Indexing organisms, organelles, pathways, enzymes &amp; projects…</div>`;
+          }
+        } else {
+          const tokens = ql.split(/\s+/).filter(Boolean);
+          const pool = [...cmdQuickActions, ...buildContinueItems(), ...cmdModules, ...cmdIndexedItems];
+          const scored = [];
+          const seen = new Set();
+          pool.forEach((it) => {
+            const key = `${it.tag}|${it.label}`;
+            if (seen.has(key)) return;
+            const sc = scoreCmdMatch(it, tokens);
+            if (sc >= 0) {
+              seen.add(key);
+              scored.push({ it, sc });
+            }
+          });
+          scored.sort((a, b) => b.sc - a.sc);
+          const topHits = scored.slice(0, 40).map((s) => s.it);
+
+          if (topHits.length) {
+            html += `<div class="sutra-cmd-group">Matches (${scored.length})</div>`;
+            topHits.forEach((it) => {
+              html += renderCmdItemRow(it, flat.length);
+              flat.push(it);
+            });
+          }
+
+          // Explicit smart fallbacks — never a dead-end blank box
+          const fallbacks = [
+            {
+              icon: "AI", group: "Smart Fallbacks", tag: "Ask SŪTRA",
+              label: `Ask SŪTRA about "${q}"`,
+              subtitle: "Run grounded biology assistant with active workspace context",
+              run: () => runAskFromPalette(q),
+            },
+            {
+              icon: "DB", group: "Smart Fallbacks", tag: "Databases",
+              label: `Search Databases for "${q}"`,
+              subtitle: "Query NCBI, UniProt, RCSB PDB & connected websites",
+              run: () => runDbSearchFromPalette(q),
+            },
+            {
+              icon: "KG", group: "Smart Fallbacks", tag: "Graph",
+              label: `Search Knowledge Graph for "${q}"`,
+              subtitle: "Find curated pathways, molecules, genes & processes",
+              run: () => runKgSearchFromPalette(q),
+            },
+          ];
+          html += `<div class="sutra-cmd-group">${topHits.length ? "More Actions" : `No exact jump item — try instead`}</div>`;
+          fallbacks.forEach((it) => {
+            html += renderCmdItemRow(it, flat.length);
+            flat.push(it);
+          });
+        }
+
+        cmdCurrentItems = flat;
+        cmdRes.innerHTML = html;
+        if (cmdCount) cmdCount.textContent = `${flat.length} item${flat.length === 1 ? "" : "s"}`;
+        cmdActiveIdx = flat.length ? 0 : -1;
+        setActiveCmdIndex(cmdActiveIdx);
+
         cmdRes.querySelectorAll(".sutra-cmd-item").forEach((b) => {
           b.addEventListener("click", () => {
-            const h = hits[Number(b.getAttribute("data-cmd-idx"))];
-            if (h) switchView(h.target);
-            palette?.classList.remove("open");
+            const it = cmdCurrentItems[Number(b.getAttribute("data-cmd-idx"))];
+            closeCmdPalette(false);
+            if (it && typeof it.run === "function") it.run();
+          });
+        });
+        cmdRes.querySelectorAll(".sutra-cmd-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const cq = chip.getAttribute("data-cmd-chip") || "";
+            closeCmdPalette(false);
+            if (cq.toLowerCase().startsWith("trace ")) {
+              traceInSutra(cq.slice(6));
+            } else {
+              runAskFromPalette(cq);
+            }
           });
         });
       }
-      function openCmdPalette() {
-        palette?.classList.add("open");
-        if (cmdIn) { cmdIn.value = ""; renderCmdItems(""); setTimeout(() => cmdIn.focus(), 20); }
+
+      function closeCmdPalette(restoreFocus = true) {
+        if (!palette || !palette.classList.contains("open")) return;
+        palette.classList.remove("open");
+        if (restoreFocus && lastFocusBeforeOverlay && typeof lastFocusBeforeOverlay.focus === "function") {
+          try { lastFocusBeforeOverlay.focus(); } catch (_) {}
+        }
+        lastFocusBeforeOverlay = null;
       }
+
+      function openCmdPalette() {
+        if (!palette) return;
+        if (!palette.classList.contains("open")) {
+          lastFocusBeforeOverlay = document.activeElement;
+        }
+        palette.classList.add("open");
+        if (cmdIn) {
+          cmdIn.value = "";
+          renderCmdItems("");
+          setTimeout(() => cmdIn.focus(), 20);
+        }
+        hydrateCmdIndexOnce();
+      }
+
       document.getElementById("openCmdPaletteBtn")?.addEventListener("click", openCmdPalette);
-      document.getElementById("closeCmdPaletteBtn")?.addEventListener("click", () => palette?.classList.remove("open"));
+      document.getElementById("closeCmdPaletteBtn")?.addEventListener("click", () => closeCmdPalette(true));
       cmdIn?.addEventListener("input", () => renderCmdItems(cmdIn.value));
-      palette?.addEventListener("click", (e) => { if (e.target === palette) palette.classList.remove("open"); });
-      document.addEventListener("keydown", (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      cmdIn?.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") {
           e.preventDefault();
+          setActiveCmdIndex(cmdActiveIdx + 1);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setActiveCmdIndex(cmdActiveIdx - 1);
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const chosen = cmdCurrentItems[cmdActiveIdx] || cmdCurrentItems[0];
+          const typed = (cmdIn.value || "").trim();
+          closeCmdPalette(false);
+          if (chosen && typeof chosen.run === "function") {
+            chosen.run();
+          } else if (typed) {
+            runAskFromPalette(typed);
+          }
+        }
+      });
+      palette?.addEventListener("click", (e) => { if (e.target === palette) closeCmdPalette(true); });
+      document.addEventListener("keydown", (ev) => {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
+          ev.preventDefault();
           openCmdPalette();
-        } else if (e.key === "Escape") {
-          palette?.classList.remove("open");
-          drawer?.classList.remove("open");
+        } else if (ev.key === "Escape") {
+          if (palette && palette.classList.contains("open")) {
+            closeCmdPalette(true);
+          } else if (drawer && drawer.classList.contains("open")) {
+            drawer.classList.remove("open");
+            if (lastFocusBeforeOverlay && typeof lastFocusBeforeOverlay.focus === "function") {
+              try { lastFocusBeforeOverlay.focus(); } catch (_) {}
+              lastFocusBeforeOverlay = null;
+            }
+          }
         }
       });
 
@@ -10463,7 +11038,7 @@
             });
           });
         } catch (e) {
-          box.textContent = "Error loading projects: " + (e.message || e);
+          box.textContent = "Error loading projects: " + formatApiError(e, API_URL);
         }
       }
       document.getElementById("projCreateBtn")?.addEventListener("click", async () => {
@@ -10644,13 +11219,19 @@
               ? `<div style="margin-top:6px;font-size:12px;"><strong>Repeats/Homopolymers:</strong> ` +
                 data.tandem_repeats.slice(0, 20).map((r) => `${escHtml(r.unit)}×${r.copies} @${r.start}`).join(", ") + `</div>`
               : "";
+            const traceLabel = (data.hits && data.hits[0] && data.hits[0].label) || "promoter";
             outEl.innerHTML = (rows
               ? `<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th>Motif</th><th>Strand</th><th>Coords (1-based)</th><th>Match</th></tr></thead><tbody>${rows}</tbody></table>`
-              : `<div style="font-size:12px;color:#475569;">No motif hits found for the selected pattern/presets.</div>`) + cpgHtml + repHtml;
+              : `<div style="font-size:12px;color:#475569;">No motif hits found for the selected pattern/presets.</div>`) + cpgHtml + repHtml +
+              `<div style="margin-top:8px;"><button type="button" class="export-btn motif-trace-btn" data-trace-q="${escHtml(traceLabel)}" style="font-size:10.5px;padding:2px 7px;">Trace in SŪTRA</button></div>`;
+            outEl.querySelector(".motif-trace-btn")?.addEventListener("click", (ev) => {
+              const tq = ev.currentTarget.getAttribute("data-trace-q") || "DNA";
+              if (typeof window.__sutraTraceInGraph === "function") window.__sutraTraceInGraph(tq);
+            });
           }
         } catch (e) {
           if (stEl) stEl.textContent = "";
-          if (errEl) { errEl.textContent = e.message || String(e); errEl.style.display = "block"; }
+          if (errEl) { errEl.textContent = formatApiError(e, API_URL); errEl.style.display = "block"; }
         }
       });
 
@@ -11271,7 +11852,7 @@
                 identity: pt.feature,
                 values: { log2FC: pt.log2_fold_change, "FDR q": pt.fdr_q_value, "t-stat": pt.t_statistic, "p approx": pt.p_value_approx },
                 provenance: "exploratory_statistics",
-                actions: [],
+                actions: [{ label: "Trace in SŪTRA", traceQuery: pt.feature }],
               });
             }
           });
@@ -11655,30 +12236,7 @@
         if (e.currentTarget.open) loadLearningLab();
       });
 
-      // --- 3. Accessibility: Escape closes Inspector & Ctrl+K + focus restore ---
-      let lastFocusBeforeOverlay = null;
-      const inspDrawer = document.getElementById("sutraInspectorDrawer");
-      const cmdBackdrop = document.getElementById("sutraCmdPalette");
-      document.addEventListener("keydown", (ev) => {
-        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
-          lastFocusBeforeOverlay = document.activeElement;
-        }
-        if (ev.key === "Escape") {
-          let closed = false;
-          if (cmdBackdrop && cmdBackdrop.classList.contains("open")) {
-            document.getElementById("closeCmdPaletteBtn")?.click();
-            closed = true;
-          }
-          if (inspDrawer && inspDrawer.classList.contains("open")) {
-            document.getElementById("closeInspectorBtn")?.click();
-            closed = true;
-          }
-          if (closed && lastFocusBeforeOverlay && typeof lastFocusBeforeOverlay.focus === "function") {
-            try { lastFocusBeforeOverlay.focus(); } catch (_) {}
-            lastFocusBeforeOverlay = null;
-          }
-        }
-      });
+      // --- 3. Accessibility: Focus restore handled centrally in Quick Jump / Inspector listener ---
     }
     initV140Features();
 

@@ -3,6 +3,21 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.4.1] — 2026-12-22 (M-QUICKJUMP-UX-V141)
+
+### Added & Fixed
+- **M-QUICKJUMP-UX-V141**:
+  - Upgraded `Ctrl+K` / `Cmd+K` Quick Jump Palette into a grouped Command & Suggestion Palette (`frontend/index.html`, `frontend/app.js`, `sw.js` -> `sutra-app-shell-v35`):
+    - Crisp empty-state sections: **Start Here / Quick Actions** (Human Insulin `NM_000207.3`, Human vs Mouse Insulin Compare, UV Damage & Repair, `1EHZ` tRNA 3D, `4INS` Insulin 3D, Sample Report Bundle, Stats & Omics Demo), **Continue / Recent** (active sequence/3D structure + recent History & Projects, omitted when empty), **Try Searching / Ask SŪTRA** chips, **Jump to Any Module / Sub-Tab** (`Explore`, `Analyze`, `Simulate`, `Data & Projects`, `Reports`), and **Indexed Reference Items**.
+    - One-time lazy hydration via `fetchJsonCached()` on first palette open (organisms, organelles, pathways, restriction enzymes, motif presets, 3D sample datasets, saved projects, library items, and recent history) with a non-blocking spinner and honest offline notice.
+    - Full keyboard navigation (`ArrowUp`/`ArrowDown` with highlight & scroll-into-view, `Enter` execute or smart fallback, `Esc` close with reliable focus restoration after removing the conflicting duplicate `keydown` listener).
+    - Replaced dead-end `"No matching jump target."` with explicit **`Ask SŪTRA about "<query>"`**, **`Search Databases for "<query>"`**, and **`Search Knowledge Graph for "<query>"`** fallback rows.
+    - Added footer bar with keyboard hints (`↑↓ Navigate · Enter Open · Esc Close`) and dynamic result count, touch-friendly `Quick Jump` + `Ctrl+K` header badge, and responsive CSS for `1280px`, `~720px`, and `390px` viewports.
+  - Added reusable `window.__sutraTraceInGraph` helper and `"Trace in SŪTRA"` buttons on Universal Inspector, Damage & Repair summary, Knowledge Graph search cards, Motif Lab results, Restriction Digest results, and Volcano plot inspector payload.
+  - Added `formatApiError()` helper giving honest local-server-unreachable messages on network failures in `fetchJsonCached()`, Ask SŪTRA, Universal Search, Projects, Motif Lab, and Restriction Digest.
+  - Added `docs/SCIENTIFIC_METHODS.md` documenting core formulas (GC%, Wallace vs salt-adjusted Tm, Gardiner-Garden CpG, Kyte-Doolittle, UPGMA/NJ, BH-FDR, SVD PCA), genetic-code/ORF policies, and explicit scientific limitations.
+  - Added `tests/test_v141_quickjump.py` and bumped `SUTRA_VERSION` to `1.4.1` and Service Worker to `sutra-app-shell-v35`.
+
 ## [1.4.0] — 2026-12-22 (M-WORKFLOW-LEARN-A11Y-QA)
 
 ### Added & Changed

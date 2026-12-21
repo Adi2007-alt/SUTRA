@@ -31,7 +31,7 @@ that vision into ordered, dependency-aware, testable milestones.
 - Frontend: full interactive dashboard with keyboard accessibility, ARIA roles,
   instant Codon Explorer with embedded reference dataset, multi-mode comparison,
   and ZIP bundle export. App shell PWA service worker v5.
-- Tests: 188 total, all passing (0 errors, 1 known Starlette deprecation warning deferred).
+- Tests: 238 total, all passing (0 errors, 1 known Starlette deprecation warning deferred).
 - Git: clean history, one commit per verified unit of work.
 
 ## Architecture decisions locked in now
@@ -96,15 +96,26 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 2 - depends on Tier 1 and/or new engine modules
 
-- M-RNA: Transcription (DNA -> RNA) as a real, tested engine module,
-  plus a Central Dogma visualization in the frontend. Depends on
-  M-API-V1 for clean route additions.
+- [DONE] M-RNA: Transcription (DNA -> RNA) and Central Dogma Engine.
+  Added independent `rna/` package (transcription with explicit `coding` /
+  `template` strand policy in standard FASTA 5'->3' orientation, RNA
+  validation, GC%/AU% composition with unambiguous denominators, NCBI Table 1
+  translation, codon alignment, and provenance metadata), thin
+  `POST /api/v1/rna/transcribe` endpoint, Central Dogma / RNA dashboard tab,
+  service worker v6, and 28 new unit/NCBI-insulin/API tests (216 passing).
 - M-PROTEIN-ANALYSIS: Molecular weight, amino acid composition,
   basic motif search on translated proteins. Builds on existing
   translator.py, no engine rewrite.
-- M-MUTATION-LAB: SNP/indel consequence pipeline (DNA change -> codon
-  change -> amino acid change), explicitly labeled as computational
-  prediction, never disease causation. Depends on M-PROTEIN-ANALYSIS.
+- [DONE] M-MUTATION-LAB: Mutation consequence pipeline (Wildtype vs. Mutant
+  DNA -> mRNA -> Protein). Added independent `mutation/` package supporting
+  single-edit mode (1-based substitution, insertion, deletion) and WT/MUT pair
+  mode with deterministic classification (`no_change`, `synonymous`,
+  `missense` with amino-acid property class change, `nonsense`, `start_loss`,
+  `stop_loss`, `in_frame_insertion`, `in_frame_deletion`, `frameshift` with
+  premature stop detection, `ambiguous_or_indeterminate`), simplified
+  c./p. notation, provenance metadata, and explicit non-clinical disclaimer.
+  Added thin `POST /api/v1/mutation/analyze` endpoint, Mutation Lab dashboard
+  tab, service worker v7, and 22 new unit/insulin/API tests (238 passing).
 - M-CHEMISTRY-VIZ: 2D structure diagrams for nucleotides/amino acids
   (static SVG, not computed) in the frontend. Independent of engine.
 - M-BATCH-SCALE: Real progress reporting (sequences processed / total,
@@ -154,8 +165,9 @@ Every new engine module needs, before merge:
 
 ## Recommended next milestone
 
-**M-RNA: Transcription (DNA -> RNA) and Central Dogma Engine.**
+**M-PROTEIN-ANALYSIS: Molecular weight, amino acid composition, and motif search.**
 
-With Tier 1 platform foundations and UI reliability fully consolidated,
-the application is now rock-solid and prepared for Tier 2 biological
-engine expansion starting with transcription and RNA sequence analysis.
+With M-RNA (216 tests) and M-MUTATION-LAB (238 tests) complete on their
+verified engines and interactive dashboard tabs, the next Tier 2 expansion
+builds physicochemical protein analysis and motif search directly on the
+existing translation output.

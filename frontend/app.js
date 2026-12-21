@@ -64,17 +64,20 @@
   const navCompareBtn = document.getElementById("navCompareBtn");
   const navCodonBtn = document.getElementById("navCodonBtn");
   const navRnaBtn = document.getElementById("navRnaBtn");
+  const navMutationBtn = document.getElementById("navMutationBtn");
 
   const viewAnalysis = document.getElementById("viewAnalysis");
   const viewCompare = document.getElementById("viewCompare");
   const viewCodons = document.getElementById("viewCodons");
   const viewRna = document.getElementById("viewRna");
+  const viewMutation = document.getElementById("viewMutation");
 
   const navItems = [
     { name: "analysis", btn: navAnalysisBtn, panel: viewAnalysis },
     { name: "compare", btn: navCompareBtn, panel: viewCompare },
     { name: "codons", btn: navCodonBtn, panel: viewCodons },
     { name: "rna", btn: navRnaBtn, panel: viewRna },
+    { name: "mutation", btn: navMutationBtn, panel: viewMutation },
   ];
 
   function switchView(viewName, updateHash = true) {
@@ -146,7 +149,7 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (hash === "compare" || hash === "codons" || hash === "analysis" || hash === "rna") {
+    if (hash === "compare" || hash === "codons" || hash === "analysis" || hash === "rna" || hash === "mutation") {
       switchView(hash, false);
     }
   });
@@ -2304,6 +2307,477 @@
   }
 
   // =========================================================================
+  // 8c. M-MUTATION-LAB: Mutation Lab Controller
+  // =========================================================================
+
+  let mutMode = "edit"; // "edit" | "pair"
+  let mutSrcMode = "paste"; // "paste" | "fasta"
+  let mutWtFile = null;
+  let mutMutFile = null;
+  let lastMutResult = null;
+
+  const mutModeEditBtn = document.getElementById("mutModeEditBtn");
+  const mutModePairBtn = document.getElementById("mutModePairBtn");
+  const mutSrcPasteBtn = document.getElementById("mutSrcPasteBtn");
+  const mutSrcFastaBtn = document.getElementById("mutSrcFastaBtn");
+  const mutWtPastePanel = document.getElementById("mutWtPastePanel");
+  const mutWtFastaPanel = document.getElementById("mutWtFastaPanel");
+  const mutEditControlsPanel = document.getElementById("mutEditControlsPanel");
+  const mutPairControlsPanel = document.getElementById("mutPairControlsPanel");
+  const mutWtDropZone = document.getElementById("mutWtDropZone");
+  const mutWtFileInput = document.getElementById("mutWtFileInput");
+  const mutWtFileBadge = document.getElementById("mutWtFileBadge");
+  const mutWtSeqSelectGroup = document.getElementById("mutWtSeqSelectGroup");
+  const mutWtSeqSelect = document.getElementById("mutWtSeqSelect");
+  const mutMutFileInput = document.getElementById("mutMutFileInput");
+  const mutMutFileBadge = document.getElementById("mutMutFileBadge");
+  const mutWtInput = document.getElementById("mutWtInput");
+  const mutWtSeqId = document.getElementById("mutWtSeqId");
+  const mutMutInput = document.getElementById("mutMutInput");
+  const mutStrandSelect = document.getElementById("mutStrandSelect");
+  const mutFrameSelect = document.getElementById("mutFrameSelect");
+  const mutRegionStart = document.getElementById("mutRegionStart");
+  const mutRegionEnd = document.getElementById("mutRegionEnd");
+  const mutEditType = document.getElementById("mutEditType");
+  const mutEditPosition = document.getElementById("mutEditPosition");
+  const mutAltBases = document.getElementById("mutAltBases");
+  const mutRefBases = document.getElementById("mutRefBases");
+  const mutDeleteLength = document.getElementById("mutDeleteLength");
+  const mutAltBasesGroup = document.getElementById("mutAltBasesGroup");
+  const mutRefBasesGroup = document.getElementById("mutRefBasesGroup");
+  const mutDelLenGroup = document.getElementById("mutDelLenGroup");
+  const mutLoadSampleBtn = document.getElementById("mutLoadSampleBtn");
+  const mutRunBtn = document.getElementById("mutRunBtn");
+  const mutStatus = document.getElementById("mutStatus");
+  const mutError = document.getElementById("mutError");
+  const mutWarnings = document.getElementById("mutWarnings");
+  const mutResultsCard = document.getElementById("mutResultsCard");
+  const exportMutJsonBtn = document.getElementById("exportMutJsonBtn");
+  const exportMutTxtBtn = document.getElementById("exportMutTxtBtn");
+
+  function setMutMode(mode) {
+    mutMode = mode;
+    const isPair = mode === "pair";
+    if (mutModeEditBtn) {
+      mutModeEditBtn.classList.toggle("active", !isPair);
+      mutModeEditBtn.setAttribute("aria-selected", !isPair ? "true" : "false");
+    }
+    if (mutModePairBtn) {
+      mutModePairBtn.classList.toggle("active", isPair);
+      mutModePairBtn.setAttribute("aria-selected", isPair ? "true" : "false");
+    }
+    if (mutEditControlsPanel) mutEditControlsPanel.style.display = isPair ? "none" : "block";
+    if (mutPairControlsPanel) mutPairControlsPanel.style.display = isPair ? "block" : "none";
+    if (mutError) mutError.textContent = "";
+  }
+
+  function setMutSrcMode(mode) {
+    mutSrcMode = mode;
+    const isFasta = mode === "fasta";
+    if (mutSrcPasteBtn) {
+      mutSrcPasteBtn.classList.toggle("active", !isFasta);
+      mutSrcPasteBtn.setAttribute("aria-selected", !isFasta ? "true" : "false");
+    }
+    if (mutSrcFastaBtn) {
+      mutSrcFastaBtn.classList.toggle("active", isFasta);
+      mutSrcFastaBtn.setAttribute("aria-selected", isFasta ? "true" : "false");
+    }
+    if (mutWtPastePanel) mutWtPastePanel.style.display = isFasta ? "none" : "block";
+    if (mutWtFastaPanel) mutWtFastaPanel.style.display = isFasta ? "block" : "none";
+  }
+
+  function syncMutEditFields() {
+    if (!mutEditType) return;
+    const et = mutEditType.value;
+    if (mutAltBasesGroup) mutAltBasesGroup.style.display = et === "deletion" ? "none" : "flex";
+    if (mutRefBasesGroup) mutRefBasesGroup.style.display = et === "insertion" ? "none" : "flex";
+    if (mutDelLenGroup) mutDelLenGroup.style.display = et === "deletion" ? "flex" : "none";
+  }
+
+  if (mutModeEditBtn && mutModePairBtn) {
+    mutModeEditBtn.addEventListener("click", () => setMutMode("edit"));
+    mutModePairBtn.addEventListener("click", () => setMutMode("pair"));
+  }
+  if (mutSrcPasteBtn && mutSrcFastaBtn) {
+    mutSrcPasteBtn.addEventListener("click", () => setMutSrcMode("paste"));
+    mutSrcFastaBtn.addEventListener("click", () => setMutSrcMode("fasta"));
+  }
+  if (mutEditType) {
+    mutEditType.addEventListener("change", syncMutEditFields);
+    syncMutEditFields();
+  }
+
+  async function handleMutWtFile(file) {
+    if (!file) return;
+    mutWtFile = file;
+    if (mutWtFileBadge) {
+      mutWtFileBadge.className = "file-summary-badge";
+      mutWtFileBadge.textContent = `Reading ${file.name}...`;
+    }
+    try {
+      const seqs = await parseFastaFile(file);
+      if (!seqs.length) {
+        if (mutWtFileBadge) mutWtFileBadge.textContent = `No FASTA sequences found in ${file.name}`;
+        if (mutWtSeqSelectGroup) mutWtSeqSelectGroup.style.display = "none";
+        return;
+      }
+      if (mutWtFileBadge) {
+        mutWtFileBadge.className = "file-summary-badge ready";
+        mutWtFileBadge.textContent = `${file.name} — ${seqs.length} sequence(s) detected`;
+      }
+      if (mutWtSeqSelect && mutWtSeqSelectGroup) {
+        mutWtSeqSelect.innerHTML = "";
+        seqs.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = `${s.id} (${s.seq.length} nt)`;
+          mutWtSeqSelect.appendChild(opt);
+        });
+        mutWtSeqSelectGroup.style.display = "flex";
+      }
+    } catch (err) {
+      if (mutWtFileBadge) mutWtFileBadge.textContent = `Error reading ${file.name}: ${err.message}`;
+    }
+  }
+
+  if (mutWtFileInput && mutWtDropZone) {
+    mutWtFileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files.length > 0) handleMutWtFile(e.target.files[0]);
+    });
+    mutWtDropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      mutWtDropZone.classList.add("dragover");
+    });
+    mutWtDropZone.addEventListener("dragleave", () => mutWtDropZone.classList.remove("dragover"));
+    mutWtDropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      mutWtDropZone.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files.length > 0) handleMutWtFile(e.dataTransfer.files[0]);
+    });
+  }
+
+  if (mutMutFileInput) {
+    mutMutFileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        mutMutFile = e.target.files[0];
+        if (mutMutFileBadge) {
+          mutMutFileBadge.className = "file-summary-badge ready";
+          mutMutFileBadge.textContent = mutMutFile.name;
+        }
+      }
+    });
+  }
+
+  if (mutLoadSampleBtn) {
+    mutLoadSampleBtn.addEventListener("click", () => {
+      setMutSrcMode("paste");
+      setMutMode("edit");
+      if (mutWtInput) mutWtInput.value = "ATGGCCCTGTGGATGCGCCTCCTGCCCCTGTAG";
+      if (mutWtSeqId) mutWtSeqId.value = "INS_SHORT_DEMO";
+      if (mutStrandSelect) mutStrandSelect.value = "coding";
+      if (mutFrameSelect) mutFrameSelect.value = "1";
+      if (mutRegionStart) mutRegionStart.value = "";
+      if (mutRegionEnd) mutRegionEnd.value = "";
+      if (mutEditType) mutEditType.value = "substitution";
+      syncMutEditFields();
+      if (mutEditPosition) mutEditPosition.value = "5";
+      if (mutRefBases) mutRefBases.value = "C";
+      if (mutAltBases) mutAltBases.value = "A";
+    });
+  }
+
+  if (mutRunBtn) {
+    mutRunBtn.addEventListener("click", async () => {
+      if (mutError) mutError.textContent = "";
+      if (mutWarnings) mutWarnings.textContent = "";
+      if (mutResultsCard) mutResultsCard.style.display = "none";
+
+      const formData = new FormData();
+      formData.append("mode", mutMode);
+      formData.append("strand", mutStrandSelect ? mutStrandSelect.value : "coding");
+      formData.append("reading_frame", mutFrameSelect ? mutFrameSelect.value : "1");
+      if (mutRegionStart && mutRegionStart.value.trim() !== "") formData.append("region_start", mutRegionStart.value.trim());
+      if (mutRegionEnd && mutRegionEnd.value.trim() !== "") formData.append("region_end", mutRegionEnd.value.trim());
+
+      if (mutSrcMode === "fasta") {
+        if (!mutWtFile) {
+          if (mutError) mutError.textContent = "Please select a wildtype FASTA file.";
+          return;
+        }
+        formData.append("wt_file", mutWtFile);
+        if (mutWtSeqSelect && mutWtSeqSelect.value) formData.append("wt_sequence_id", mutWtSeqSelect.value);
+      } else {
+        const wtRaw = mutWtInput ? mutWtInput.value.trim() : "";
+        if (!wtRaw) {
+          if (mutError) mutError.textContent = "Please enter a wildtype DNA sequence.";
+          return;
+        }
+        formData.append("wt_sequence", wtRaw);
+        if (mutWtSeqId && mutWtSeqId.value.trim()) formData.append("wt_sequence_id", mutWtSeqId.value.trim());
+      }
+
+      if (mutMode === "edit") {
+        formData.append("edit_type", mutEditType ? mutEditType.value : "substitution");
+        formData.append("edit_position", mutEditPosition ? mutEditPosition.value.trim() : "");
+        if (mutAltBases && mutAltBases.value.trim()) formData.append("alt_bases", mutAltBases.value.trim());
+        if (mutRefBases && mutRefBases.value.trim()) formData.append("ref_bases", mutRefBases.value.trim());
+        if (mutDeleteLength && mutDeleteLength.value.trim()) formData.append("delete_length", mutDeleteLength.value.trim());
+      } else {
+        if (mutMutFile) {
+          formData.append("mut_file", mutMutFile);
+        } else {
+          const mutRaw = mutMutInput ? mutMutInput.value.trim() : "";
+          if (!mutRaw) {
+            if (mutError) mutError.textContent = "Please enter a mutant DNA sequence or upload a mutant FASTA file.";
+            return;
+          }
+          formData.append("mut_sequence", mutRaw);
+        }
+      }
+
+      if (mutStatus) mutStatus.textContent = "Analyzing mutation consequence...";
+      mutRunBtn.disabled = true;
+
+      try {
+        const response = await fetch(`${API_URL}/api/v1/mutation/analyze`, {
+          method: "POST",
+          body: formData,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          if (mutError) mutError.textContent = `Error: ${data.detail || "Mutation analysis failed."}`;
+          if (mutStatus) mutStatus.textContent = "";
+          return;
+        }
+
+        lastMutResult = data;
+        renderMutationResults(data);
+        if (mutStatus) mutStatus.textContent = `Mutation analysis complete (${data.consequence_label}).`;
+        if (mutResultsCard) {
+          mutResultsCard.style.display = "block";
+          mutResultsCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } catch (err) {
+        if (mutError) {
+          mutError.textContent = `SŪTRA backend unreachable at ${API_URL}. Ensure the FastAPI server is running (uvicorn api.main:app). (${err.message})`;
+        }
+        if (mutStatus) mutStatus.textContent = "";
+      } finally {
+        mutRunBtn.disabled = false;
+      }
+    });
+  }
+
+  function renderMutationResults(data) {
+    const badge = document.getElementById("mutConsequenceBadge");
+    if (badge) {
+      badge.className = `mut-badge mut-badge-${data.consequence}`;
+      badge.textContent = data.consequence_label || data.consequence;
+    }
+    const title = document.getElementById("mutResultTitle");
+    if (title) title.textContent = `${data.wildtype.id} → ${data.mutant.id}`;
+    const desc = document.getElementById("mutDescriptionText");
+    if (desc) desc.textContent = data.description || "";
+    const provBadge = document.getElementById("mutProvenanceBadge");
+    if (provBadge && data.provenance) {
+      provBadge.textContent = `${data.provenance.origin_tag} • v${data.provenance.sutra_version}`;
+    }
+
+    const dnaNot = document.getElementById("mutDnaNotation");
+    const protNot = document.getElementById("mutProtNotation");
+    const deltaChip = document.getElementById("mutDeltaChip");
+    const rangeChip = document.getElementById("mutCodonRangeChip");
+    if (dnaNot) dnaNot.textContent = `DNA: ${data.dna_notation}`;
+    if (protNot) protNot.textContent = `Protein: ${data.protein_notation}`;
+    const dNt = data.length_delta_nt >= 0 ? `+${data.length_delta_nt}` : `${data.length_delta_nt}`;
+    const dAa = data.length_delta_aa >= 0 ? `+${data.length_delta_aa}` : `${data.length_delta_aa}`;
+    if (deltaChip) deltaChip.textContent = `Length Delta: ${dNt} nt / ${dAa} aa`;
+    if (rangeChip) {
+      if (data.affected_codon_range) {
+        const r = data.affected_codon_range;
+        rangeChip.style.display = "inline-block";
+        rangeChip.textContent = r.start_codon === r.end_codon
+          ? `Codon #${r.start_codon}`
+          : `Codons #${r.start_codon}–${r.end_codon}`;
+      } else {
+        rangeChip.style.display = "none";
+      }
+    }
+
+    if (mutWarnings) {
+      const warns = data.warnings || [];
+      mutWarnings.textContent = warns.length ? "Warnings: " + warns.join(" | ") : "";
+    }
+
+    const statsGrid = document.getElementById("mutStatsGrid");
+    if (statsGrid) {
+      statsGrid.innerHTML = `
+        <div class="stat-box"><div class="label">WT Length</div><div class="value">${data.wildtype.length_nt} nt</div></div>
+        <div class="stat-box"><div class="label">MUT Length</div><div class="value">${data.mutant.length_nt} nt</div></div>
+        <div class="stat-box"><div class="label">WT Protein</div><div class="value">${data.wildtype.protein_length_aa} aa</div></div>
+        <div class="stat-box"><div class="label">MUT Protein</div><div class="value">${data.mutant.protein_length_aa} aa</div></div>
+        <div class="stat-box"><div class="label">Changed Codons</div><div class="value">${data.diff_summary.changed_codon_count}</div></div>
+        <div class="stat-box"><div class="label">Changed AAs</div><div class="value">${data.diff_summary.changed_aa_count}</div></div>
+      `;
+    }
+
+    const extra = document.getElementById("mutExtraInfoBox");
+    if (extra) {
+      const notes = [];
+      if (data.property_change) {
+        notes.push(`<strong>Amino acid property change:</strong> ${data.property_change.summary}`);
+      }
+      if (data.frameshift_info) {
+        const fi = data.frameshift_info;
+        notes.push(
+          `<strong>Frameshift details:</strong> Premature stop detected: <strong>${fi.premature_stop_detected ? "Yes" : "No"}</strong>` +
+          (fi.mut_stop_codon ? ` (MUT stop ${fi.mut_stop_codon} at codon #${fi.mut_stop_codon_index})` : " (no downstream stop in input)")
+        );
+      }
+      if (notes.length) {
+        extra.style.display = "block";
+        extra.innerHTML = notes.join("<br>");
+      } else {
+        extra.style.display = "none";
+      }
+    }
+
+    // Aligned comparison track
+    const fallback = document.getElementById("mutTrackFallbackMsg");
+    const track = document.getElementById("mutAlignedTrack");
+    if (!data.codon_comparison_included) {
+      if (fallback) {
+        fallback.style.display = "block";
+        fallback.textContent = `Aligned codon comparison omitted (> ${data.codon_comparison_limit} codons). Full protein outputs remain below.`;
+      }
+      if (track) track.innerHTML = "";
+    } else {
+      if (fallback) fallback.style.display = "none";
+      renderMutationTrack(data.codon_comparison || []);
+    }
+
+    const wtProt = document.getElementById("mutWtProteinBlock");
+    const mutProt = document.getElementById("mutMutProteinBlock");
+    if (wtProt) wtProt.textContent = data.wildtype.protein || "(empty)";
+    if (mutProt) mutProt.textContent = data.mutant.protein || "(empty)";
+
+    const prov = data.provenance || {};
+    const provMeta = document.getElementById("mutProvenanceMeta");
+    if (provMeta) {
+      provMeta.innerHTML = `<strong>Source:</strong> ${prov.source || "unknown"} &nbsp;|&nbsp; <strong>Origin:</strong> <code>${prov.origin_tag || "computed-by-SUTRA"}</code> &nbsp;|&nbsp; <strong>Genetic Code:</strong> ${prov.genetic_code || ""} &nbsp;|&nbsp; <strong>Strand:</strong> ${prov.strand_policy || ""}`;
+    }
+    const list = document.getElementById("mutAssumptionsList");
+    if (list) {
+      list.innerHTML = "";
+      (prov.assumptions || []).forEach((a) => {
+        const li = document.createElement("li");
+        li.textContent = a;
+        list.appendChild(li);
+      });
+    }
+  }
+
+  function renderMutationTrack(codons) {
+    const container = document.getElementById("mutAlignedTrack");
+    if (!container) return;
+    container.innerHTML = "";
+    const PER_ROW = 10;
+
+    for (let start = 0; start < codons.length; start += PER_ROW) {
+      const slice = codons.slice(start, start + PER_ROW);
+      const chunk = document.createElement("div");
+      chunk.className = "rna-track-chunk";
+
+      const labels = document.createElement("div");
+      labels.className = "rna-track-labels";
+      labels.style.width = "124px";
+      labels.innerHTML = `
+        <span style="height:14px; font-size:9px; color:#64748b;">Codon #</span>
+        <span style="height:17px;">WT DNA / mRNA</span>
+        <span style="height:17px;">WT Protein</span>
+        <span style="height:17px; color:#0369a1;">MUT DNA / mRNA</span>
+        <span style="height:17px; color:#b91c1c;">MUT Protein</span>
+      `;
+      chunk.appendChild(labels);
+
+      const row = document.createElement("div");
+      row.className = "rna-codon-row";
+      slice.forEach((c) => {
+        const col = document.createElement("div");
+        col.className = "mut-codon-col";
+        if (c.is_ambiguous) col.classList.add("is-ambiguous");
+        else if (c.aa_changed) col.classList.add("aa-changed");
+        else if (c.dna_changed) col.classList.add("dna-changed");
+        col.title = `Codon ${c.codon_index}: WT ${c.wt_dna_codon}/${c.wt_rna_codon} (${c.wt_aa_code3}) vs MUT ${c.mut_dna_codon}/${c.mut_rna_codon} (${c.mut_aa_code3})`;
+        col.innerHTML = `
+          <span class="mc-row mc-idx">${c.codon_index}</span>
+          <span class="mc-row mc-wt">${c.wt_dna_codon}/${c.wt_rna_codon}</span>
+          <span class="mc-row mc-wt">${c.wt_aa_code3}</span>
+          <span class="mc-row mc-mut">${c.mut_dna_codon}/${c.mut_rna_codon}</span>
+          <span class="mc-row mc-mut-aa">${c.mut_aa_code3}</span>
+        `;
+        row.appendChild(col);
+      });
+      chunk.appendChild(row);
+      container.appendChild(chunk);
+    }
+  }
+
+  function formatMutationReportText(data) {
+    const prov = data.provenance || {};
+    const lines = [
+      "======================================================================",
+      "SUTRA MUTATION LAB REPORT",
+      "======================================================================",
+      `Generated: ${prov.generated_at || new Date().toISOString()}`,
+      `SUTRA version: ${prov.sutra_version || ""}`,
+      `Origin tag: ${prov.origin_tag || "computed-by-SUTRA"}`,
+      `Source: ${prov.source || "unknown"}`,
+      `Mode: ${data.mode} | Strand: ${data.strand} | Frame: ${data.reading_frame}`,
+      "",
+      `Consequence: ${data.consequence_label} (${data.consequence})`,
+      `DNA notation: ${data.dna_notation}`,
+      `Protein notation: ${data.protein_notation}`,
+      `Length delta: ${data.length_delta_nt} nt / ${data.length_delta_aa} aa`,
+      `Summary: ${data.description}`,
+      "",
+      "-- SEQUENCES --",
+      `WT Coding DNA: ${data.wildtype.coding_dna}`,
+      `WT mRNA:       ${data.wildtype.mrna}`,
+      `WT Protein:    ${data.wildtype.protein}`,
+      `MUT Coding DNA: ${data.mutant.coding_dna}`,
+      `MUT mRNA:       ${data.mutant.mrna}`,
+      `MUT Protein:    ${data.mutant.protein}`,
+      "",
+      "-- DISCLAIMER --",
+      `  ${prov.disclaimer || ""}`,
+      "",
+      "-- ASSUMPTIONS --",
+      ...(prov.assumptions || []).map((a) => `  - ${a}`),
+      "======================================================================",
+    ];
+    return lines.join("\n");
+  }
+
+  if (exportMutJsonBtn) {
+    exportMutJsonBtn.addEventListener("click", () => {
+      if (!lastMutResult) return;
+      const safeId = (lastMutResult.wildtype.id || "mut").replace(/[^a-zA-Z0-9_.-]/g, "_");
+      const blob = new Blob([JSON.stringify(lastMutResult, null, 2)], { type: "application/json" });
+      downloadBlob(blob, `sutra_${safeId}_mutation.json`);
+    });
+  }
+
+  if (exportMutTxtBtn) {
+    exportMutTxtBtn.addEventListener("click", () => {
+      if (!lastMutResult) return;
+      const safeId = (lastMutResult.wildtype.id || "mut").replace(/[^a-zA-Z0-9_.-]/g, "_");
+      const blob = new Blob([formatMutationReportText(lastMutResult)], { type: "text/plain;charset=utf-8" });
+      downloadBlob(blob, `sutra_${safeId}_mutation.txt`);
+    });
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -2319,7 +2793,7 @@
 
     // 3. Resolve initial view from URL hash
     const initialHash = (window.location.hash || "").replace("#", "");
-    if (initialHash === "compare" || initialHash === "codons" || initialHash === "analysis" || initialHash === "rna") {
+    if (initialHash === "compare" || initialHash === "codons" || initialHash === "analysis" || initialHash === "rna" || initialHash === "mutation") {
       switchView(initialHash, false);
     } else {
       switchView("analysis", false);

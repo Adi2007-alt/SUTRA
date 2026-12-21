@@ -587,6 +587,128 @@ async def transcribe_rna_endpoint(
             tmp_path.unlink(missing_ok=True)
 
 
+# =========================================================================
+# M-MUTATION-LAB: Mutation Consequence Endpoint
+# =========================================================================
+
+
+@app.post("/api/v1/mutation/analyze")
+async def analyze_mutation_endpoint(
+    mode: str = Form(default="edit"),
+    wt_file: UploadFile = File(None),
+    wt_sequence: str = Form(default=None),
+    wt_sequence_id: str = Form(default=None),
+    mut_file: UploadFile = File(None),
+    mut_sequence: str = Form(default=None),
+    mut_sequence_id: str = Form(default=None),
+    strand: str = Form(default="coding"),
+    reading_frame: int = Form(default=1),
+    region_start: str = Form(default=None),
+    region_end: str = Form(default=None),
+    edit_type: str = Form(default=None),
+    edit_position: str = Form(default=None),
+    ref_bases: str = Form(default=None),
+    alt_bases: str = Form(default=None),
+    delete_length: str = Form(default="1"),
+) -> dict:
+    """Analyze DNA -> mRNA -> Protein consequence of a mutation or WT/MUT pair.
+
+    Delegates 100% of biological computation to `mutation.pipeline.analyze_mutation`.
+    """
+    from mutation.pipeline import analyze_mutation
+
+    def _parse_opt_int(raw: str | None, name: str) -> int | None:
+        if raw is None or raw.strip() == "":
+            return None
+        try:
+            return int(raw.strip())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"{name} must be an integer.") from exc
+
+    parsed_start = _parse_opt_int(region_start, "region_start")
+    parsed_end = _parse_opt_int(region_end, "region_end")
+    parsed_pos = _parse_opt_int(edit_position, "edit_position")
+    parsed_del_len = _parse_opt_int(delete_length, "delete_length")
+    if parsed_del_len is None:
+        parsed_del_len = 1
+
+    tmp_paths: list[Path] = []
+    try:
+        async def _load_fasta_seq(upload: UploadFile, desired_id: str | None, label: str):
+            contents = await upload.read()
+            with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
+                tmp.write(contents)
+                tpath = Path(tmp.name)
+            tmp_paths.append(tpath)
+            try:
+                seqs = read_fasta(tpath)
+            except FastaParseError as exc:
+                raise HTTPException(status_code=400, detail=f"FASTA parse error in {label}: {exc}")
+            if desired_id:
+                match = [s for s in seqs if s.id == desired_id]
+                if not match:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Sequence '{desired_id}' not found in {label}.",
+                    )
+                return match[0]
+            return seqs[0]
+
+        if wt_file is not None and wt_file.filename:
+            wt_obj = await _load_fasta_seq(wt_file, wt_sequence_id, "wt_file")
+            wt_dna = wt_obj.seq
+            wt_id = wt_obj.id
+            source_label = wt_file.filename
+        elif wt_sequence is not None and wt_sequence.strip():
+            wt_dna = wt_sequence
+            wt_id = (wt_sequence_id or "WILDTYPE").strip() or "WILDTYPE"
+            source_label = "direct-input"
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Provide either 'wt_file' (FASTA upload) or 'wt_sequence' (raw DNA).",
+            )
+
+        mut_dna = None
+        mut_id = (mut_sequence_id or "MUTANT").strip() or "MUTANT"
+        if mode.strip().lower() == "pair":
+            if mut_file is not None and mut_file.filename:
+                mut_obj = await _load_fasta_seq(mut_file, mut_sequence_id, "mut_file")
+                mut_dna = mut_obj.seq
+                mut_id = mut_obj.id
+            elif mut_sequence is not None and mut_sequence.strip():
+                mut_dna = mut_sequence
+            else:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Pair mode requires either 'mut_file' or 'mut_sequence'.",
+                )
+
+        try:
+            return analyze_mutation(
+                wt_sequence=wt_dna,
+                mode=mode,
+                strand=strand,
+                reading_frame=reading_frame,
+                region_start=parsed_start,
+                region_end=parsed_end,
+                wt_sequence_id=wt_id,
+                mut_sequence_id=mut_id,
+                source=source_label,
+                edit_type=edit_type,
+                edit_position=parsed_pos,
+                alt_bases=alt_bases,
+                ref_bases=ref_bases,
+                delete_length=parsed_del_len,
+                mut_sequence=mut_dna,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+    finally:
+        for p in tmp_paths:
+            p.unlink(missing_ok=True)
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

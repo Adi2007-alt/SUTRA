@@ -47,6 +47,9 @@ COMMON_IONS = frozenset({
     "CO", "NI", "HG", "CD", "BR", "IOD", "SR", "BA", "CS", "LI", "RB",
 })
 
+BACKBONE_ATOMS = frozenset({"N", "CA", "C", "O"})
+FULL_BACKBONE_THRESHOLD = 0.8  # >= 80% of protein residues have N, CA, C, O
+
 STRUCTURE_ASSUMPTIONS = [
     "Only the first MODEL is parsed when a multi-model file (e.g., NMR ensemble) is provided.",
     "Alternate location indicators (altloc) keep the primary conformer (blank or 'A').",
@@ -88,6 +91,9 @@ class ChainInfo:
     length: int
     residues: list[ResidueInfo] = field(default_factory=list)
     gaps: list[dict] = field(default_factory=list)
+    has_full_backbone: bool = False
+    render_hint: str = "stick"
+    backbone_coverage_fraction: float = 0.0
 
 
 @dataclass
@@ -130,6 +136,8 @@ class StructureInfo:
     disulfide_bonds: list[DisulfideBond] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     provenance: dict = field(default_factory=dict)
+    has_full_backbone: bool = False
+    render_hint: str = "stick"
 
     def to_dict(self) -> dict:
         data = asdict(self)
@@ -239,6 +247,31 @@ def _finalize_structure(
         # Majority chain molecule type
         chain_mol_type = max(type_counts.items(), key=lambda kv: kv[1])[0]
         seq_str = "".join(r.code_1 for r in residues)
+
+        # Detect peptide backbone completeness (N, CA, C, O)
+        chain_has_full_bb = False
+        chain_bb_fraction = 0.0
+        if chain_mol_type == "protein" and residues:
+            prot_entries = [
+                info for info in res_map.values()
+                if _classify_residue(info["resname"])[1] == "protein"
+            ]
+            if prot_entries:
+                full_cnt = sum(
+                    1 for info in prot_entries
+                    if BACKBONE_ATOMS.issubset(info.get("backbone_atoms", ()))
+                )
+                chain_bb_fraction = round(full_cnt / len(prot_entries), 3)
+                chain_has_full_bb = chain_bb_fraction >= FULL_BACKBONE_THRESHOLD
+            if chain_has_full_bb:
+                chain_render_hint = "cartoon"
+            else:
+                max_atoms = max((r.atom_count for r in residues), default=0)
+                chain_render_hint = "sphere" if max_atoms <= 1 else "stick"
+        else:
+            max_atoms = max((r.atom_count for r in residues), default=0)
+            chain_render_hint = "stick" if max_atoms > 1 else "sphere"
+
         chains.append(
             ChainInfo(
                 chain_id=chain_id,
@@ -247,6 +280,9 @@ def _finalize_structure(
                 length=len(residues),
                 residues=residues,
                 gaps=gaps,
+                has_full_backbone=chain_has_full_bb,
+                render_hint=chain_render_hint,
+                backbone_coverage_fraction=chain_bb_fraction,
             )
         )
 
@@ -318,9 +354,30 @@ def _finalize_structure(
                         )
                     )
 
-    if not any(ch.gaps for ch in chains):
-        pass
+    protein_chains = [ch for ch in chains if ch.molecule_type == "protein"]
+    if protein_chains:
+        struct_has_full_backbone = all(ch.has_full_backbone for ch in protein_chains)
+        if struct_has_full_backbone:
+            struct_render_hint = "cartoon"
+        else:
+            incomplete_ids = [ch.chain_id for ch in protein_chains if not ch.has_full_backbone]
+            max_prot_atoms = max(
+                (r.atom_count for ch in protein_chains for r in ch.residues),
+                default=0,
+            )
+            struct_render_hint = "sphere" if max_prot_atoms <= 1 else "stick"
+            warnings.append(
+                f"Incomplete peptide backbone (missing N/CA/C/O atoms) in chain(s) "
+                f"{', '.join(incomplete_ids)}; Cartoon ribbon rendering is unavailable — "
+                f"defaulting to '{struct_render_hint}' representation."
+            )
     else:
+        struct_has_full_backbone = False
+        struct_render_hint = "stick" if any(
+            r.atom_count > 1 for ch in chains for r in ch.residues
+        ) else "sphere"
+
+    if any(ch.gaps for ch in chains):
         total_gaps = sum(len(ch.gaps) for ch in chains)
         warnings.append(
             f"Detected {total_gaps} residue numbering gap(s); missing loops or unmodeled regions may be present."
@@ -334,6 +391,8 @@ def _finalize_structure(
         "pdb_id": pdb_id,
         "parser": f"SUTRA v{SUTRA_VERSION} structure.parser",
         "parsed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "has_full_backbone": struct_has_full_backbone,
+        "render_hint": struct_render_hint,
         "disulfide_geometry_cutoff_angstrom": DISULFIDE_MAX_SG_DIST if infer_disulfides else None,
         "assumptions": list(STRUCTURE_ASSUMPTIONS),
         "limitations": (
@@ -357,6 +416,8 @@ def _finalize_structure(
         disulfide_bonds=disulfides,
         warnings=warnings,
         provenance=provenance,
+        has_full_backbone=struct_has_full_backbone,
+        render_hint=struct_render_hint,
     )
 
 
@@ -455,9 +516,17 @@ def _parse_pdb(text: str, source_label: str, infer_disulfides: bool) -> Structur
                 chain_map = residue_buckets.setdefault(chain_id, {})
                 res_entry = chain_map.setdefault(
                     (resseq, icode),
-                    {"resname": resname, "atom_count": 0, "ca_coords": None, "sg_coords": None},
+                    {
+                        "resname": resname,
+                        "atom_count": 0,
+                        "ca_coords": None,
+                        "sg_coords": None,
+                        "backbone_atoms": set(),
+                    },
                 )
                 res_entry["atom_count"] += 1
+                if atom_name in BACKBONE_ATOMS:
+                    res_entry["backbone_atoms"].add(atom_name)
                 if atom_name == "CA" and res_entry["ca_coords"] is None:
                     res_entry["ca_coords"] = (x, y, z)
                 elif atom_name == "SG" and res_entry["sg_coords"] is None:
@@ -681,9 +750,17 @@ def _parse_mmcif(text: str, source_label: str, infer_disulfides: bool) -> Struct
                     chain_map = residue_buckets.setdefault(chain_id, {})
                     res_entry = chain_map.setdefault(
                         (resseq, icode),
-                        {"resname": resname, "atom_count": 0, "ca_coords": None, "sg_coords": None},
+                        {
+                            "resname": resname,
+                            "atom_count": 0,
+                            "ca_coords": None,
+                            "sg_coords": None,
+                            "backbone_atoms": set(),
+                        },
                     )
                     res_entry["atom_count"] += 1
+                    if atom_name in BACKBONE_ATOMS:
+                        res_entry["backbone_atoms"].add(atom_name)
                     if atom_name == "CA" and res_entry["ca_coords"] is None:
                         res_entry["ca_coords"] = (x, y, z)
                     elif atom_name == "SG" and res_entry["sg_coords"] is None:

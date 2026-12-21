@@ -3616,6 +3616,7 @@
   let lastStructMap = null;
   let structViewer = null;
   let struct3dmolPromise = null;
+  let structStyleUserForced = false;
 
   const structFileInput = document.getElementById("structFileInput");
   const structFileStatus = document.getElementById("structFileStatus");
@@ -3639,20 +3640,24 @@
   const structMapSummary = document.getElementById("structMapSummary");
   const structToProtBtn = document.getElementById("structToProtBtn");
   const structExportJsonBtn = document.getElementById("structExportJsonBtn");
+  const structDownloadRawBtn = document.getElementById("structDownloadRawBtn");
+  const structExportPngBtn = document.getElementById("structExportPngBtn");
   const protToStructBtn = document.getElementById("protToStructBtn");
+
+  const THREEDMOL_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.5.5/3Dmol-min.js";
 
   function load3DmolScript() {
     if (typeof window.$3Dmol !== "undefined") return Promise.resolve(window.$3Dmol);
     if (struct3dmolPromise) return struct3dmolPromise;
     struct3dmolPromise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://3Dmol.org/build/3Dmol-min.js";
+      script.src = THREEDMOL_CDN_URL;
       script.async = true;
       script.onload = () => {
         if (typeof window.$3Dmol !== "undefined") resolve(window.$3Dmol);
         else reject(new Error("3Dmol global unavailable after load."));
       };
-      script.onerror = () => reject(new Error("Could not load 3Dmol.js from CDN (offline or blocked)."));
+      script.onerror = () => reject(new Error("Could not load 3Dmol.js v2.5.5 from CDN (offline or blocked)."));
       document.head.appendChild(script);
     });
     return struct3dmolPromise;
@@ -3687,9 +3692,30 @@
     structViewer.render();
   }
 
+  function updateBackboneNotice() {
+    if (!structViewerNotice || !lastStructData) return;
+    if (lastStructData.has_full_backbone === false) {
+      const hint = lastStructData.render_hint === "sphere" ? "Sphere" : "Stick";
+      const curStyle = (structStyleSelect && structStyleSelect.value) || "cartoon";
+      structViewerNotice.style.display = "block";
+      if (curStyle === "cartoon") {
+        structViewerNotice.textContent =
+          `Cartoon ribbon is unavailable for skeleton / CA-only structures missing full peptide backbone atoms (N, CA, C, O). Switch Style to ${hint} or Sphere to inspect atoms.`;
+      } else {
+        structViewerNotice.textContent =
+          `Incomplete peptide backbone detected (missing N/CA/C/O atoms) — auto-selected ${hint} style because Cartoon ribbon rendering is unavailable for skeleton/CA-only fixtures.`;
+      }
+    } else if (structViewer) {
+      structViewerNotice.style.display = "none";
+      structViewerNotice.textContent = "";
+    }
+  }
+
   async function render3DStructure(rawText, fmt) {
     if (!structViewerBox) return;
-    if (structViewerNotice) structViewerNotice.style.display = "none";
+    if (structViewerNotice && lastStructData && lastStructData.has_full_backbone !== false) {
+      structViewerNotice.style.display = "none";
+    }
     try {
       const $3Dmol = await load3DmolScript();
       structViewerBox.innerHTML = "";
@@ -3699,6 +3725,7 @@
       applyStructStyle(null, null);
       structViewer.zoomTo();
       structViewer.render();
+      updateBackboneNotice();
     } catch (err) {
       structViewer = null;
       if (structViewerNotice) {
@@ -3880,8 +3907,17 @@
       }
       lastStructFormat = data.format || "pdb";
       lastStructMap = null;
+      structStyleUserForced = false;
+      if (structStyleSelect) {
+        if (data.has_full_backbone === false) {
+          structStyleSelect.value = data.render_hint === "sphere" ? "sphere" : "stick";
+        } else {
+          structStyleSelect.value = "cartoon";
+        }
+      }
       if (structMapSummary) structMapSummary.textContent = "";
       renderStructureData(data);
+      updateBackboneNotice();
       recordTraceHistory({
         label: `Structure: ${data.pdb_id || data.provenance?.source || "PDB"}`,
         view: "structure",
@@ -3931,7 +3967,13 @@
     });
   }
   if (structParseBtn) structParseBtn.addEventListener("click", runStructureParse);
-  if (structStyleSelect) structStyleSelect.addEventListener("change", () => applyStructStyle(null, null));
+  if (structStyleSelect) {
+    structStyleSelect.addEventListener("change", () => {
+      structStyleUserForced = true;
+      applyStructStyle(null, null);
+      updateBackboneNotice();
+    });
+  }
   if (structSurfaceChk) structSurfaceChk.addEventListener("change", () => applyStructStyle(null, null));
   if (structResetViewBtn) structResetViewBtn.addEventListener("click", () => { if (structViewer) { structViewer.zoomTo(); structViewer.render(); } });
   if (structChainSelect) structChainSelect.addEventListener("change", () => renderStructResidues(structChainSelect.value));
@@ -4028,6 +4070,51 @@
         new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
         `sutra_structure_${(lastStructData.pdb_id || "parsed").replace(/[^a-zA-Z0-9_-]/g, "_")}.json`
       );
+    });
+  }
+
+  if (structDownloadRawBtn) {
+    structDownloadRawBtn.addEventListener("click", () => {
+      if (!lastStructText) {
+        alert("Parse or load a structure first.");
+        return;
+      }
+      const ext = (lastStructFormat || "pdb").toLowerCase() === "mmcif" ? "cif" : "pdb";
+      const mime = ext === "cif" ? "chemical/x-cif" : "chemical/x-pdb";
+      const base = (lastStructData && lastStructData.pdb_id ? lastStructData.pdb_id : "structure").replace(/[^a-zA-Z0-9_-]/g, "_");
+      downloadBlob(new Blob([lastStructText], { type: mime }), `${base}.${ext}`);
+    });
+  }
+
+  if (structExportPngBtn) {
+    structExportPngBtn.addEventListener("click", () => {
+      if (!structViewer) {
+        if (structViewerNotice) {
+          structViewerNotice.style.display = "block";
+          structViewerNotice.textContent = "3D snapshot unavailable because the WebGL 3D viewer is not active (offline or no structure rendered).";
+        }
+        return;
+      }
+      try {
+        const uri = typeof structViewer.pngURI === "function"
+          ? structViewer.pngURI()
+          : (structViewerBox && structViewerBox.querySelector("canvas")
+              ? structViewerBox.querySelector("canvas").toDataURL("image/png")
+              : null);
+        if (!uri) throw new Error("Canvas PNG URI unavailable.");
+        const a = document.createElement("a");
+        const base = (lastStructData && lastStructData.pdb_id ? lastStructData.pdb_id : "structure").replace(/[^a-zA-Z0-9_-]/g, "_");
+        a.href = uri;
+        a.download = `sutra_structure_${base}_3d.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (err) {
+        if (structViewerNotice) {
+          structViewerNotice.style.display = "block";
+          structViewerNotice.textContent = `Could not capture 3D PNG snapshot: ${err.message}`;
+        }
+      }
     });
   }
 

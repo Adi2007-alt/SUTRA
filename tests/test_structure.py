@@ -191,3 +191,76 @@ def test_api_structure_sample_and_parse_and_map():
     # Error handling
     bad_resp = client.post("/api/v1/structure/parse", data={"content": "GARBAGE"})
     assert bad_resp.status_code == 400
+
+
+def test_has_full_backbone_detection_and_render_hint():
+    # 1. Sample fixture has N, CA, SG (no C or O) -> incomplete backbone, render_hint="stick"
+    sample_info = parse_structure_file(SAMPLE_PDB)
+    assert sample_info.has_full_backbone is False
+    assert sample_info.render_hint == "stick"
+    assert sample_info.provenance["has_full_backbone"] is False
+    assert sample_info.provenance["render_hint"] == "stick"
+    assert all(ch.has_full_backbone is False for ch in sample_info.chains)
+    assert any("incomplete peptide backbone" in w.lower() for w in sample_info.warnings)
+
+    # 2. Strictly CA-only PDB -> incomplete backbone, render_hint="sphere"
+    ca_only_pdb = (
+        "HEADER    CA ONLY                                 01-JAN-26   CA01\n"
+        "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 10.00           C\n"
+        "ATOM      2  CA  GLY A   2       3.800   0.000   0.000  1.00 10.00           C\n"
+        "END\n"
+    )
+    ca_info = parse_structure(ca_only_pdb)
+    assert ca_info.has_full_backbone is False
+    assert ca_info.render_hint == "sphere"
+    assert ca_info.chains[0].render_hint == "sphere"
+    assert ca_info.chains[0].backbone_coverage_fraction == 0.0
+
+    # 3. Complete peptide backbone (N, CA, C, O) PDB -> cartoon
+    full_bb_pdb = (
+        "HEADER    FULL BB                                 01-JAN-26   FB01\n"
+        "ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 10.00           N\n"
+        "ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00 10.00           C\n"
+        "ATOM      3  C   ALA A   1       2.009   1.420   0.000  1.00 10.00           C\n"
+        "ATOM      4  O   ALA A   1       1.251   2.390   0.000  1.00 10.00           O\n"
+        "ATOM      5  N   GLY A   2       3.310   1.530   0.000  1.00 10.00           N\n"
+        "ATOM      6  CA  GLY A   2       3.940   2.840   0.000  1.00 10.00           C\n"
+        "ATOM      7  C   GLY A   2       5.460   2.790   0.000  1.00 10.00           C\n"
+        "ATOM      8  O   GLY A   2       6.090   1.730   0.000  1.00 10.00           O\n"
+        "END\n"
+    )
+    full_info = parse_structure(full_bb_pdb)
+    assert full_info.has_full_backbone is True
+    assert full_info.render_hint == "cartoon"
+    assert full_info.chains[0].has_full_backbone is True
+    assert full_info.chains[0].backbone_coverage_fraction == 1.0
+    assert not any("incomplete peptide backbone" in w.lower() for w in full_info.warnings)
+
+    # 4. Complete peptide backbone mmCIF -> cartoon
+    full_bb_mmcif = """data_FULL
+_entry.id FULL
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.auth_atom_id
+_atom_site.auth_comp_id
+_atom_site.auth_asym_id
+_atom_site.auth_seq_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+ATOM 1 N  ALA A 1 0.0 0.0 0.0
+ATOM 2 CA ALA A 1 1.4 0.0 0.0
+ATOM 3 C  ALA A 1 2.0 1.4 0.0
+ATOM 4 O  ALA A 1 1.2 2.4 0.0
+"""
+    cif_info = parse_structure(full_bb_mmcif, fmt="mmcif")
+    assert cif_info.has_full_backbone is True
+    assert cif_info.render_hint == "cartoon"
+
+    # 5. API exposes has_full_backbone and render_hint
+    resp = client.post("/api/v1/structure/parse", data={"content": ca_only_pdb})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["has_full_backbone"] is False
+    assert body["render_hint"] == "sphere"

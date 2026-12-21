@@ -159,6 +159,11 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   badges and one-click Trace handoffs to RNA, Mutation Lab, Protein Explorer,
   and Structure 3D (SW v13). Updated `.gitignore` to ignore SQLite caches.
   295 tests passing.
+- [DONE] M-STRUCTURE-UX: Auto-select `stick`/`sphere` representation for
+  structures missing complete peptide backbone atoms (`N`, `CA`, `C`, `O`) via
+  `has_full_backbone` and `render_hint` metadata + inline notice; pinned
+  `3Dmol.js` CDN to `2.5.5` with offline fallback; added **Download Raw
+  PDB/mmCIF** and **Save 3D Snapshot (PNG)** export buttons in Structure 3D tab.
 - [DONE] M-STRUCTURE-3D: Structure & 3D Synchronization (SŪTRA v0.7).
   Added pure-Python `structure/` package (`parser.py` for PDB & mmCIF with
   metadata, chains, CA coords, numbering gaps, HETATM ligands/ions vs water

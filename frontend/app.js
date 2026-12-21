@@ -10135,35 +10135,86 @@
       });
 
       // Phylogenetic Tree (UPGMA / NJ dendrogram inside Reports -> MSA)
+      let phyloTreeRoot = null;
+      let phyloZoom = 1.0;
+      const phyloCollapsed = new Set();
+
       function renderTreeSvg(root) {
+        if (!root) return "";
         const leaves = [];
+        const nodeIds = new WeakMap();
+        let nextId = 1;
+        function assignIds(n) { nodeIds.set(n, nextId++); (n.children || []).forEach(assignIds); }
+        assignIds(root);
+        function countLeaves(n) {
+          if (!n.children || !n.children.length || phyloCollapsed.has(nodeIds.get(n))) return 1;
+          return n.children.reduce((s, c) => s + countLeaves(c), 0);
+        }
         (function walk(n, d) {
-          if (!n.children || !n.children.length) { leaves.push({ n, d }); return; }
+          const nid = nodeIds.get(n);
+          if (!n.children || !n.children.length || phyloCollapsed.has(nid)) {
+            leaves.push({ n, d, collapsed: phyloCollapsed.has(nid), count: countLeaves(n), nid });
+            return;
+          }
           n.children.forEach((c) => walk(c, d + (c.branch_length || 0.05)));
         })(root, 0);
         const maxD = Math.max(0.01, ...leaves.map((l) => l.d));
-        const w = 520, rowH = 26, h = Math.max(120, leaves.length * rowH + 34);
+        const baseW = 540, rowH = 26, h = Math.max(120, leaves.length * rowH + 34);
         const leafY = new Map();
         leaves.forEach((l, i) => leafY.set(l.n, 24 + i * rowH));
         const lines = [];
         const texts = [];
-        function draw(n, xParent, distHere) {
-          const x = 24 + (distHere / maxD) * 320;
-          if (!n.children || !n.children.length) {
+        const nodes = [];
+        function draw(n, xParent, distHere, brLen) {
+          const nid = nodeIds.get(n);
+          const x = 28 + (distHere / maxD) * 320;
+          const isLeaf = !n.children || !n.children.length;
+          const isCol = phyloCollapsed.has(nid);
+          if (isLeaf || isCol) {
             const y = leafY.get(n);
-            lines.push(`<line x1="${xParent.toFixed(1)}" y1="${y}" x2="${x.toFixed(1)}" y2="${y}" stroke="#2563eb" stroke-width="2"/>`);
-            texts.push(`<text x="${(x + 6).toFixed(1)}" y="${y + 4}" font-size="11" fill="#0f172a">${escHtml(n.name)} (${distHere.toFixed(3)})</text>`);
+            if (xParent !== null) {
+              lines.push(`<line x1="${xParent.toFixed(1)}" y1="${y}" x2="${x.toFixed(1)}" y2="${y}" stroke="${isCol ? "#7c3aed" : "#2563eb"}" stroke-width="2"/>`);
+              if (brLen > 0) texts.push(`<text x="${((xParent + x) / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" font-size="8.5" text-anchor="middle" fill="#64748b">${brLen.toFixed(3)}</text>`);
+            }
+            if (isCol) {
+              nodes.push(`<polygon class="phylo-node" data-nid="${nid}" points="${x.toFixed(1)},${y} ${(x + 12).toFixed(1)},${y - 7} ${(x + 12).toFixed(1)},${y + 7}" fill="#7c3aed" style="cursor:pointer;"><title>Click to expand clade</title></polygon>`);
+              texts.push(`<text x="${(x + 18).toFixed(1)}" y="${y + 4}" font-size="11" fill="#5b21b6" font-weight="600">Collapsed clade (${distHere.toFixed(3)})</text>`);
+            } else {
+              texts.push(`<text x="${(x + 6).toFixed(1)}" y="${y + 4}" font-size="11" fill="#0f172a">${escHtml(n.name)} (${distHere.toFixed(3)})</text>`);
+            }
             return y;
           }
-          const ys = n.children.map((c) => draw(c, x, distHere + (c.branch_length || 0.01)));
+          const ys = n.children.map((c) => draw(c, x, distHere + (c.branch_length || 0.01), Number(c.branch_length || 0.01)));
           const yMin = Math.min(...ys), yMax = Math.max(...ys), yMid = (yMin + yMax) / 2;
           lines.push(`<line x1="${x.toFixed(1)}" y1="${yMin}" x2="${x.toFixed(1)}" y2="${yMax}" stroke="#2563eb" stroke-width="2"/>`);
-          if (xParent !== null) lines.push(`<line x1="${xParent.toFixed(1)}" y1="${yMid}" x2="${x.toFixed(1)}" y2="${yMid}" stroke="#2563eb" stroke-width="2"/>`);
+          if (xParent !== null) {
+            lines.push(`<line x1="${xParent.toFixed(1)}" y1="${yMid}" x2="${x.toFixed(1)}" y2="${yMid}" stroke="#2563eb" stroke-width="2"/>`);
+            if (brLen > 0) texts.push(`<text x="${((xParent + x) / 2).toFixed(1)}" y="${(yMid - 3).toFixed(1)}" font-size="8.5" text-anchor="middle" fill="#64748b">${brLen.toFixed(3)}</text>`);
+          }
+          nodes.push(`<circle class="phylo-node" data-nid="${nid}" cx="${x.toFixed(1)}" cy="${yMid.toFixed(1)}" r="4.5" fill="#1d4ed8" stroke="#fff" stroke-width="1.2" style="cursor:pointer;"><title>Click to collapse/expand clade</title></circle>`);
           return yMid;
         }
-        draw(root, null, 0);
-        return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">${lines.join("")}${texts.join("")}</svg>`;
+        draw(root, null, 0, 0);
+        const dispW = Math.round(baseW * phyloZoom);
+        return `<svg viewBox="0 0 ${baseW} ${h}" width="${dispW}" style="max-width:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">${lines.join("")}${nodes.join("")}${texts.join("")}</svg>`;
       }
+      function rerenderPhyloBox(disclaimer) {
+        const out = document.getElementById("phyloOutput");
+        if (!out || !phyloTreeRoot) return;
+        out.innerHTML = `${renderTreeSvg(phyloTreeRoot)}<div class="mono" style="margin-top:6px;font-size:11px;background:#f8fafc;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;overflow-x:auto;">${escHtml(lastNewick)}</div><div style="font-size:10.5px;color:#64748b;margin-top:4px;">Click internal blue nodes to collapse/expand clades. Zoom: ${Math.round(phyloZoom * 100)}%. ${escHtml(disclaimer || "")}</div>`;
+        out.querySelectorAll(".phylo-node").forEach((el) => {
+          el.addEventListener("click", () => {
+            const nid = Number(el.getAttribute("data-nid"));
+            if (phyloCollapsed.has(nid)) phyloCollapsed.delete(nid);
+            else phyloCollapsed.add(nid);
+            rerenderPhyloBox(disclaimer);
+          });
+        });
+      }
+      let lastPhyloDisclaimer = "";
+      document.getElementById("phyloZoomInBtn")?.addEventListener("click", () => { phyloZoom = Math.min(2.5, phyloZoom + 0.25); rerenderPhyloBox(lastPhyloDisclaimer); });
+      document.getElementById("phyloZoomOutBtn")?.addEventListener("click", () => { phyloZoom = Math.max(0.5, phyloZoom - 0.25); rerenderPhyloBox(lastPhyloDisclaimer); });
+      document.getElementById("phyloZoomResetBtn")?.addEventListener("click", () => { phyloZoom = 1.0; phyloCollapsed.clear(); rerenderPhyloBox(lastPhyloDisclaimer); });
       document.getElementById("phyloBuildBtn")?.addEventListener("click", async () => {
         const out = document.getElementById("phyloOutput");
         const dlBtn = document.getElementById("phyloDownloadBtn");
@@ -10192,10 +10243,12 @@
           const data = await res.json();
           if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
           lastNewick = data.newick || "";
+          phyloTreeRoot = data.tree;
+          lastPhyloDisclaimer = data.disclaimer || "";
+          phyloCollapsed.clear();
+          phyloZoom = 1.0;
           if (dlBtn) dlBtn.style.display = "inline-block";
-          if (out) {
-            out.innerHTML = `${renderTreeSvg(data.tree)}<div class="mono" style="margin-top:6px;font-size:11px;background:#f8fafc;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;overflow-x:auto;">${escHtml(lastNewick)}</div><div style="font-size:10.5px;color:#64748b;margin-top:4px;">${escHtml(data.disclaimer || "")}</div>`;
-          }
+          rerenderPhyloBox(lastPhyloDisclaimer);
         } catch (e) {
           if (out) out.innerHTML = `<div class="error-msg">${escHtml(e.message || String(e))}</div>`;
         }
@@ -10852,6 +10905,238 @@
       });
     }
     initV110Features();
+
+    // =====================================================================
+    // v1.2.0: Run Versions & Diff, Pairwise Dot-Plot SVG, Insulin Preset
+    // =====================================================================
+    function initV120Features() {
+      // --- 1. Run Versions & Diff ---
+      async function refreshRuns() {
+        const chipsEl = document.getElementById("runLineageChips");
+        const selA = document.getElementById("runDiffASelect");
+        const selB = document.getElementById("runDiffBSelect");
+        const stEl = document.getElementById("runStatus");
+        try {
+          const res = await fetch(`${API_URL}/api/v1/runs?limit=100`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const runs = data.runs || [];
+          if (chipsEl) {
+            chipsEl.innerHTML = runs.length
+              ? runs.slice(0, 30).map((r) =>
+                `<button type="button" class="export-btn run-chip-btn" data-run-id="${escHtml(r.run_id)}" title="Click to set as parent_run_id for next version" style="font-size:11px;padding:3px 8px;"><strong>${escHtml(r.version_tag)}</strong> ${escHtml(r.label)} <span style="opacity:.7;">(${escHtml(r.module)})</span></button>`
+              ).join("")
+              : `<span style="font-size:12px;color:#64748b;">No saved run versions yet.</span>`;
+            chipsEl.querySelectorAll(".run-chip-btn").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const parentInp = document.getElementById("runParentSelect");
+                if (parentInp) parentInp.value = btn.getAttribute("data-run-id") || "";
+              });
+            });
+          }
+          const opts = `<option value="">Pick run...</option>` + runs.map((r) =>
+            `<option value="${escHtml(r.run_id)}">${escHtml(r.version_tag)} — ${escHtml(r.label)} (${escHtml(r.run_id.slice(0, 6))})</option>`
+          ).join("");
+          if (selA) selA.innerHTML = opts;
+          if (selB) selB.innerHTML = opts;
+          if (stEl) stEl.textContent = `${runs.length} snapshot(s) loaded.`;
+        } catch (e) {
+          if (stEl) stEl.textContent = "Error: " + (e.message || e);
+        }
+      }
+      document.getElementById("runsRefreshBtn")?.addEventListener("click", refreshRuns);
+      navHistoryBtn?.addEventListener("click", refreshRuns);
+
+      document.getElementById("runSaveBtn")?.addEventListener("click", async () => {
+        const stEl = document.getElementById("runStatus");
+        const label = (document.getElementById("runLabelInput")?.value || "").trim()
+          || (currentSequenceDetail ? `Analysis ${currentSequenceDetail.sequence_id || "seq"}` : "");
+        if (!label) {
+          if (stEl) stEl.textContent = "Enter a label for the snapshot.";
+          return;
+        }
+        const module = (document.getElementById("runModuleInput")?.value || "analysis").trim();
+        const parent_run_id = (document.getElementById("runParentSelect")?.value || "").trim() || null;
+        const notes = (document.getElementById("runNotesInput")?.value || "").trim();
+        const metrics = currentSequenceDetail
+          ? {
+              length: currentSequenceDetail.length || 0,
+              gc_percent: Number(currentSequenceDetail.gc_content || 0),
+              tm_c: Number(currentSequenceDetail.melting_temp || 0),
+            }
+          : {};
+        const parameters = { active_view: currentView || "history" };
+        try {
+          const res = await fetch(`${API_URL}/api/v1/runs`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ label, module, parent_run_id, notes, parameters, metrics }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          if (stEl) stEl.textContent = `Saved ${data.version_tag} (${data.run_id.slice(0, 8)}).`;
+          refreshRuns();
+        } catch (e) {
+          if (stEl) stEl.textContent = "Error: " + (e.message || e);
+        }
+      });
+
+      document.getElementById("runDiffBtn")?.addEventListener("click", async () => {
+        const idA = document.getElementById("runDiffASelect")?.value || "";
+        const idB = document.getElementById("runDiffBSelect")?.value || "";
+        const outEl = document.getElementById("runDiffOutput");
+        if (!idA || !idB) {
+          if (outEl) outEl.innerHTML = `<div style="font-size:12px;color:#b91c1c;">Pick both Run A and Run B to diff.</div>`;
+          return;
+        }
+        try {
+          const res = await fetch(`${API_URL}/api/v1/runs/diff`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ run_id_a: idA, run_id_b: idB }),
+          });
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.detail || `HTTP ${res.status}`);
+          const pRows = (d.parameter_diff || []).map((p) =>
+            `<tr><td class="mono">${escHtml(p.key)}</td><td>${escHtml(p.status)}</td><td class="mono">${escHtml(String(p.a ?? "—"))}</td><td class="mono">${escHtml(String(p.b ?? "—"))}</td></tr>`
+          ).join("");
+          const mRows = (d.metric_deltas || []).map((m) =>
+            `<tr><td class="mono">${escHtml(m.metric)}</td><td>${escHtml(String(m.a ?? "—"))}</td><td>${escHtml(String(m.b ?? "—"))}</td><td>${m.delta != null ? (m.delta >= 0 ? "+" : "") + m.delta : "—"}</td><td>${m.pct_change != null ? m.pct_change + "%" : "—"}</td></tr>`
+          ).join("");
+          if (outEl) {
+            outEl.innerHTML = `<div style="font-size:12px;margin-bottom:6px;"><strong>${escHtml(d.run_a.version_tag)} ${escHtml(d.run_a.label)}</strong> vs <strong>${escHtml(d.run_b.version_tag)} ${escHtml(d.run_b.label)}</strong> &middot; Same lineage: ${d.same_lineage ? "Yes" : "No"} &middot; Input changed: ${d.input_changed ? "Yes" : "No"}</div>` +
+              (mRows ? `<table style="width:100%;font-size:12px;margin-bottom:8px;"><thead><tr><th>Metric</th><th>A</th><th>B</th><th>Delta</th><th>% Change</th></tr></thead><tbody>${mRows}</tbody></table>` : "") +
+              (pRows ? `<table style="width:100%;font-size:12px;"><thead><tr><th>Parameter</th><th>Status</th><th>A</th><th>B</th></tr></thead><tbody>${pRows}</tbody></table>` : `<div style="font-size:12px;color:#475569;">No parameter differences.</div>`);
+          }
+        } catch (e) {
+          if (outEl) outEl.innerHTML = `<div class="error-msg">${escHtml(e.message || e)}</div>`;
+        }
+      });
+
+      document.getElementById("clearRunDiffBtn")?.addEventListener("click", () => {
+        ["runLabelInput", "runParentSelect", "runNotesInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+        ["runDiffOutput", "runStatus"].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+      });
+
+      // --- 2. Pairwise Dot-Plot Viewer (inline SVG) ---
+      let lastDotplotData = null;
+      let lastDotplotSvg = "";
+
+      function renderDotplotSvg(data) {
+        const wrap = document.getElementById("dpSvgWrap");
+        const expBtn = document.getElementById("dpExportSvgBtn");
+        if (!wrap || !data) return;
+        const showFwd = Boolean(document.getElementById("dpShowFwdChk")?.checked);
+        const showRev = Boolean(document.getElementById("dpShowRevChk")?.checked);
+        const size = 420, padL = 44, padT = 20, padR = 20, padB = 40;
+        const pw = size - padL - padR, ph = size - padT - padB;
+        const lenA = Math.max(1, data.length_a || 1);
+        const lenB = Math.max(1, data.length_b || 1);
+        const xOf = (pos) => padL + ((pos - 1) / Math.max(1, lenA - 1)) * pw;
+        const yOf = (pos) => padT + ph - ((pos - 1) / Math.max(1, lenB - 1)) * ph;
+        const fwdDots = showFwd ? (data.forward_points || []).map(([x, y]) =>
+          `<circle cx="${xOf(x).toFixed(1)}" cy="${yOf(y).toFixed(1)}" r="1.6" fill="#2563eb"/>`
+        ).join("") : "";
+        const revDots = showRev ? (data.reverse_points || []).map(([x, y]) =>
+          `<circle cx="${xOf(x).toFixed(1)}" cy="${yOf(y).toFixed(1)}" r="1.6" fill="#ea580c"/>`
+        ).join("") : "";
+        const svg = `<svg id="dotplotMainSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="420" height="420" style="border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;cursor:crosshair;">
+          <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="#f8fafc" stroke="#94a3b8"/>
+          ${fwdDots}${revDots}
+          <text x="${padL + pw / 2}" y="${size - 10}" font-size="11" text-anchor="middle" fill="#334155">Side A (1–${lenA})</text>
+          <text x="14" y="${padT + ph / 2}" font-size="11" text-anchor="middle" fill="#334155" transform="rotate(-90 14 ${padT + ph / 2})">Side B (1–${lenB})</text>
+          <text x="${padL}" y="14" font-size="9.5" fill="#475569">win=${data.window_size}, stringency=${data.stringency} • Blue (+), Orange (−)</text>
+        </svg>`;
+        lastDotplotSvg = svg;
+        wrap.innerHTML = svg;
+        if (expBtn) expBtn.disabled = false;
+        const svgEl = document.getElementById("dotplotMainSvg");
+        const hoverEl = document.getElementById("dpHoverCoords");
+        svgEl?.addEventListener("mousemove", (ev) => {
+          if (!hoverEl) return;
+          const rect = svgEl.getBoundingClientRect();
+          const mx = ev.clientX - rect.left;
+          const my = ev.clientY - rect.top;
+          const posA = Math.round(1 + ((mx - padL) / pw) * (lenA - 1));
+          const posB = Math.round(1 + ((padT + ph - my) / ph) * (lenB - 1));
+          if (posA >= 1 && posA <= lenA && posB >= 1 && posB <= lenB) {
+            hoverEl.textContent = `A: ${posA}, B: ${posB}`;
+          }
+        });
+      }
+
+      document.getElementById("dpShowFwdChk")?.addEventListener("change", () => { if (lastDotplotData) renderDotplotSvg(lastDotplotData); });
+      document.getElementById("dpShowRevChk")?.addEventListener("change", () => { if (lastDotplotData) renderDotplotSvg(lastDotplotData); });
+
+      async function runDotplot() {
+        const stEl = document.getElementById("dpStatus");
+        const seqA = (document.getElementById("ucTextAInput")?.value || "").trim();
+        const seqB = (document.getElementById("ucTextBInput")?.value || "").trim();
+        if (!seqA || !seqB) {
+          if (stEl) stEl.textContent = "Provide sequences in Side A and Side B above first.";
+          return;
+        }
+        const activePill = document.querySelector(".uc-pill.active");
+        const ent = activePill?.getAttribute("data-entity") || "dna";
+        const seqType = ent === "protein" ? "protein" : ent === "rna" ? "rna" : "dna";
+        const windowSize = Number(document.getElementById("dpWindowInput")?.value || 5);
+        const stringency = Number(document.getElementById("dpStringencyInput")?.value || 4);
+        if (stEl) stEl.innerHTML = `<span class="sutra-inline-spinner"></span> Computing dot-plot...`;
+        try {
+          const res = await fetch(`${API_URL}/api/v1/compare/dotplot`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ seq_a: seqA, seq_b: seqB, seq_type: seqType, window_size: windowSize, stringency, include_reverse_complement: seqType === "dna" }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          lastDotplotData = data;
+          renderDotplotSvg(data);
+          if (stEl) {
+            stEl.textContent = `Forward: ${data.forward_count} pts • RevComp: ${data.reverse_count} pts` +
+              (data.downsample_note ? ` • ${data.downsample_note}` : "") +
+              (data.truncated ? " (capped)" : "");
+          }
+        } catch (e) {
+          if (stEl) stEl.textContent = "Error: " + (e.message || e);
+        }
+      }
+      document.getElementById("dpRunBtn")?.addEventListener("click", runDotplot);
+
+      document.getElementById("dpExportSvgBtn")?.addEventListener("click", () => {
+        if (!lastDotplotSvg) return;
+        const blob = new Blob([lastDotplotSvg], { type: "image/svg+xml" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "sutra_dotplot.svg";
+        a.click();
+      });
+
+      document.getElementById("clearDotplotBtn")?.addEventListener("click", () => {
+        lastDotplotData = null;
+        lastDotplotSvg = "";
+        const expBtn = document.getElementById("dpExportSvgBtn"); if (expBtn) expBtn.disabled = true;
+        ["dpSvgWrap", "dpStatus", "dpHoverCoords"].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+      });
+
+      // --- 3. Organism Comparison Preset: Human vs Mouse Insulin ---
+      document.getElementById("ucInsulinPresetBtn")?.addEventListener("click", () => {
+        const dnaPill = document.querySelector('.uc-pill[data-entity="dna"]');
+        if (dnaPill) dnaPill.click();
+        const idA = document.getElementById("ucIdAInput");
+        const idB = document.getElementById("ucIdBInput");
+        const tA = document.getElementById("ucTextAInput");
+        const tB = document.getElementById("ucTextBInput");
+        if (idA) idA.value = "Human_INS_preproinsulin (4INS ctx)";
+        if (idB) idB.value = "Mouse_Ins2_preproinsulin";
+        if (tA) tA.value = "ATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGGGGACCTGACCCAGCCGCAGCCTTTGTGAACCAACACCTGTGCGGCTCACACCTGGTGGAAGCTCTCTACCTAGTGTGCGGGGAACGAGGCTTCTTCTACACACCCAAGACCCGCCGGGAGGCAGAG";
+        if (tB) tB.value = "ATGGCCCTGTGGATGCGCTTCCTGCCCCTGCTGGCCCTGCTCTTCCTCTGGGAGTCCCACCCCACCCAGGCTTTTGTCAAGCAGCACCTTTGTGGTTCCCACCTGGTGGAGGCTCTCTACCTGGTGTGTGGGGAGCGTGGCTTCTTCTACACACCCATGTCCCGCCGTGAAGTGGAG";
+        const stEl = document.getElementById("dpStatus");
+        if (stEl) stEl.textContent = "Loaded curated Human vs Mouse Insulin preset (PDB 4INS context).";
+        runDotplot();
+      });
+    }
+    initV120Features();
 
     // 2. Reference catalogs are lazy-loaded & cached on demand when tabs open
     // (Codons, Biology, Pathways, Databases, ncRNA).

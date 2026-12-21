@@ -2737,12 +2737,34 @@
 
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
         <button type="button" id="ucRunBtn" style="padding:8px 18px; font-size:13px;">Run Universal Compare</button>
+        <button type="button" id="ucInsulinPresetBtn" class="export-btn" title="Loads curated synthetic/reference Human vs Mouse Insulin preproinsulin comparison across DNA, dot-plot, and 4INS context">Preset: Human vs Mouse Insulin Full Compare</button>
         <span id="ucStatus" style="font-size:12px; color:#0369a1; font-style:italic;"></span>
       </div>
       <div id="ucError" style="margin-top:8px; color:#b91c1c; font-weight:700; font-size:12.5px;"></div>
     </div>
 
     <!-- Universal Compare Results Card -->
+    <div class="card" id="ucDotplotCard" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h3 style="margin:0;font-size:15px;color:#0f172a;">Pairwise Dot-Plot Viewer (DNA / RNA / Protein)</h3>
+          <div style="font-size:11.5px;color:#64748b;">Windowed sliding match plot using Side A &amp; Side B above. Forward matches in blue; reverse-complement (DNA) in orange.</div>
+        </div>
+        <button type="button" class="btn-clear-soft" id="clearDotplotBtn">Clear Dot-Plot</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;font-size:12px;">
+        <label>Window <input id="dpWindowInput" type="number" min="1" max="50" value="5" style="width:60px;padding:4px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+        <label>Stringency <input id="dpStringencyInput" type="number" min="1" max="50" value="4" style="width:60px;padding:4px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+        <label><input id="dpShowFwdChk" type="checkbox" checked> Forward (+)</label>
+        <label><input id="dpShowRevChk" type="checkbox" checked> RevComp (−)</label>
+        <button type="button" id="dpRunBtn" class="btn-primary" style="padding:6px 12px;font-size:12px;">Generate Dot-Plot</button>
+        <button type="button" id="dpExportSvgBtn" class="export-btn" disabled>Export SVG</button>
+        <span id="dpHoverCoords" class="mono" style="font-size:11px;color:#334155;"></span>
+      </div>
+      <div id="dpStatus" style="margin-top:6px;font-size:12px;color:#475569;"></div>
+      <div id="dpSvgWrap" style="margin-top:8px;overflow-x:auto;"></div>
+    </div>
+
     <div class="card" id="ucResultsCard" style="display:none; margin-bottom:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
         <div>
@@ -4471,6 +4493,33 @@
         </table>
       </div>
     </div>
+    <div class="card" id="runVersionsCard" style="margin-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h3 style="margin:0;font-size:16px;color:#0f172a;">Experiment Run Versions &amp; Diff (<code>v1 → v2 → v3</code>)</h3>
+          <div style="font-size:11.5px;color:#64748b;">Immutable SQLite WAL snapshots tracking lineage, parameter changes, and numeric metric deltas.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="export-btn" id="runsRefreshBtn">Refresh Runs</button>
+          <button type="button" class="btn-clear-soft" id="clearRunDiffBtn">Clear Diff</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px;">
+        <input id="runLabelInput" type="text" placeholder="Run label (e.g. Insulin GC v1)" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+        <input id="runModuleInput" type="text" value="analysis" placeholder="Module" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+        <input id="runParentSelect" type="text" placeholder="Parent run_id (optional for v2)" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+        <input id="runNotesInput" type="text" placeholder="Notes (optional)" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center;">
+        <button type="button" id="runSaveBtn" class="btn-primary" style="padding:6px 12px;font-size:12px;">Save Snapshot</button>
+        <select id="runDiffASelect" class="form-select" style="min-width:160px;font-size:12px;"><option value="">Compare Run A...</option></select>
+        <select id="runDiffBSelect" class="form-select" style="min-width:160px;font-size:12px;"><option value="">Compare Run B...</option></select>
+        <button type="button" id="runDiffBtn" class="export-btn">Diff A vs B</button>
+        <span id="runStatus" style="font-size:12px;color:#475569;"></span>
+      </div>
+      <div id="runLineageChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+      <div id="runDiffOutput" style="margin-top:10px;overflow-x:auto;"></div>
+    </div>
   </div>
 
   <!-- ================================================================== -->
@@ -4909,8 +4958,11 @@
           </select>
           <button type="button" id="phyloBuildBtn" class="btn-primary">Build Tree</button>
           <button type="button" id="phyloDownloadBtn" class="export-btn" style="display:none;">Download Newick (.nwk)</button>
+          <button type="button" id="phyloZoomInBtn" class="export-btn" title="Zoom in tree">+</button>
+          <button type="button" id="phyloZoomOutBtn" class="export-btn" title="Zoom out tree">−</button>
+          <button type="button" id="phyloZoomResetBtn" class="export-btn" title="Reset tree zoom & collapsed clades">Reset</button>
         </div>
-        <div id="phyloOutput" style="margin-top:8px;"></div>
+        <div id="phyloOutput" style="margin-top:8px;overflow-x:auto;"></div>
       </div>
 
       <div id="repSubAssistant" style="display:none;">

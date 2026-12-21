@@ -43,11 +43,13 @@ from biology import (
     list_organisms,
 )
 from comparison.alignment import align_sequences
+from comparison.dotplot import compute_dotplot
 from comparison.msa import compute_star_msa
 from comparison.phylo import build_phylogenetic_tree
 from comparison.sequence_compare import compare_sequences, compare_sequences_positional
 from comparison.universal import compare_universal
 from core.benchmark import run_benchmark
+from core.history_versions import diff_runs, get_default_run_store
 from core.jobs import get_default_job_manager
 from core.plugins import get_default_registry
 from core.projects import get_default_project_store
@@ -221,6 +223,7 @@ _NO_STORE_PREFIXES = (
     "/api/v1/library",
     "/api/v1/projects",
     "/api/v1/jobs",
+    "/api/v1/runs",
     "/api/v1/db/cache/stats",
 )
 
@@ -3465,6 +3468,91 @@ def structure_contacts_endpoint(payload: dict[str, Any] = Body(...)):
             max_pairs=int(payload.get("max_pairs", 200)),
         )
     except (ValueError, TypeError, StructureParseError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# =========================================================================
+# M-VERSIONING-DOTPLOT-COMP (v1.2.0): Run Versioning & Pairwise Dot-Plot
+# =========================================================================
+
+@app.get("/api/v1/runs")
+def list_runs_endpoint(
+    project_id: Optional[str] = None,
+    module: Optional[str] = None,
+    limit: int = 100,
+):
+    """List immutable versioned analysis run snapshots (newest first)."""
+    items = get_default_run_store().list_runs(project_id=project_id, module=module, limit=limit)
+    return {"count": len(items), "runs": items}
+
+
+@app.post("/api/v1/runs")
+def save_run_endpoint(payload: dict[str, Any] = Body(...)):
+    """Save a new immutable analysis run snapshot (optionally chained via parent_run_id)."""
+    try:
+        return get_default_run_store().save_run(
+            label=str(payload.get("label") or ""),
+            module=str(payload.get("module") or "general"),
+            parameters=payload.get("parameters") if isinstance(payload.get("parameters"), dict) else {},
+            metrics=payload.get("metrics") if isinstance(payload.get("metrics"), dict) else {},
+            result_summary=payload.get("result_summary") if isinstance(payload.get("result_summary"), dict) else {},
+            parent_run_id=payload.get("parent_run_id"),
+            project_id=payload.get("project_id"),
+            input_hash=payload.get("input_hash"),
+            notes=str(payload.get("notes") or ""),
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/runs/lineage/{root_id}")
+def run_lineage_endpoint(root_id: str):
+    """Return all versions (v1 -> v2 -> v3) belonging to a run lineage."""
+    versions = get_default_run_store().get_lineage(root_id)
+    if not versions:
+        raise HTTPException(status_code=404, detail=f"Run lineage '{root_id}' not found.")
+    return {"root_id": versions[0]["root_id"], "version_count": len(versions), "versions": versions}
+
+
+@app.post("/api/v1/runs/diff")
+def diff_runs_endpoint(payload: dict[str, Any] = Body(...)):
+    """Diff two saved run snapshots by run_id_a and run_id_b."""
+    run_id_a = str(payload.get("run_id_a") or "").strip()
+    run_id_b = str(payload.get("run_id_b") or "").strip()
+    if not run_id_a or not run_id_b:
+        raise HTTPException(status_code=400, detail="Provide both run_id_a and run_id_b.")
+    store = get_default_run_store()
+    run_a = store.get_run(run_id_a)
+    run_b = store.get_run(run_id_b)
+    if run_a is None or run_b is None:
+        raise HTTPException(status_code=404, detail="One or both run IDs were not found.")
+    return diff_runs(run_a, run_b)
+
+
+@app.get("/api/v1/runs/{run_id}")
+def get_run_endpoint(run_id: str):
+    """Retrieve a single immutable analysis run snapshot."""
+    run = get_default_run_store().get_run(run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail=f"Run '{run_id}' not found.")
+    return run
+
+
+@app.post("/api/v1/compare/dotplot")
+def compare_dotplot_endpoint(payload: dict[str, Any] = Body(...)):
+    """Compute a bounded windowed pairwise dot-plot (forward + optional DNA revcomp)."""
+    try:
+        return compute_dotplot(
+            seq_a=str(payload.get("seq_a") or ""),
+            seq_b=str(payload.get("seq_b") or ""),
+            seq_type=str(payload.get("seq_type") or "dna"),
+            window_size=int(payload.get("window_size", 5)),
+            stringency=int(payload.get("stringency", 4)),
+            include_reverse_complement=bool(payload.get("include_reverse_complement", True)),
+            max_dim=int(payload.get("max_dim", 400)),
+            max_dots=int(payload.get("max_dots", 6000)),
+        )
+    except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 

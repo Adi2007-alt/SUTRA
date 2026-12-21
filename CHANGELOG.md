@@ -3,6 +3,17 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.2.0] — 2026-12-22 (M-VERSIONING-DOTPLOT-COMP)
+
+### Added & Changed
+- **M-VERSIONING-DOTPLOT-COMP**:
+  - Added pure-Python `core/history_versions.py` (SQLite WAL, `synchronous=NORMAL`, `busy_timeout=5000`, indexed): immutable git-like analysis run snapshots (`v1 -> v2 -> v3`) with `root_id`, `parent_run_id`, `project_id`, `version_num`, `label`, `module`, `input_hash`, `parameters_json`, `metrics_json`, `result_summary_json`, `notes`, `created_at`, plus structured `diff_runs(run_a, run_b)`.
+  - Added pure-Python `comparison/dotplot.py`: bounded windowed pairwise dot-plot matrix (DNA/RNA/protein, forward + optional DNA reverse complement, stride downsampling notice when exceeding `max_dim`).
+  - Added FastAPI routes (top-level imports, ahead of `/`, `no-store` on `/api/v1/runs*`): `GET /api/v1/runs`, `POST /api/v1/runs`, `GET /api/v1/runs/{run_id}`, `GET /api/v1/runs/lineage/{root_id}`, `POST /api/v1/runs/diff`, and `POST /api/v1/compare/dotplot`.
+  - Updated frontend (`sw.js` -> `sutra-app-shell-v32`): Run Versions & Diff panel inside History with `v1 → v2 → v3` lineage chips and side-by-side parameter/metric delta table; Pairwise Dot-Plot inline-SVG viewer inside Compare with forward/revcomp toggles, hover coordinates, and SVG export; interactive phylogenetic tree zoom (`+`/`-`/`Reset`), branch-length labels, and clade collapse/expand; one-click `"Human vs Mouse Insulin Full Compare"` preset (`4INS` context).
+  - Added `tests/test_versioning_dotplot.py`.
+  - Bumped `SUTRA_VERSION` to `1.2.0` and Service Worker to `sutra-app-shell-v32` (`513 passed, 1 warning`).
+
 ## [1.1.0] — 2026-12-22 (M-MOTIF-PROTEIN-3D-CONTACTS)
 
 ### Added & Changed

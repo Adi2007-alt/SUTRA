@@ -77,6 +77,7 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 1 - independent, foundational
 
+- [DONE] M-VERSIONING-DOTPLOT-COMP-V120: SQLite WAL run versioning `v1->v2->v3` & diff (`core/history_versions.py`), bounded pairwise dot-plot SVG (`comparison/dotplot.py`), interactive phylo collapse/zoom, and Human vs Mouse Insulin preset. 513 tests passing, SW `v32`.
 - [DONE] M-MOTIF-PROTEIN-3D-CONTACTS-V110: DNA Motif Lab (`dna/motifs.py`), protein heuristic motifs/TM/signal scan (`protein/motifs.py`), 3D heavy-atom ligand contact inspector (`structure/contacts.py`), Home 3D drop zone. 510 tests passing, SW `v31`.
 - [DONE] M-TEST-AUDIT-V12: Audited v0.11 features, fixed stale `rnaSeqInput` handoff ID, escaped 3 `innerHTML` interpolations, fixed `bio_explain.py` ligand-braces `.format()` edge case, added live smoke & DOM-ID regression tests (`tests/test_v12_audit.py`). 380 tests passing.
 - [DONE] M-CLEAR-ALL-TABS: Added consistent Clear/Reset bars across all 10 tabs, non-destructive filter resets + confirmed destructive actions on History/Data Library/SQLite cache, Delete Selected (with confirm), and header `Reset Workspace` action.

@@ -1012,6 +1012,127 @@ async def align_sequences_endpoint(
             p.unlink(missing_ok=True)
 
 
+# =========================================================================
+# M-STRUCTURE-3D: PDB / mmCIF Parsing & Sequence-to-Structure Mapping
+# =========================================================================
+
+
+@app.get("/api/v1/structure/sample")
+def get_sample_structure_endpoint() -> dict:
+    """Return the bundled synthetic mini PDB fixture for offline demos/tests."""
+    sample_path = Path(__file__).resolve().parent.parent / "sample_data" / "sample_insulin_b_chain_mini.pdb"
+    if not sample_path.is_file():
+        raise HTTPException(status_code=404, detail="Sample structure fixture not found.")
+    return {
+        "filename": sample_path.name,
+        "format": "pdb",
+        "is_synthetic_fixture": True,
+        "note": "Minimal synthetic test fixture (non-experimental coordinates) for offline verification.",
+        "content": sample_path.read_text(encoding="utf-8"),
+    }
+
+
+@app.post("/api/v1/structure/parse")
+async def parse_structure_endpoint(
+    file: UploadFile = File(None),
+    content: str = Form(default=None),
+    format: str = Form(default="auto"),
+    infer_disulfides: bool = Form(default=True),
+) -> dict:
+    """Parse a PDB or mmCIF structure upload or pasted text into structured metadata."""
+    from structure.parser import StructureParseError, parse_structure
+
+    source_label = "direct-input"
+    raw_text = ""
+    fmt_hint = (format or "auto").strip().lower()
+
+    if file is not None and file.filename:
+        raw_bytes = await _read_upload_bounded(file)
+        if b"\x00" in raw_bytes:
+            raise HTTPException(status_code=400, detail="Structure file contains null bytes.")
+        try:
+            raw_text = raw_bytes.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(status_code=400, detail="Structure file is not valid UTF-8 text.") from exc
+        source_label = _sanitize_upload_filename(file.filename, fallback="structure.pdb")
+        if fmt_hint == "auto":
+            suffix = Path(source_label).suffix.lower()
+            if suffix in (".cif", ".mmcif"):
+                fmt_hint = "mmcif"
+            elif suffix in (".pdb", ".ent"):
+                fmt_hint = "pdb"
+    elif content is not None and content.strip():
+        raw_text = content
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide either a PDB/mmCIF 'file' upload or raw structure 'content'.",
+        )
+
+    try:
+        info = parse_structure(
+            raw_text,
+            fmt=fmt_hint,
+            source_label=source_label,
+            infer_disulfides=infer_disulfides,
+        )
+        return info.to_dict()
+    except StructureParseError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/v1/structure/map-sequence")
+async def map_sequence_to_structure_endpoint(
+    protein_sequence: str = Form(...),
+    chain_id: str = Form(default=None),
+    sequence_id: str = Form(default="QUERY"),
+    file: UploadFile = File(None),
+    content: str = Form(default=None),
+    format: str = Form(default="auto"),
+) -> dict:
+    """Align a protein sequence onto a chosen structure chain and return residue mapping."""
+    from structure.mapping import map_sequence_to_chain
+    from structure.parser import StructureParseError, parse_structure
+
+    source_label = "direct-input"
+    raw_text = ""
+    fmt_hint = (format or "auto").strip().lower()
+
+    if file is not None and file.filename:
+        raw_bytes = await _read_upload_bounded(file)
+        if b"\x00" in raw_bytes:
+            raise HTTPException(status_code=400, detail="Structure file contains null bytes.")
+        try:
+            raw_text = raw_bytes.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(status_code=400, detail="Structure file is not valid UTF-8 text.") from exc
+        source_label = _sanitize_upload_filename(file.filename, fallback="structure.pdb")
+        if fmt_hint == "auto":
+            suffix = Path(source_label).suffix.lower()
+            if suffix in (".cif", ".mmcif"):
+                fmt_hint = "mmcif"
+            elif suffix in (".pdb", ".ent"):
+                fmt_hint = "pdb"
+    elif content is not None and content.strip():
+        raw_text = content
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide either a PDB/mmCIF 'file' upload or raw structure 'content'.",
+        )
+
+    try:
+        structure = parse_structure(raw_text, fmt=fmt_hint, source_label=source_label)
+        return map_sequence_to_chain(
+            protein_sequence=protein_sequence,
+            structure=structure,
+            chain_id=(chain_id.strip() if chain_id and chain_id.strip() else None),
+            sequence_id=(sequence_id.strip() if sequence_id and sequence_id.strip() else "QUERY"),
+        )
+    except (StructureParseError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

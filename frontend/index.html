@@ -60,11 +60,76 @@
   /* Top-level Navigation */
   .main-nav {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 20px;
     border-bottom: 2px solid #dfe4ea;
     padding-bottom: 0;
   }
+
+  /* Provenance Badges (v0.7+) */
+  .prov-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .prov-computed { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+  .prov-parsed { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+  .prov-inferred { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+  .prov-retrieved { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+
+  /* Structure 3D Viewer */
+  .struct-viewer-box {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #0f172a;
+    overflow: hidden;
+  }
+  .struct-viewer-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    height: 100%;
+    padding: 24px;
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .struct-res-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 6px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+  }
+  .struct-res-btn {
+    padding: 3px 6px;
+    font-size: 11px;
+    font-family: "SF Mono", Consolas, monospace;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: white;
+    color: #1e293b;
+    cursor: pointer;
+  }
+  .struct-res-btn:hover { border-color: #2980b9; background: #eff6ff; }
+  .struct-res-btn.selected { background: #2980b9; color: white; border-color: #1d4ed8; }
+  .struct-res-btn.mapped-mismatch { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
+  .struct-res-btn.mapped-exact { border-color: #16a34a; background: #dcfce7; color: #166534; }
   .nav-btn {
     background: none;
     color: #4b6584;
@@ -1388,6 +1453,7 @@
     <button class="nav-btn" id="navRnaBtn" role="tab" aria-selected="false" aria-controls="viewRna" data-view="rna" tabindex="-1">Central Dogma / RNA</button>
     <button class="nav-btn" id="navMutationBtn" role="tab" aria-selected="false" aria-controls="viewMutation" data-view="mutation" tabindex="-1">Mutation Lab</button>
     <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" tabindex="-1">Protein Explorer</button>
+    <button class="nav-btn" id="navStructureBtn" role="tab" aria-selected="false" aria-controls="viewStructure" data-view="structure" tabindex="-1">Structure 3D</button>
   </nav>
 
   <!-- Active Trace Breadcrumb Bar (M-TRACE) -->
@@ -2375,12 +2441,156 @@
           </div>
           <div class="prot-inspector-grid" id="protInspGrid"></div>
         </div>
+        <div class="trace-handoff-row" style="margin-top:14px;">
+          <button type="button" class="trace-handoff-btn" id="protToStructBtn">Map to Structure 3D</button>
+        </div>
       </div>
 
       <div style="margin-top:20px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
         <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Provenance &amp; Documented Scientific Assumptions</h3>
         <div id="protProvenanceMeta" style="font-size:12px; color:#334155; margin-bottom:6px;"></div>
         <ul class="rna-assumptions-list" id="protAssumptionsList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- VIEW 7: Structure 3D (M-STRUCTURE-3D)                              -->
+  <!-- ================================================================== -->
+  <div id="viewStructure" class="view-panel" role="tabpanel" aria-labelledby="navStructureBtn">
+    <div class="card">
+      <div class="mode-switcher-header">
+        <div>
+          <h2 style="margin:0; border:none; padding:0;">Structure &amp; 3D Synchronization</h2>
+          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Parse local PDB/mmCIF files, inspect chains/ligands/disulfide bonds, align protein sequences onto 3D residue numbers, and view via 3Dmol.js (lazy CDN with honest offline fallback).</p>
+        </div>
+        <span class="prov-badge prov-parsed">Parsed from File</span>
+      </div>
+
+      <div class="two-file-grid">
+        <div class="form-group">
+          <label class="form-label" for="structFileInput">Upload PDB / mmCIF File</label>
+          <input type="file" id="structFileInput" accept=".pdb,.ent,.cif,.mmcif,.txt">
+          <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="export-btn" id="structLoadSampleBtn">Load Sample Fixture (Synthetic)</button>
+          </div>
+          <div id="structFileStatus" class="file-summary-badge">No structure file loaded.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="structFormatSelect">Format</label>
+          <select id="structFormatSelect" class="form-select">
+            <option value="auto" selected>Auto-detect (PDB / mmCIF)</option>
+            <option value="pdb">PDB</option>
+            <option value="mmcif">mmCIF</option>
+          </select>
+          <label style="font-size:12px; color:#334155; margin-top:8px; display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="structInferDisulfidesChk" checked>
+            Infer CYS SG–SG disulfides (&le; 2.3 &Aring;, tagged <code>geometry_inferred</code>)
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label" for="structRawInput">Or Paste PDB / mmCIF Text</label>
+        <textarea id="structRawInput" rows="5" class="form-select mono" style="font-size:11px;" placeholder="HEADER ... / ATOM ... or data_... / _atom_site..."></textarea>
+      </div>
+
+      <div class="action-bar" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <div id="structStatus" style="font-size:13px; color:#475569; font-style:italic;"></div>
+        <button type="button" id="structParseBtn">Parse &amp; Visualize Structure</button>
+      </div>
+      <div id="structError" style="color:#c0392b; font-weight:bold; margin-top:10px;"></div>
+    </div>
+
+    <div id="structResultsCard" class="card" style="display:none;">
+      <div class="results-header">
+        <div>
+          <div class="results-kicker" id="structResultKicker">Structure Summary</div>
+          <h2 id="structResultTitle" style="margin:2px 0 0; border:none; padding:0;">—</h2>
+        </div>
+        <div class="export-btn-group">
+          <button type="button" class="export-btn" id="structExportJsonBtn">Export JSON</button>
+          <button type="button" class="export-btn" id="structToProtBtn">Inspect Chain in Protein Explorer</button>
+        </div>
+      </div>
+
+      <div id="structWarnings" class="warnings"></div>
+      <div class="overview-grid" id="structStatsGrid"></div>
+
+      <!-- 3D Viewer Controls -->
+      <div style="margin-top:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label class="form-label" for="structStyleSelect" style="margin:0;">Style:</label>
+          <select id="structStyleSelect" class="form-select" style="padding:5px 10px;">
+            <option value="cartoon" selected>Cartoon</option>
+            <option value="stick">Stick</option>
+            <option value="sphere">Sphere</option>
+          </select>
+          <label style="font-size:12px; color:#334155; display:inline-flex; align-items:center; gap:4px;">
+            <input type="checkbox" id="structSurfaceChk"> Surface
+          </label>
+          <button type="button" class="export-btn" id="structResetViewBtn">Reset View</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label class="form-label" for="structChainSelect" style="margin:0;">Chain:</label>
+          <select id="structChainSelect" class="form-select" style="padding:5px 10px;"></select>
+        </div>
+      </div>
+
+      <div id="structViewerNotice" class="info-callout" style="display:none; margin-bottom:8px;"></div>
+      <div id="structViewerBox" class="struct-viewer-box">
+        <div id="structViewerFallback" class="struct-viewer-fallback">
+          Click "Parse &amp; Visualize Structure" to load parsed coordinates and initialize 3Dmol.js.
+        </div>
+      </div>
+
+      <!-- Sequence-to-Structure Mapper -->
+      <div style="margin-top:18px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
+        <h3 style="margin:0 0 8px; font-size:14px; color:#1a2634;">Map Protein Sequence to Selected Chain</h3>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+          <div class="form-group" style="flex:1; min-width:260px;">
+            <label class="form-label" for="structMapSeqInput">Query Protein Sequence (1-letter)</label>
+            <input type="text" id="structMapSeqInput" class="form-select mono" placeholder="e.g. MALWMRLLPLL...FVNQHLCGSHL">
+          </div>
+          <div class="form-group" style="width:160px;">
+            <label class="form-label" for="structMapSeqIdInput">Query ID</label>
+            <input type="text" id="structMapSeqIdInput" class="form-select" value="QUERY">
+          </div>
+          <button type="button" id="structMapBtn" style="padding:8px 18px;">Map to Chain</button>
+        </div>
+        <div id="structMapSummary" style="margin-top:10px; font-size:12px; color:#334155;"></div>
+      </div>
+
+      <!-- Clickable Residue Strip -->
+      <div style="margin-top:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0; font-size:14px; color:#1a2634;">Chain Residues (click to highlight &amp; zoom in 3D)</h3>
+          <span id="structSelectedResInfo" style="font-size:12px; color:#0369a1; font-weight:600;"></span>
+        </div>
+        <div id="structResidueStrip" class="struct-res-strip"></div>
+      </div>
+
+      <!-- Gaps, Disulfides, Ligands -->
+      <div class="two-file-grid" style="margin-top:18px;">
+        <div>
+          <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Disulfide Bonds</h3>
+          <table id="structDisulfideTable"></table>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Ligands &amp; Ions (<span id="structWaterSummary">0 waters</span>)</h3>
+          <table id="structLigandTable"></table>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Numbering Gaps (Possible Unmodeled Loops)</h3>
+        <div id="structGapsBox" style="font-size:12px; color:#475569;"></div>
+      </div>
+
+      <div style="margin-top:18px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
+        <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Provenance &amp; Assumptions</h3>
+        <div id="structProvenanceMeta" style="font-size:12px; color:#334155; margin-bottom:6px;"></div>
+        <ul class="rna-assumptions-list" id="structAssumptionsList"></ul>
       </div>
     </div>
   </div>

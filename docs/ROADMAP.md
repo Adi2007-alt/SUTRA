@@ -129,6 +129,18 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   (267 passing). Confirmed global alignment of full human vs. mouse insulin
   mRNAs achieves 69.90% aligned (79.33% ungapped) identity vs. 26.24% naive
   positional overlap.
+- [DONE] M-STRUCTURE-3D: Structure & 3D Synchronization (SŪTRA v0.7).
+  Added pure-Python `structure/` package (`parser.py` for PDB & mmCIF with
+  metadata, chains, CA coords, numbering gaps, HETATM ligands/ions vs water
+  count, `SSBOND_record` vs `geometry_inferred` disulfide tagging; `mapping.py`
+  aligning protein sequences onto structure chains via `comparison.alignment`
+  with N-terminal offset reporting). Added explicitly synthetic offline test
+  fixture `sample_data/sample_insulin_b_chain_mini.pdb`. Added
+  `GET /api/v1/structure/sample`, `POST /api/v1/structure/parse`, and
+  `POST /api/v1/structure/map-sequence`. Added **Structure 3D** dashboard tab
+  with lazy `3Dmol.js` CDN loading + honest offline fallback, representation
+  controls, clickable residue strip, and bidirectional Protein Explorer trace
+  handoffs (SW v12). 289 tests passing.
 - [DONE] M-AUDIT-HARDENING: Full codebase audit & security hardening.
   Added bounded file uploads (10 MB configurable via `SUTRA_MAX_UPLOAD_BYTES`,
   HTTP 413), upload filename sanitization (path traversal/null-byte/CRLF),

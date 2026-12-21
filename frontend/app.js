@@ -87,6 +87,7 @@
   const navRnaBtn = document.getElementById("navRnaBtn");
   const navMutationBtn = document.getElementById("navMutationBtn");
   const navProteinBtn = document.getElementById("navProteinBtn");
+  const navStructureBtn = document.getElementById("navStructureBtn");
 
   const viewAnalysis = document.getElementById("viewAnalysis");
   const viewCompare = document.getElementById("viewCompare");
@@ -94,6 +95,7 @@
   const viewRna = document.getElementById("viewRna");
   const viewMutation = document.getElementById("viewMutation");
   const viewProtein = document.getElementById("viewProtein");
+  const viewStructure = document.getElementById("viewStructure");
 
   const navItems = [
     { name: "analysis", btn: navAnalysisBtn, panel: viewAnalysis },
@@ -102,6 +104,7 @@
     { name: "rna", btn: navRnaBtn, panel: viewRna },
     { name: "mutation", btn: navMutationBtn, panel: viewMutation },
     { name: "protein", btn: navProteinBtn, panel: viewProtein },
+    { name: "structure", btn: navStructureBtn, panel: viewStructure },
   ];
 
   function switchView(viewName, updateHash = true) {
@@ -3519,6 +3522,425 @@
   }
 
   // =========================================================================
+  // 8d. Structure 3D Controller (M-STRUCTURE-3D)
+  // =========================================================================
+
+  let lastStructData = null;
+  let lastStructText = "";
+  let lastStructFormat = "pdb";
+  let lastStructMap = null;
+  let structViewer = null;
+  let struct3dmolPromise = null;
+
+  const structFileInput = document.getElementById("structFileInput");
+  const structFileStatus = document.getElementById("structFileStatus");
+  const structLoadSampleBtn = document.getElementById("structLoadSampleBtn");
+  const structFormatSelect = document.getElementById("structFormatSelect");
+  const structInferDisulfidesChk = document.getElementById("structInferDisulfidesChk");
+  const structRawInput = document.getElementById("structRawInput");
+  const structParseBtn = document.getElementById("structParseBtn");
+  const structStatus = document.getElementById("structStatus");
+  const structError = document.getElementById("structError");
+  const structResultsCard = document.getElementById("structResultsCard");
+  const structStyleSelect = document.getElementById("structStyleSelect");
+  const structSurfaceChk = document.getElementById("structSurfaceChk");
+  const structResetViewBtn = document.getElementById("structResetViewBtn");
+  const structChainSelect = document.getElementById("structChainSelect");
+  const structViewerBox = document.getElementById("structViewerBox");
+  const structViewerNotice = document.getElementById("structViewerNotice");
+  const structMapSeqInput = document.getElementById("structMapSeqInput");
+  const structMapSeqIdInput = document.getElementById("structMapSeqIdInput");
+  const structMapBtn = document.getElementById("structMapBtn");
+  const structMapSummary = document.getElementById("structMapSummary");
+  const structToProtBtn = document.getElementById("structToProtBtn");
+  const structExportJsonBtn = document.getElementById("structExportJsonBtn");
+  const protToStructBtn = document.getElementById("protToStructBtn");
+
+  function load3DmolScript() {
+    if (typeof window.$3Dmol !== "undefined") return Promise.resolve(window.$3Dmol);
+    if (struct3dmolPromise) return struct3dmolPromise;
+    struct3dmolPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://3Dmol.org/build/3Dmol-min.js";
+      script.async = true;
+      script.onload = () => {
+        if (typeof window.$3Dmol !== "undefined") resolve(window.$3Dmol);
+        else reject(new Error("3Dmol global unavailable after load."));
+      };
+      script.onerror = () => reject(new Error("Could not load 3Dmol.js from CDN (offline or blocked)."));
+      document.head.appendChild(script);
+    });
+    return struct3dmolPromise;
+  }
+
+  const CHAIN_COLORS = ["#38bdf8", "#4ade80", "#f59e0b", "#c084fc", "#f87171", "#2dd4bf", "#facc15"];
+
+  function applyStructStyle(highlightChain, highlightResseq) {
+    if (!structViewer || !lastStructData) return;
+    const style = (structStyleSelect && structStyleSelect.value) || "cartoon";
+    structViewer.removeAllSurfaces();
+    structViewer.setStyle({}, {});
+    const chains = lastStructData.chains || [];
+    chains.forEach((ch, idx) => {
+      const color = CHAIN_COLORS[idx % CHAIN_COLORS.length];
+      const spec = style === "stick"
+        ? { stick: { color } }
+        : style === "sphere"
+          ? { sphere: { color, scale: 0.5 } }
+          : { cartoon: { color } };
+      structViewer.setStyle({ chain: ch.chain_id }, spec);
+    });
+    structViewer.setStyle({ hetflag: true }, { stick: { colorscheme: "Jmol", radius: 0.2 }, sphere: { colorscheme: "Jmol", scale: 0.35 } });
+    if (highlightChain && highlightResseq != null) {
+      structViewer.addStyle({ chain: highlightChain, resi: highlightResseq }, { stick: { color: "#facc15", radius: 0.3 }, sphere: { color: "#facc15", scale: 0.5 } });
+    }
+    if (structSurfaceChk && structSurfaceChk.checked) {
+      try {
+        structViewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.45, color: "#94a3b8" }, { hetflag: false });
+      } catch (_) {}
+    }
+    structViewer.render();
+  }
+
+  async function render3DStructure(rawText, fmt) {
+    if (!structViewerBox) return;
+    if (structViewerNotice) structViewerNotice.style.display = "none";
+    try {
+      const $3Dmol = await load3DmolScript();
+      structViewerBox.innerHTML = "";
+      structViewer = $3Dmol.createViewer(structViewerBox, { backgroundColor: "#0f172a" });
+      const molFmt = (fmt || "pdb").toLowerCase() === "mmcif" ? "cif" : "pdb";
+      structViewer.addModel(rawText, molFmt);
+      applyStructStyle(null, null);
+      structViewer.zoomTo();
+      structViewer.render();
+    } catch (err) {
+      structViewer = null;
+      if (structViewerNotice) {
+        structViewerNotice.style.display = "block";
+        structViewerNotice.textContent = "3D WebGL viewer unavailable offline — showing parsed structure data below.";
+      }
+      structViewerBox.innerHTML = `<div class="struct-viewer-fallback">3D WebGL viewer unavailable offline (${escHtml(err.message)}).<br>All parsed chains, residues, ligands, disulfides, and sequence mappings remain available below.</div>`;
+    }
+  }
+
+  function renderStructResidues(chainId) {
+    const strip = document.getElementById("structResidueStrip");
+    const infoEl = document.getElementById("structSelectedResInfo");
+    if (!strip || !lastStructData) return;
+    strip.innerHTML = "";
+    const chain = (lastStructData.chains || []).find((c) => c.chain_id === chainId) || (lastStructData.chains || [])[0];
+    if (!chain) return;
+
+    const mapByLabel = {};
+    if (lastStructMap && lastStructMap.chain_id === chain.chain_id) {
+      (lastStructMap.mapping || []).forEach((m) => {
+        if (m.pdb_res_label) mapByLabel[m.pdb_res_label] = m;
+      });
+    }
+
+    const maxRes = Math.min(chain.residues.length, 600);
+    for (let i = 0; i < maxRes; i++) {
+      const r = chain.residues[i];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "struct-res-btn";
+      const mapped = mapByLabel[r.res_label];
+      if (mapped) {
+        if (mapped.match_status === "exact") btn.classList.add("mapped-exact");
+        else if (mapped.match_status === "mismatch") btn.classList.add("mapped-mismatch");
+      }
+      btn.textContent = `${r.code_1}${r.res_label}`;
+      btn.title = `${chain.chain_id}:${r.resname} ${r.res_label} (seq #${r.seq_index}, atoms: ${r.atom_count})`;
+      btn.addEventListener("click", () => {
+        strip.querySelectorAll(".struct-res-btn.selected").forEach((el) => el.classList.remove("selected"));
+        btn.classList.add("selected");
+        const mapTxt = mapped && mapped.query_index
+          ? ` • Query pos #${mapped.query_index} (${mapped.query_aa}, ${mapped.match_status})`
+          : "";
+        if (infoEl) {
+          infoEl.textContent = `Chain ${chain.chain_id}: ${r.resname} ${r.res_label} (${r.code_1}) • ${r.atom_count} atom(s)${mapTxt}`;
+        }
+        if (structViewer) {
+          applyStructStyle(chain.chain_id, r.pdb_resseq);
+          structViewer.zoomTo({ chain: chain.chain_id, resi: r.pdb_resseq });
+          structViewer.render();
+        }
+      });
+      strip.appendChild(btn);
+    }
+    if (chain.residues.length > maxRes) {
+      const note = document.createElement("span");
+      note.style.cssText = "font-size:11px; color:#64748b; padding:4px;";
+      note.textContent = `Showing first ${maxRes} of ${chain.residues.length} residues.`;
+      strip.appendChild(note);
+    }
+  }
+
+  function renderStructureData(data) {
+    lastStructData = data;
+    if (structResultsCard) structResultsCard.style.display = "block";
+    const kicker = document.getElementById("structResultKicker");
+    const title = document.getElementById("structResultTitle");
+    if (kicker) kicker.textContent = `${(data.format || "PDB").toUpperCase()}${data.pdb_id ? " • " + data.pdb_id : ""}${data.experimental_method ? " • " + data.experimental_method : ""}`;
+    if (title) title.textContent = data.title || data.pdb_id || data.provenance?.source || "Parsed Structure";
+
+    const warns = document.getElementById("structWarnings");
+    if (warns) warns.textContent = (data.warnings || []).length ? "Warnings: " + data.warnings.join(" | ") : "";
+
+    const stats = document.getElementById("structStatsGrid");
+    if (stats) {
+      const totalRes = (data.chains || []).reduce((acc, c) => acc + c.length, 0);
+      stats.innerHTML = `
+        <div class="stat-box"><div class="label">Chains</div><div class="value">${(data.chains || []).length}</div></div>
+        <div class="stat-box"><div class="label">Residues</div><div class="value">${totalRes}</div></div>
+        <div class="stat-box"><div class="label">ATOMs</div><div class="value">${data.atom_count}</div></div>
+        <div class="stat-box"><div class="label">Resolution</div><div class="value">${data.resolution_angstrom != null ? data.resolution_angstrom.toFixed(2) + " Å" : "N/A"}</div></div>
+        <div class="stat-box"><div class="label">Disulfides</div><div class="value">${(data.disulfide_bonds || []).length}</div></div>
+        <div class="stat-box"><div class="label">Ligands / Waters</div><div class="value">${(data.ligands || []).length} / ${data.water_count}</div></div>
+      `;
+    }
+
+    if (structChainSelect) {
+      structChainSelect.innerHTML = "";
+      (data.chains || []).forEach((ch) => {
+        const opt = document.createElement("option");
+        opt.value = ch.chain_id;
+        opt.textContent = `Chain ${ch.chain_id} (${ch.molecule_type}, ${ch.length} res)`;
+        structChainSelect.appendChild(opt);
+      });
+      if ((data.chains || []).length) renderStructResidues(data.chains[0].chain_id);
+    }
+
+    const dsTable = document.getElementById("structDisulfideTable");
+    if (dsTable) {
+      const bonds = data.disulfide_bonds || [];
+      if (!bonds.length) {
+        dsTable.innerHTML = "<tbody><tr><td>No disulfide bonds detected.</td></tr></tbody>";
+      } else {
+        dsTable.innerHTML =
+          "<thead><tr><th>Pair</th><th>SG–SG Dist</th><th>Source</th></tr></thead><tbody>" +
+          bonds.map((b) => {
+            const cls = b.source === "SSBOND_record" ? "prov-parsed" : "prov-inferred";
+            return `<tr><td class="mono">CYS ${escHtml(b.chain_1)}:${escHtml(b.res_1_label)} – CYS ${escHtml(b.chain_2)}:${escHtml(b.res_2_label)}</td><td>${b.distance_angstrom != null ? escHtml(b.distance_angstrom) + " Å" : "N/A"}</td><td><span class="prov-badge ${cls}">${escHtml(b.source)}</span></td></tr>`;
+          }).join("") +
+          "</tbody>";
+      }
+    }
+
+    const waterSpan = document.getElementById("structWaterSummary");
+    if (waterSpan) waterSpan.textContent = `${data.water_count || 0} water(s)`;
+    const ligTable = document.getElementById("structLigandTable");
+    if (ligTable) {
+      const ligs = data.ligands || [];
+      if (!ligs.length) {
+        ligTable.innerHTML = "<tbody><tr><td>No non-water HETATM ligands or ions.</td></tr></tbody>";
+      } else {
+        ligTable.innerHTML =
+          "<thead><tr><th>Name</th><th>Chain:Res</th><th>Type</th><th>Atoms</th></tr></thead><tbody>" +
+          ligs.map((l) => `<tr><td class="mono"><strong>${escHtml(l.name)}</strong></td><td class="mono">${escHtml(l.chain_id)}:${escHtml(l.resseq)}${escHtml(l.icode || "")}</td><td>${l.is_ion ? "Ion" : "Ligand"}</td><td>${escHtml(l.atom_count)}</td></tr>`).join("") +
+          "</tbody>";
+      }
+    }
+
+    const gapsBox = document.getElementById("structGapsBox");
+    if (gapsBox) {
+      const allGaps = [];
+      (data.chains || []).forEach((ch) => {
+        (ch.gaps || []).forEach((g) => allGaps.push(`Chain ${escHtml(ch.chain_id)}: ${escHtml(g.after_res_label)} → ${escHtml(g.before_res_label)} (~${escHtml(g.missing_estimate)} missing residue(s))`));
+      });
+      gapsBox.innerHTML = allGaps.length ? allGaps.join("<br>") : "No author residue numbering gaps detected.";
+    }
+
+    const provMeta = document.getElementById("structProvenanceMeta");
+    if (provMeta && data.provenance) {
+      provMeta.innerHTML = `<strong>Source:</strong> ${escHtml(data.provenance.source || "unknown")} &nbsp;|&nbsp; <span class="prov-badge prov-parsed">${escHtml(data.provenance.origin_tag || "parsed_from_file")}</span> &nbsp;|&nbsp; <strong>Parser:</strong> ${escHtml(data.provenance.parser || "")}`;
+    }
+    const assumpList = document.getElementById("structAssumptionsList");
+    if (assumpList && data.provenance) {
+      assumpList.innerHTML = (data.provenance.assumptions || []).map((a) => `<li>${escHtml(a)}</li>`).join("");
+    }
+  }
+
+  async function runStructureParse() {
+    if (structError) structError.textContent = "";
+    if (structStatus) structStatus.textContent = "Parsing structure...";
+    if (structParseBtn) structParseBtn.disabled = true;
+
+    const formData = new FormData();
+    const file = structFileInput && structFileInput.files && structFileInput.files[0];
+    const rawText = (structRawInput && structRawInput.value) || "";
+    formData.append("format", (structFormatSelect && structFormatSelect.value) || "auto");
+    formData.append("infer_disulfides", structInferDisulfidesChk && structInferDisulfidesChk.checked ? "true" : "false");
+
+    try {
+      if (file) {
+        formData.append("file", file);
+        lastStructText = await file.text();
+      } else if (rawText.trim()) {
+        formData.append("content", rawText);
+        lastStructText = rawText;
+      } else {
+        if (structError) structError.textContent = "Upload a PDB/mmCIF file, paste text, or click Load Sample Fixture.";
+        if (structStatus) structStatus.textContent = "";
+        return;
+      }
+
+      const resp = await fetch(`${API_URL}/api/v1/structure/parse`, { method: "POST", body: formData });
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (structError) structError.textContent = `Error: ${data.detail || "Structure parse failed."}`;
+        if (structStatus) structStatus.textContent = "";
+        return;
+      }
+      lastStructFormat = data.format || "pdb";
+      lastStructMap = null;
+      if (structMapSummary) structMapSummary.textContent = "";
+      renderStructureData(data);
+      if (structStatus) structStatus.textContent = `Parsed ${data.format.toUpperCase()} (${data.atom_count} ATOM records, ${(data.chains || []).length} chain(s)).`;
+      await render3DStructure(lastStructText, lastStructFormat);
+    } catch (err) {
+      if (structError) structError.textContent = `Structure request failed: ${err.message}`;
+      if (structStatus) structStatus.textContent = "";
+    } finally {
+      if (structParseBtn) structParseBtn.disabled = false;
+    }
+  }
+
+  if (structFileInput) {
+    structFileInput.addEventListener("change", () => {
+      const f = structFileInput.files && structFileInput.files[0];
+      if (structFileStatus) {
+        structFileStatus.textContent = f ? `Selected: ${f.name} (${(f.size / 1024).toFixed(1)} KB)` : "No structure file loaded.";
+        structFileStatus.classList.toggle("ready", !!f);
+      }
+    });
+  }
+  if (structLoadSampleBtn) {
+    structLoadSampleBtn.addEventListener("click", async () => {
+      if (structError) structError.textContent = "";
+      try {
+        const resp = await fetch(`${API_URL}/api/v1/structure/sample`);
+        const data = await safeParseJson(resp);
+        if (!resp.ok) {
+          if (structError) structError.textContent = `Error: ${data.detail || "Could not load sample."}`;
+          return;
+        }
+        if (structFileInput) structFileInput.value = "";
+        if (structRawInput) structRawInput.value = data.content || "";
+        if (structFormatSelect) structFormatSelect.value = "pdb";
+        if (structFileStatus) {
+          structFileStatus.textContent = `Loaded synthetic fixture: ${data.filename} (non-experimental)`;
+          structFileStatus.classList.add("ready");
+        }
+        await runStructureParse();
+      } catch (err) {
+        if (structError) structError.textContent = `Backend unreachable: ${err.message}`;
+      }
+    });
+  }
+  if (structParseBtn) structParseBtn.addEventListener("click", runStructureParse);
+  if (structStyleSelect) structStyleSelect.addEventListener("change", () => applyStructStyle(null, null));
+  if (structSurfaceChk) structSurfaceChk.addEventListener("change", () => applyStructStyle(null, null));
+  if (structResetViewBtn) structResetViewBtn.addEventListener("click", () => { if (structViewer) { structViewer.zoomTo(); structViewer.render(); } });
+  if (structChainSelect) structChainSelect.addEventListener("change", () => renderStructResidues(structChainSelect.value));
+
+  if (structMapBtn) {
+    structMapBtn.addEventListener("click", async () => {
+      if (!lastStructText) {
+        if (structMapSummary) structMapSummary.textContent = "Parse a structure first.";
+        return;
+      }
+      const qSeq = (structMapSeqInput && structMapSeqInput.value || "").trim();
+      if (!qSeq) {
+        if (structMapSummary) structMapSummary.textContent = "Enter a protein sequence to map.";
+        return;
+      }
+      const formData = new FormData();
+      formData.append("protein_sequence", qSeq);
+      formData.append("sequence_id", (structMapSeqIdInput && structMapSeqIdInput.value) || "QUERY");
+      formData.append("chain_id", (structChainSelect && structChainSelect.value) || "");
+      formData.append("content", lastStructText);
+      formData.append("format", lastStructFormat);
+
+      try {
+        const resp = await fetch(`${API_URL}/api/v1/structure/map-sequence`, { method: "POST", body: formData });
+        const data = await safeParseJson(resp);
+        if (!resp.ok) {
+          if (structMapSummary) structMapSummary.textContent = `Mapping error: ${data.detail || "Failed."}`;
+          return;
+        }
+        lastStructMap = data;
+        if (structMapSummary) {
+          structMapSummary.innerHTML =
+            `<strong>Mapped to Chain ${escHtml(data.chain_id)}:</strong> ` +
+            `Identity ${escHtml(data.percent_identity_aligned)}% aligned (${escHtml(data.percent_identity_ungapped)}% ungapped) • ` +
+            `Query coverage ${escHtml(data.query_coverage_percent)}% • ` +
+            `N-terminal offset: <strong>${escHtml(data.n_terminal_offset)} aa</strong>` +
+            (data.first_mapped_pdb_res_label ? ` (first aligned PDB residue: ${escHtml(data.first_mapped_pdb_res_label)})` : "");
+        }
+        renderStructResidues(data.chain_id);
+      } catch (err) {
+        if (structMapSummary) structMapSummary.textContent = `Mapping request failed: ${err.message}`;
+      }
+    });
+  }
+
+  if (protToStructBtn) {
+    protToStructBtn.addEventListener("click", () => {
+      if (!lastProtResult || !lastProtResult.sequence) {
+        alert("Analyze a protein sequence first.");
+        return;
+      }
+      if (structMapSeqInput) structMapSeqInput.value = lastProtResult.sequence;
+      if (structMapSeqIdInput) structMapSeqIdInput.value = lastProtResult.sequence_id || "PROTEIN";
+      setActiveTrace([
+        { label: `${lastProtResult.sequence_id || "PROTEIN"} (Protein)`, view: "protein" },
+        { label: "Structure 3D Mapping", view: "structure" },
+      ]);
+      switchView("structure");
+    });
+  }
+
+  if (structToProtBtn) {
+    structToProtBtn.addEventListener("click", () => {
+      if (!lastStructData || !(lastStructData.chains || []).length) return;
+      const cid = (structChainSelect && structChainSelect.value) || lastStructData.chains[0].chain_id;
+      const chain = lastStructData.chains.find((c) => c.chain_id === cid) || lastStructData.chains[0];
+      if (!chain || chain.molecule_type !== "protein") {
+        alert("Selected chain is not a protein chain.");
+        return;
+      }
+      setProtSrcMode("paste");
+      if (protSeqInput) protSeqInput.value = chain.sequence;
+      if (protSeqIdInput) protSeqIdInput.value = `${lastStructData.pdb_id || "STRUCT"}_Chain_${chain.chain_id}`;
+      setActiveTrace([
+        { label: `${lastStructData.pdb_id || "Structure"}:${chain.chain_id} (3D)`, view: "structure" },
+        { label: `Chain ${chain.chain_id} (${chain.length} aa, Protein)`, view: "protein" },
+      ]);
+      switchView("protein");
+      runProteinAnalysis(true);
+    });
+  }
+
+  if (structExportJsonBtn) {
+    structExportJsonBtn.addEventListener("click", () => {
+      if (!lastStructData) return;
+      const payload = {
+        sutra_export_type: "structure_parse",
+        exported_at_utc: new Date().toISOString(),
+        provenance: lastStructData.provenance || { origin_tag: "parsed_from_file" },
+        data: lastStructData,
+        sequence_mapping: lastStructMap,
+      };
+      downloadBlob(
+        new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+        `sutra_structure_${(lastStructData.pdb_id || "parsed").replace(/[^a-zA-Z0-9_-]/g, "_")}.json`
+      );
+    });
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -3534,7 +3956,7 @@
 
     // 3. Resolve initial view from URL hash
     const initialHash = (window.location.hash || "").replace("#", "");
-    if (initialHash === "compare" || initialHash === "codons" || initialHash === "analysis" || initialHash === "rna" || initialHash === "mutation" || initialHash === "protein") {
+    if (["compare", "codons", "analysis", "rna", "mutation", "protein", "structure"].includes(initialHash)) {
       switchView(initialHash, false);
     } else {
       switchView("analysis", false);

@@ -2509,6 +2509,111 @@ def simulate_repair_endpoint(payload: dict[str, Any] = Body(...)):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+# =========================================================================
+# M-DOGMASIM-NCRNA (v0.15.0): Replication Fork, Splicing & ncRNA Explorer
+# =========================================================================
+
+@app.post("/api/v1/dna/replicate")
+def replicate_dna_endpoint(payload: dict[str, Any] = Body(...)):
+    """Simulate conceptual semiconservative DNA replication with fork timeline."""
+    from dna.replication import simulate_dna_replication
+
+    raw_seq = payload.get("sequence") or payload.get("dna") or payload.get("fasta")
+    seq_id, dna_seq = _resolve_dna_payload(raw_seq, payload.get("library_id"), default_id=str(payload.get("sequence_id") or "INPUT_DNA"))
+    if payload.get("sequence_id"):
+        seq_id = str(payload["sequence_id"])
+    try:
+        error_rate = float(payload.get("error_rate", 0.0))
+        okazaki_size = int(payload.get("okazaki_size", 30))
+        seed = payload.get("seed", 42)
+        seed = None if seed is None else int(seed)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid numeric parameter: {exc}") from exc
+
+    try:
+        return simulate_dna_replication(
+            dna_sequence=dna_seq,
+            error_rate=error_rate,
+            seed=seed,
+            okazaki_size=okazaki_size,
+            sequence_id=seq_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/rna/splice")
+def splice_rna_endpoint(payload: dict[str, Any] = Body(...)):
+    """Analyze pre-mRNA splicing, poly-A signals, isoforms, and splice-site variants."""
+    from rna.splicing import analyze_splicing
+
+    raw_seq = payload.get("sequence") or payload.get("dna") or payload.get("fasta")
+    seq_id, dna_seq = _resolve_dna_payload(raw_seq, payload.get("library_id"), default_id=str(payload.get("sequence_id") or "PRE_MRNA"))
+    if payload.get("sequence_id"):
+        seq_id = str(payload["sequence_id"])
+    exons = payload.get("exons")
+    skip_idx = payload.get("skip_exon_index")
+    var_pos = payload.get("variant_position")
+    try:
+        genetic_code = int(payload.get("genetic_code", 1))
+        skip_idx = int(skip_idx) if skip_idx not in (None, "") else None
+        var_pos = int(var_pos) if var_pos not in (None, "") else None
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid integer parameter: {exc}") from exc
+
+    try:
+        return analyze_splicing(
+            dna_sequence=dna_seq,
+            exons=exons,
+            skip_exon_index=skip_idx,
+            variant_position=var_pos,
+            genetic_code=genetic_code,
+            sequence_id=seq_id,
+        )
+    except (ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/rna/ncrna/catalog")
+def get_ncrna_catalog():
+    """Return conceptual reference catalog for coding and non-coding RNA classes."""
+    from rna.ncrna import list_ncrna_catalog
+
+    return {
+        "schema_version": "1.0",
+        "evidence_type": "curated_educational",
+        "items": list_ncrna_catalog(),
+    }
+
+
+@app.post("/api/v1/rna/ncrna/analyze")
+def analyze_ncrna_endpoint(payload: dict[str, Any] = Body(...)):
+    """Analyze ncRNA composition, heuristic stem-loop hairpins, and tRNA anticodon."""
+    from rna.ncrna import analyze_ncrna
+
+    raw_seq = payload.get("sequence") or payload.get("rna") or payload.get("fasta")
+    if not raw_seq or not str(raw_seq).strip():
+        raise HTTPException(status_code=400, detail="RNA sequence is required.")
+    seq_id = str(payload.get("sequence_id") or "NCRNA_SEQ")
+    anticodon = payload.get("anticodon")
+    try:
+        genetic_code = int(payload.get("genetic_code", 1))
+        min_stem = int(payload.get("min_stem", 4))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid integer parameter: {exc}") from exc
+
+    try:
+        return analyze_ncrna(
+            rna_sequence=str(raw_seq),
+            anticodon=str(anticodon) if anticodon else None,
+            genetic_code=genetic_code,
+            min_stem=min_stem,
+            sequence_id=seq_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

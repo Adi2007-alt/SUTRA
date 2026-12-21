@@ -8569,6 +8569,284 @@
   }
 
   // =========================================================================
+  // 8c. Replication Fork, Splicing & ncRNA Explorer (v0.15.0 M-DOGMASIM-NCRNA)
+  // =========================================================================
+
+  function initDogmaSimNcrna() {
+    // Inner sub-tab switcher inside Central Dogma / RNA
+    const subBtns = document.querySelectorAll("[data-rna-sub]");
+    const subPanels = {
+      transcription: document.getElementById("rnaSubTranscription"),
+      replication: document.getElementById("rnaSubReplication"),
+      splicing: document.getElementById("rnaSubSplicing"),
+      ncrna: document.getElementById("rnaSubNcrna"),
+    };
+    subBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-rna-sub");
+        subBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        Object.keys(subPanels).forEach((k) => {
+          if (subPanels[k]) subPanels[k].style.display = k === key ? "block" : "none";
+        });
+        if (key === "ncrna") loadNcrnaCatalogOnce();
+      });
+    });
+
+    // --- Replication Fork ---
+    let replData = null;
+    let replIdx = 0;
+    let replTimer = null;
+    const stopRepl = () => {
+      if (replTimer) { clearInterval(replTimer); replTimer = null; }
+      const pb = document.getElementById("replPlayBtn");
+      if (pb) pb.textContent = "Play";
+    };
+    const renderReplFrame = () => {
+      const stage = document.getElementById("replAnimStage");
+      const cap = document.getElementById("replAnimCaption");
+      if (!stage || !cap || !replData || !replData.timeline.length) return;
+      replIdx = Math.max(0, Math.min(replIdx, replData.timeline.length - 1));
+      const s = replData.timeline[replIdx];
+      const openW = Math.min(440, 120 + replIdx * 80);
+      stage.innerHTML = `<svg viewBox="0 0 560 130" width="100%" style="max-width:560px; background:#fff; border:1px solid #e2e8f0; border-radius:6px;">
+        <text x="16" y="20" font-size="12" font-weight="700" fill="#1e293b">Step ${s.step}/5: ${escHtml(s.stage)} (${escHtml(s.enzyme)})</text>
+        <path d="M 20 45 L ${60 + openW * 0.4} 45 Q ${60 + openW * 0.7} 45 ${60 + openW} 65 L 540 65" stroke="#1e293b" stroke-width="4" fill="none"/>
+        <path d="M 20 95 L ${60 + openW * 0.4} 95 Q ${60 + openW * 0.7} 95 ${60 + openW} 75 L 540 75" stroke="#475569" stroke-width="4" fill="none"/>
+        ${replIdx >= 2 ? `<line x1="25" y1="53" x2="${60 + openW * 0.55}" y2="53" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>` : ""}
+        ${replIdx >= 3 ? [0, 1, 2].map((k) => `<line x1="${30 + k * 75}" y1="87" x2="${85 + k * 75}" y2="87" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>`).join("") : ""}
+        <text x="24" y="118" font-size="10.5" fill="#2563eb">Leading (continuous 5'→3')</text>
+        <text x="220" y="118" font-size="10.5" fill="#b45309">Lagging (Okazaki fragments: ${replData.okazaki_fragment_count})</text>
+      </svg>`;
+      cap.innerHTML = `<strong>${escHtml(s.stage)}:</strong> ${escHtml(s.detail)}`;
+    };
+
+    document.getElementById("replLoadSampleBtn")?.addEventListener("click", () => {
+      const el = document.getElementById("replSeqInput");
+      if (el) el.value = INSULIN_CDS_STARTER.slice(0, 120);
+    });
+    document.getElementById("clearReplBtn")?.addEventListener("click", () => {
+      stopRepl(); replData = null;
+      const el = document.getElementById("replSeqInput"); if (el) el.value = "";
+      const res = document.getElementById("replResults"); if (res) res.style.display = "none";
+      const err = document.getElementById("replError"); if (err) err.style.display = "none";
+      const mmrBtn = document.getElementById("replSendMmrBtn"); if (mmrBtn) mmrBtn.disabled = true;
+    });
+    document.getElementById("replRunBtn")?.addEventListener("click", async () => {
+      const err = document.getElementById("replError"); if (err) err.style.display = "none";
+      try {
+        const res = await fetch("/api/v1/dna/replicate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sequence: document.getElementById("replSeqInput")?.value || "",
+            error_rate: Number(document.getElementById("replErrorRate")?.value || 0),
+            okazaki_size: Number(document.getElementById("replOkazakiSize")?.value || 30),
+            seed: Number(document.getElementById("replSeed")?.value || 42),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        replData = data; replIdx = 0; stopRepl();
+        const box = document.getElementById("replResults"); if (box) box.style.display = "block";
+        renderReplFrame();
+        const mmrBtn = document.getElementById("replSendMmrBtn"); if (mmrBtn) mmrBtn.disabled = data.error_count === 0;
+        const sum = document.getElementById("replSummary");
+        if (sum) {
+          sum.innerHTML = `<div class="mono" style="background:#f8fafc; padding:8px; border:1px solid #e2e8f0; border-radius:6px; word-break:break-all;">
+            <div><strong>Top 5'→3':</strong> ${escHtml(data.parent_top_5to3.slice(0, 90))}${data.length_nt > 90 ? "…" : ""}</div>
+            <div><strong>Lead 5'→3':</strong> ${escHtml(data.leading_daughter_5to3.slice(0, 90))}${data.length_nt > 90 ? "…" : ""}</div>
+            <div><strong>Bot 3'→5':</strong> ${escHtml(data.parent_bottom_3to5.slice(0, 90))}${data.length_nt > 90 ? "…" : ""}</div>
+            <div style="margin-top:4px;"><strong>Okazaki Fragments:</strong> ${data.okazaki_fragment_count} &middot; <strong>Replication Errors:</strong> ${data.error_count}</div>
+          </div>`;
+        }
+      } catch (e) {
+        if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+      }
+    });
+    document.getElementById("replPrevBtn")?.addEventListener("click", () => { stopRepl(); replIdx -= 1; renderReplFrame(); });
+    document.getElementById("replNextBtn")?.addEventListener("click", () => { stopRepl(); replIdx += 1; renderReplFrame(); });
+    document.getElementById("replResetBtn")?.addEventListener("click", () => { stopRepl(); replIdx = 0; renderReplFrame(); });
+    document.getElementById("replPlayBtn")?.addEventListener("click", () => {
+      if (!replData) return;
+      if (replTimer) { stopRepl(); return; }
+      const speed = Number(document.getElementById("replSpeed")?.value || 1) || 1;
+      document.getElementById("replPlayBtn").textContent = "Pause";
+      replTimer = setInterval(() => {
+        if (replIdx >= replData.timeline.length - 1) { stopRepl(); return; }
+        replIdx += 1; renderReplFrame();
+      }, Math.max(300, Math.round(1300 / speed)));
+    });
+    document.getElementById("replSendMmrBtn")?.addEventListener("click", () => {
+      if (!replData) return;
+      const dmgIn = document.getElementById("dmgSeqInput");
+      const dmgT = document.getElementById("dmgTypeSelect");
+      if (dmgIn) dmgIn.value = replData.parent_top_5to3;
+      if (dmgT) dmgT.value = "replication_mismatch";
+      switchView("damage");
+    });
+
+    // --- Splicing & Isoforms ---
+    let spliceData = null;
+    document.getElementById("spliceLoadSampleBtn")?.addEventListener("click", () => {
+      const seqEl = document.getElementById("spliceSeqInput");
+      const exEl = document.getElementById("spliceExonsInput");
+      const vpEl = document.getElementById("spliceVarPos");
+      if (seqEl) seqEl.value = "ATGGCCCTGTGG" + "GTAAGTCCAAACTGGCCAG" + "GCCCCTGCTGGC" + "GTGAGTAAATCCCAG" + "GCTGCTGGCCCTTAG" + "AATAAA";
+      if (exEl) exEl.value = "1-12,32-43,59-79";
+      if (vpEl) vpEl.value = "13";
+    });
+    document.getElementById("clearSpliceBtn")?.addEventListener("click", () => {
+      spliceData = null;
+      ["spliceSeqInput", "spliceExonsInput", "spliceVarPos"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+      const res = document.getElementById("spliceResults"); if (res) res.style.display = "none";
+      const err = document.getElementById("spliceError"); if (err) err.style.display = "none";
+      document.getElementById("spliceSendCompareBtn").disabled = true;
+      document.getElementById("spliceSendProteinBtn").disabled = true;
+    });
+    document.getElementById("spliceRunBtn")?.addEventListener("click", async () => {
+      const err = document.getElementById("spliceError"); if (err) err.style.display = "none";
+      try {
+        const rawEx = (document.getElementById("spliceExonsInput")?.value || "").trim();
+        let exons = null;
+        if (rawEx) {
+          exons = rawEx.split(",").map((part) => {
+            const [s, e] = part.trim().split("-").map(Number);
+            if (!Number.isInteger(s) || !Number.isInteger(e)) throw new Error("Exon ranges must look like 1-12,32-43,59-79");
+            return [s, e];
+          });
+        }
+        const vp = document.getElementById("spliceVarPos")?.value;
+        const res = await fetch("/api/v1/rna/splice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sequence: document.getElementById("spliceSeqInput")?.value || "",
+            exons,
+            skip_exon_index: Number(document.getElementById("spliceSkipExon")?.value || 2),
+            variant_position: vp ? Number(vp) : null,
+            genetic_code: Number(document.getElementById("spliceGeneticCode")?.value || 1),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        spliceData = data;
+        document.getElementById("spliceSendCompareBtn").disabled = !data.isoform_b;
+        document.getElementById("spliceSendProteinBtn").disabled = false;
+        const box = document.getElementById("spliceResults");
+        if (box) {
+          box.style.display = "block";
+          const exonSvg = data.exons.map((ex, i) => {
+            const x = 16 + i * 165;
+            return `<rect x="${x}" y="22" width="120" height="28" rx="5" fill="#2563eb"/><text x="${x + 60}" y="40" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">${escHtml(ex.name)} (${ex.length}nt)</text>` +
+              (i < data.introns.length ? `<line x1="${x + 120}" y1="36" x2="${x + 165}" y2="36" stroke="#d97706" stroke-width="2" stroke-dasharray="4,3"/><text x="${x + 142}" y="20" text-anchor="middle" fill="#92400e" font-size="9">${escHtml(data.introns[i].donor_dinucleotide)}..${escHtml(data.introns[i].acceptor_dinucleotide)}</text>` : "");
+          }).join("");
+          const isoBHtml = data.isoform_b ? `<div style="padding:8px; background:#fffbeb; border:1px solid #fde68a; border-radius:6px;">
+            <strong>${escHtml(data.isoform_b.label)}</strong>: ${data.isoform_b.mature_length_nt} nt &rarr; ${data.isoform_b.protein_length_aa} aa
+            <div class="mono" style="font-size:11px; margin-top:3px;">${escHtml(data.isoform_b.protein)}</div>
+          </div>` : "";
+          const warnHtml = data.splice_variant_warning ? `<div style="margin-top:8px; padding:8px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; font-size:12px; color:#991b1b;"><strong>Splice-Site Warning:</strong> ${escHtml(data.splice_variant_warning)}</div>` : "";
+          box.innerHTML = `<svg viewBox="0 0 ${Math.max(520, data.exons.length * 170)}" width="100%" style="max-width:680px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px;">${exonSvg}</svg>
+            <div style="font-size:11.5px; color:#475569; margin:6px 0;">5' Cap: ${escHtml(data.five_prime_cap.annotation)} &middot; Poly-A signals: ${data.poly_a_signals.length ? data.poly_a_signals.map((p) => escHtml(p.motif + "@" + p.position_1based)).join(", ") : "none found"} &middot; Source: ${escHtml(data.exon_source)}</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:8px;">
+              <div style="padding:8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px;">
+                <strong>${escHtml(data.isoform_a.label)}</strong>: ${data.isoform_a.mature_length_nt} nt &rarr; ${data.isoform_a.protein_length_aa} aa
+                <div class="mono" style="font-size:11px; margin-top:3px;">${escHtml(data.isoform_a.protein)}</div>
+              </div>
+              ${isoBHtml}
+            </div>
+            ${data.isoform_diff ? `<div style="margin-top:6px; font-size:12px;"><strong>Isoform Delta:</strong> ΔmRNA ${data.isoform_diff.mrna_length_delta_nt} nt &middot; ΔProtein ${data.isoform_diff.protein_length_delta_aa} aa &middot; ΔMW ${data.isoform_diff.mw_delta_da} Da</div>` : ""}
+            ${warnHtml}`;
+        }
+      } catch (e) {
+        if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+      }
+    });
+    document.getElementById("spliceSendCompareBtn")?.addEventListener("click", () => {
+      if (!spliceData || !spliceData.isoform_b) return;
+      const aEl = document.getElementById("ucTextAInput");
+      const bEl = document.getElementById("ucTextBInput");
+      if (aEl) aEl.value = spliceData.isoform_a.protein;
+      if (bEl) bEl.value = spliceData.isoform_b.protein;
+      switchView("compare");
+    });
+    document.getElementById("spliceSendProteinBtn")?.addEventListener("click", () => {
+      if (!spliceData) return;
+      const pEl = document.getElementById("protSeqInput");
+      if (pEl) pEl.value = spliceData.isoform_a.protein;
+      switchView("protein");
+    });
+
+    // --- ncRNA Explorer ---
+    let ncrnaCatLoaded = false;
+    async function loadNcrnaCatalogOnce() {
+      if (ncrnaCatLoaded) return;
+      const grid = document.getElementById("ncrnaCatalogGrid");
+      if (!grid) return;
+      try {
+        const res = await fetch("/api/v1/rna/ncrna/catalog");
+        const data = await res.json();
+        ncrnaCatLoaded = true;
+        grid.innerHTML = (data.items || []).map((c) => `<div style="padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">
+          <strong style="font-size:12.5px; color:#0f172a;">${escHtml(c.name)}</strong>
+          <div style="font-size:11px; color:#64748b;">${escHtml(c.category)} &middot; ${escHtml(c.typical_length)}</div>
+          <div style="font-size:11.5px; color:#334155; margin-top:4px;">${escHtml(c.role)}</div>
+        </div>`).join("");
+      } catch (e) {
+        grid.textContent = "Could not load ncRNA catalog.";
+      }
+    }
+    document.getElementById("ncrnaLoadSampleBtn")?.addEventListener("click", () => {
+      const sEl = document.getElementById("ncrnaSequenceInput");
+      const aEl = document.getElementById("ncrnaAnticodon");
+      if (sEl) sEl.value = "GGGGCCAAAUUUUGGCCCCGGGUAACCCUUGGGCGGUUAGCUCA";
+      if (aEl) aEl.value = "CAU";
+    });
+    document.getElementById("clearNcrnaBtn")?.addEventListener("click", () => {
+      const sEl = document.getElementById("ncrnaSequenceInput"); if (sEl) sEl.value = "";
+      const aEl = document.getElementById("ncrnaAnticodon"); if (aEl) aEl.value = "";
+      const res = document.getElementById("ncrnaResults"); if (res) res.style.display = "none";
+      const err = document.getElementById("ncrnaError"); if (err) err.style.display = "none";
+    });
+    document.getElementById("ncrnaRunBtn")?.addEventListener("click", async () => {
+      const err = document.getElementById("ncrnaError"); if (err) err.style.display = "none";
+      try {
+        const res = await fetch("/api/v1/rna/ncrna/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sequence: document.getElementById("ncrnaSequenceInput")?.value || "",
+            anticodon: document.getElementById("ncrnaAnticodon")?.value || null,
+            min_stem: Number(document.getElementById("ncrnaMinStem")?.value || 4),
+            genetic_code: Number(document.getElementById("ncrnaGeneticCode")?.value || 1),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        const box = document.getElementById("ncrnaResults");
+        if (box) {
+          box.style.display = "block";
+          const acHtml = data.trna_anticodon_lookup
+            ? `<div style="margin-bottom:8px; padding:8px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:6px; font-size:12px;">
+                <strong>tRNA Anticodon Lookup (5'→3'):</strong> <code>${escHtml(data.trna_anticodon_lookup.anticodon_5to3)}</code> &harr; mRNA Codon <code>${escHtml(data.trna_anticodon_lookup.matched_mrna_codon_5to3)}</code> &rarr; <strong>${escHtml(data.trna_anticodon_lookup.amino_acid)}</strong> (${escHtml(data.trna_anticodon_lookup.genetic_code_label)})
+              </div>` : "";
+          const hpRows = (data.hairpin_candidates || []).slice(0, 8).map((h) => `<tr>
+            <td class="mono">${h.start_1based}-${h.end_1based}</td>
+            <td>${h.stem_length} bp (${h.wobble_gu_pairs} G-U)</td>
+            <td>${h.loop_length} nt</td>
+            <td class="mono">${escHtml(h.dot_bracket)}</td>
+            <td class="mono">${escHtml(h.stem_left_5to3)} [${escHtml(h.loop_seq)}] ${escHtml(h.stem_right_5to3)}</td>
+          </tr>`).join("");
+          box.innerHTML = `${acHtml}
+            <div style="font-size:12px; margin-bottom:8px;"><strong>Len:</strong> ${data.length_nt} nt &middot; <strong>GC%:</strong> ${data.gc_percent}% &middot; <strong>Candidates:</strong> ${data.hairpin_count} <span class="prov-badge prov-inferred" style="margin-left:6px;">NOT MFE FOLDING</span></div>
+            ${hpRows ? `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#f1f5f9;"><th>Span</th><th>Stem</th><th>Loop</th><th>Dot-Bracket</th><th>Sequence</th></tr></thead><tbody>${hpRows}</tbody></table></div>` : `<div style="font-size:12px; color:#64748b;">No hairpin candidates met minimum stem length.</div>`}`;
+        }
+      } catch (e) {
+        if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+      }
+    });
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -8579,6 +8857,7 @@
     renderAminoAcidsTable();
     inspectCodon(selectedCodonKey);
     initDamageRepairLab();
+    initDogmaSimNcrna();
 
     // 2. Synchronize reference data with backend asynchronously
     syncCodonReferenceDataFromBackend();

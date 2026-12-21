@@ -3,6 +3,14 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.15.0] — 2026-12-21 (M-DOGMASIM-NCRNA)
+
+### Added & Changed
+- **M-DOGMASIM-NCRNA**: Added pure-Python `dna/replication.py` (antiparallel strand synthesis, leading/lagging Okazaki chunks, 5-step fork timeline, deterministic mismatch injection with MMR handoff), `rna/splicing.py` (5' cap annotation, poly-A `AATAAA`/`ATTAAA` scan, canonical `GT..AG` heuristic motif scan, exon-skipping Isoform A vs B protein comparison, splice-site disruption warnings), and `rna/ncrna.py` (7-class ncRNA catalog, Watson-Crick + `G-U` wobble heuristic hairpin scan, tRNA anticodon-to-codon lookup across NCBI genetic codes).
+- Added API endpoints `POST /api/v1/dna/replicate`, `POST /api/v1/rna/splice`, `GET /api/v1/rna/ncrna/catalog`, and `POST /api/v1/rna/ncrna/analyze`.
+- Extended **Central Dogma / RNA** with 4 inner sub-tabs (`Transcription & Dogma`, `Replication Fork`, `Splicing & Isoforms`, `ncRNA Explorer`), SVG animations, synthetic starter buttons, Clear controls, and handoffs to Damage Lab (MMR), Compare, and Protein Explorer.
+- Bumped `SUTRA_VERSION` to `0.15.0` and Service Worker to `sutra-app-shell-v21` (438 tests passing).
+
 ## [0.14.0] — 2026-12-21 (M-DAMAGE-REPAIR)
 
 ### Added & Changed

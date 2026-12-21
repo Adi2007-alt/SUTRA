@@ -26,7 +26,7 @@ that vision into ordered, dependency-aware, testable milestones.
   `rna/`, `mutation/`, `damage/`, `protein/` incl. NCBI genetic codes 1/2/11, `comparison/`,
   `structure/` PDB & mmCIF parser/mapper, `databases/` NCBI/UniProt/RCSB clients
   with lazy SQLite TTL cache, `visualization/`, `reporting/`).
-- Latest completed milestone: `v0.14.0` (`M-DAMAGE-REPAIR`, 434 tests passing, SW `v20`).
+- Latest completed milestone: `v0.15.0` (`M-DOGMASIM-NCRNA`, 438 tests passing, SW `v21`).
 - Platform Foundation: Dataset, Workspace, provenance auditing, and ZIP export foundation.
 - API: FastAPI versioned routes (`/api/v1/health`, `/analyze`, `/analyze/detail`,
   `/compare`, `/compare/universal`, `/compare/samples/{entity_type}`, `/align`, `/rna/transcribe`, `/mutation/analyze`, `/protein/analyze`,

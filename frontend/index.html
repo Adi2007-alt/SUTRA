@@ -2998,6 +2998,13 @@
       <span class="tab-clear-hint">Clears input DNA/FASTA, region/frame overrides, outputs, codon inspector, and errors.</span>
       <button type="button" class="btn-clear-soft" id="clearRnaBtn">Clear RNA Lab</button>
     </div>
+    <div class="sub-nav-bar" id="rnaSubNavBar" role="tablist" aria-label="Central Dogma Sub-tabs">
+      <button type="button" class="sub-nav-btn active" data-rna-sub="transcription">Transcription &amp; Dogma</button>
+      <button type="button" class="sub-nav-btn" data-rna-sub="replication">Replication Fork</button>
+      <button type="button" class="sub-nav-btn" data-rna-sub="splicing">Splicing &amp; Isoforms</button>
+      <button type="button" class="sub-nav-btn" data-rna-sub="ncrna">ncRNA Explorer</button>
+    </div>
+    <div id="rnaSubTranscription">
     <div class="card">
       <div class="mode-switcher-header">
         <div>
@@ -3181,6 +3188,110 @@
         <div id="rnaProvenanceMeta" style="font-size: 12px; color: #334155; margin-bottom: 6px;"></div>
         <ul class="rna-assumptions-list" id="rnaAssumptionsList"></ul>
         <p id="rnaLimitationsText" style="font-size: 11px; color: #64748b; margin: 10px 0 0;"></p>
+      </div>
+    </div>
+    </div><!-- /#rnaSubTranscription -->
+
+    <!-- Sub-tab: Replication Fork (v0.15.0) -->
+    <div id="rnaSubReplication" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h3 style="margin:0; font-size:16px;">Conceptual DNA Replication Fork</h3>
+            <p class="learn-hint" style="margin:3px 0 0; font-size:12px; color:#475569;">Antiparallel strand separation, continuous leading synthesis, lagging-strand Okazaki fragments, and optional mismatch injection linked to MMR.</p>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="prov-badge prov-sim">EDUCATIONAL SIMULATION</span>
+            <button type="button" class="btn-clear-soft" id="clearReplBtn">Clear</button>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 8px;">
+          <button type="button" class="export-btn" id="replLoadSampleBtn">Load Starter Insulin Segment</button>
+          <button type="button" class="export-btn" id="replSendMmrBtn" disabled>Send Errors to Damage Lab (MMR)</button>
+        </div>
+        <textarea id="replSeqInput" rows="3" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste parental 5'->3' DNA sequence..."></textarea>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-top:8px;">
+          <label style="font-size:12px;">Error Rate (0–0.25)<input id="replErrorRate" type="number" step="0.01" min="0" max="0.25" value="0.04" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+          <label style="font-size:12px;">Okazaki Chunk (nt)<input id="replOkazakiSize" type="number" min="5" max="500" value="30" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+          <label style="font-size:12px;">Seed<input id="replSeed" type="number" value="42" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+        </div>
+        <button type="button" id="replRunBtn" class="btn-primary" style="margin-top:10px;">Simulate Replication Fork</button>
+        <div id="replError" class="error-msg" style="display:none; margin-top:8px;"></div>
+        <div id="replResults" style="display:none; margin-top:12px;">
+          <div class="svg-anim-box">
+            <div id="replAnimStage"></div>
+            <div id="replAnimCaption" style="font-size:12px; color:#334155; margin-top:6px;"></div>
+            <div class="svg-anim-controls">
+              <button type="button" class="export-btn" id="replPrevBtn">&laquo; Prev</button>
+              <button type="button" class="export-btn" id="replPlayBtn">Play</button>
+              <button type="button" class="export-btn" id="replNextBtn">Next &raquo;</button>
+              <button type="button" class="export-btn" id="replResetBtn">Reset</button>
+              <select id="replSpeed" style="padding:4px; font-size:11px;"><option value="1">1&times;</option><option value="2">2&times;</option><option value="4">4&times;</option></select>
+            </div>
+          </div>
+          <div id="replSummary" style="margin-top:10px; font-size:12px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-tab: Splicing & Isoforms (v0.15.0) -->
+    <div id="rnaSubSplicing" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h3 style="margin:0; font-size:16px;">Pre-mRNA Processing, Splicing &amp; Alternative Isoforms</h3>
+            <p class="learn-hint" style="margin:3px 0 0; font-size:12px; color:#475569;">5&prime; cap concept, poly-A signal scan (AATAAA/ATTAAA), GT&hellip;AG heuristic motif scan, and exon-skipping Isoform A vs B protein comparison.</p>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="prov-badge prov-inferred">HEURISTIC MOTIF SCAN</span>
+            <button type="button" class="btn-clear-soft" id="clearSpliceBtn">Clear</button>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 8px;">
+          <button type="button" class="export-btn" id="spliceLoadSampleBtn">Load Synthetic 3-Exon Cassette</button>
+          <button type="button" class="export-btn" id="spliceSendCompareBtn" disabled>Compare Isoforms (Protein)</button>
+          <button type="button" class="export-btn" id="spliceSendProteinBtn" disabled>Open Isoform A in Protein Explorer</button>
+        </div>
+        <textarea id="spliceSeqInput" rows="3" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste pre-mRNA DNA sequence (5'->3')..."></textarea>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-top:8px;">
+          <label style="font-size:12px;">Exons (optional JSON/ranges, e.g. 1-12,32-43,59-79)<input id="spliceExonsInput" type="text" placeholder="auto GT..AG scan if blank" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+          <label style="font-size:12px;">Skip Exon # (Isoform B)<input id="spliceSkipExon" type="number" min="1" value="2" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+          <label style="font-size:12px;">Check Variant Pos (optional)<input id="spliceVarPos" type="number" min="1" placeholder="e.g. 13" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+          <label style="font-size:12px;">Genetic Code<select id="spliceGeneticCode" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"><option value="1">Table 1 (Standard)</option><option value="2">Table 2 (Mito)</option><option value="11">Table 11 (Bacterial)</option></select></label>
+        </div>
+        <button type="button" id="spliceRunBtn" class="btn-primary" style="margin-top:10px;">Analyze Splicing &amp; Isoforms</button>
+        <div id="spliceError" class="error-msg" style="display:none; margin-top:8px;"></div>
+        <div id="spliceResults" style="display:none; margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- Sub-tab: ncRNA Explorer (v0.15.0) -->
+    <div id="rnaSubNcrna" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h3 style="margin:0; font-size:16px;">Non-Coding RNA (ncRNA) Explorer</h3>
+            <p class="learn-hint" style="margin:3px 0 0; font-size:12px; color:#475569;">Reference library (mRNA, tRNA, rRNA, miRNA, lncRNA, snRNA, snoRNA), heuristic stem-loop hairpin scan (Watson-Crick + G-U wobble), and tRNA anticodon lookup.</p>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="prov-badge prov-inferred">HEURISTIC HAIRPIN SCAN</span>
+            <button type="button" class="btn-clear-soft" id="clearNcrnaBtn">Clear</button>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 8px;">
+          <button type="button" class="export-btn" id="ncrnaLoadSampleBtn">Load Synthetic Hairpin / tRNA-Style Seq</button>
+        </div>
+        <textarea id="ncrnaSequenceInput" rows="3" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste RNA sequence (A, U, G, C; DNA T auto-converted to U)..."></textarea>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-top:8px;">
+          <label style="font-size:12px;">tRNA Anticodon (5'->3', optional)<input id="ncrnaAnticodon" type="text" maxlength="3" placeholder="e.g. CAU" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+          <label style="font-size:12px;">Min Stem Length<input id="ncrnaMinStem" type="number" min="3" max="12" value="4" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+          <label style="font-size:12px;">Genetic Code<select id="ncrnaGeneticCode" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"><option value="1">Table 1 (Standard)</option><option value="2">Table 2 (Mito)</option><option value="11">Table 11 (Bacterial)</option></select></label>
+        </div>
+        <button type="button" id="ncrnaRunBtn" class="btn-primary" style="margin-top:10px;">Analyze ncRNA</button>
+        <div id="ncrnaError" class="error-msg" style="display:none; margin-top:8px;"></div>
+        <div id="ncrnaResults" style="display:none; margin-top:12px;"></div>
+        <h4 style="margin:14px 0 6px; font-size:13px;">RNA Class Reference Catalog <span class="prov-badge prov-curated">CURATED EDUCATIONAL</span></h4>
+        <div id="ncrnaCatalogGrid" class="damage-pathway-grid"></div>
       </div>
     </div>
   </div>

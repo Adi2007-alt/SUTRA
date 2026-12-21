@@ -1133,6 +1133,107 @@ async def map_sequence_to_structure_endpoint(
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+# =========================================================================
+# M-DATABASES: Biological Database Integration Layer (NCBI / UniProt / PDB)
+# =========================================================================
+
+
+def _db_error_to_http(exc: Exception) -> HTTPException:
+    from databases.clients import (
+        DatabaseNotFoundError,
+        DatabaseRateLimitError,
+        DatabaseTimeoutError,
+        DatabaseValidationError,
+    )
+
+    if isinstance(exc, DatabaseValidationError):
+        return HTTPException(status_code=400, detail=str(exc))
+    if isinstance(exc, DatabaseNotFoundError):
+        return HTTPException(status_code=404, detail=str(exc))
+    if isinstance(exc, DatabaseRateLimitError):
+        return HTTPException(status_code=429, detail=str(exc))
+    if isinstance(exc, DatabaseTimeoutError):
+        return HTTPException(status_code=504, detail=str(exc))
+    return HTTPException(status_code=502, detail=str(exc))
+
+
+def _get_db_transport():
+    """Hook for deterministic offline HTTP testing via monkeypatching."""
+    return None
+
+
+@app.get("/api/v1/db/ncbi/{accession}")
+def db_ncbi_endpoint(accession: str, db: Optional[str] = None) -> dict:
+    """Retrieve a RefSeq/GenBank FASTA record from NCBI E-utilities with SQLite caching."""
+    from databases.cache import get_default_cache
+    from databases.clients import DatabaseError, fetch_ncbi_fasta
+
+    try:
+        return fetch_ncbi_fasta(
+            accession=accession,
+            db=db,
+            cache=get_default_cache(),
+            transport=_get_db_transport(),
+        )
+    except DatabaseError as exc:
+        raise _db_error_to_http(exc)
+
+
+@app.get("/api/v1/db/uniprot/{accession}")
+def db_uniprot_endpoint(accession: str) -> dict:
+    """Retrieve a protein summary entry from UniProtKB REST API with SQLite caching."""
+    from databases.cache import get_default_cache
+    from databases.clients import DatabaseError, fetch_uniprot_entry
+
+    try:
+        return fetch_uniprot_entry(
+            accession=accession,
+            cache=get_default_cache(),
+            transport=_get_db_transport(),
+        )
+    except DatabaseError as exc:
+        raise _db_error_to_http(exc)
+
+
+@app.get("/api/v1/db/pdb/{pdb_id}")
+def db_pdb_endpoint(
+    pdb_id: str,
+    include_structure: bool = False,
+    format: str = "pdb",
+) -> dict:
+    """Retrieve RCSB PDB metadata JSON (and optional PDB/mmCIF structure text)."""
+    from databases.cache import get_default_cache
+    from databases.clients import DatabaseError, fetch_rcsb_entry
+
+    try:
+        return fetch_rcsb_entry(
+            pdb_id=pdb_id,
+            include_structure=include_structure,
+            structure_format=format,
+            cache=get_default_cache(),
+            transport=_get_db_transport(),
+        )
+    except DatabaseError as exc:
+        raise _db_error_to_http(exc)
+
+
+@app.get("/api/v1/db/cache/stats")
+def db_cache_stats_endpoint() -> dict:
+    """Return statistics for the local SQLite database lookup cache."""
+    from databases.cache import get_default_cache
+
+    return get_default_cache().stats()
+
+
+@app.delete("/api/v1/db/cache")
+def db_cache_clear_endpoint() -> dict:
+    """Clear all cached entries from the local SQLite database lookup cache."""
+    from databases.cache import get_default_cache
+
+    deleted = get_default_cache().clear()
+    return {"status": "cleared", "deleted_entries": deleted}
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

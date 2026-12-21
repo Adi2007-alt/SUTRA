@@ -1454,6 +1454,7 @@
     <button class="nav-btn" id="navMutationBtn" role="tab" aria-selected="false" aria-controls="viewMutation" data-view="mutation" tabindex="-1">Mutation Lab</button>
     <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" tabindex="-1">Protein Explorer</button>
     <button class="nav-btn" id="navStructureBtn" role="tab" aria-selected="false" aria-controls="viewStructure" data-view="structure" tabindex="-1">Structure 3D</button>
+    <button class="nav-btn" id="navDatabasesBtn" role="tab" aria-selected="false" aria-controls="viewDatabases" data-view="databases" tabindex="-1">Databases</button>
   </nav>
 
   <!-- Active Trace Breadcrumb Bar (M-TRACE) -->
@@ -2592,6 +2593,77 @@
         <div id="structProvenanceMeta" style="font-size:12px; color:#334155; margin-bottom:6px;"></div>
         <ul class="rna-assumptions-list" id="structAssumptionsList"></ul>
       </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- VIEW 8: Databases (M-DATABASES)                                    -->
+  <!-- ================================================================== -->
+  <div id="viewDatabases" class="view-panel" role="tabpanel" aria-labelledby="navDatabasesBtn">
+    <div class="card">
+      <div class="mode-switcher-header">
+        <div>
+          <h2 style="margin:0; border:none; padding:0;">Biological Database Integration</h2>
+          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Retrieve live records from authoritative public APIs with local SQLite TTL caching. Every result carries a <span class="prov-badge prov-retrieved">Database Retrieved</span> provenance tag distinguishing it from SUTRA computed outputs.</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span id="dbCacheStatsLabel" style="font-size:12px; color:#475569;">Cache: —</span>
+          <button type="button" class="export-btn" id="dbClearCacheBtn">Clear Cache</button>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
+        <!-- NCBI Card -->
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px;">
+          <h3 style="margin:0 0 4px; font-size:15px; color:#1a2634;">NCBI RefSeq / GenBank</h3>
+          <p style="margin:0 0 10px; font-size:12px; color:#64748b;">Nucleotide or protein FASTA via E-utilities. Examples: <code>NM_000207.3</code>, <code>NM_008387.5</code>, <code>NP_000198.1</code>.</p>
+          <input type="text" id="dbNcbiInput" class="form-select mono" style="width:100%; margin-bottom:8px;" value="NM_000207.3" placeholder="e.g. NM_000207.3">
+          <button type="button" id="dbNcbiFetchBtn" style="width:100%; padding:8px;">Fetch from NCBI</button>
+        </div>
+
+        <!-- UniProt Card -->
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px;">
+          <h3 style="margin:0 0 4px; font-size:15px; color:#1a2634;">UniProtKB REST</h3>
+          <p style="margin:0 0 10px; font-size:12px; color:#64748b;">Curated protein metadata, sequence, features &amp; PDB links. Example: <code>P01308</code> (human insulin).</p>
+          <input type="text" id="dbUniprotInput" class="form-select mono" style="width:100%; margin-bottom:8px;" value="P01308" placeholder="e.g. P01308">
+          <button type="button" id="dbUniprotFetchBtn" style="width:100%; padding:8px;">Fetch from UniProt</button>
+        </div>
+
+        <!-- RCSB PDB Card -->
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px;">
+          <h3 style="margin:0 0 4px; font-size:15px; color:#1a2634;">RCSB PDB</h3>
+          <p style="margin:0 0 10px; font-size:12px; color:#64748b;">Experimental 3D structure metadata &amp; coordinates. Example: <code>4INS</code> (porcine insulin).</p>
+          <input type="text" id="dbPdbInput" class="form-select mono" style="width:100%; margin-bottom:8px;" value="4INS" placeholder="e.g. 4INS">
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#334155; margin-bottom:8px;">
+            <input type="checkbox" id="dbPdbIncludeStructChk" checked> Include PDB coordinates for 3D viewer
+          </label>
+          <button type="button" id="dbPdbFetchBtn" style="width:100%; padding:8px;">Fetch from RCSB PDB</button>
+        </div>
+      </div>
+
+      <div id="dbStatus" style="margin-top:12px; font-size:13px; color:#475569; font-style:italic;"></div>
+      <div id="dbError" style="margin-top:8px; color:#c0392b; font-weight:bold;"></div>
+    </div>
+
+    <div id="dbResultCard" class="card" style="display:none;">
+      <div class="results-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+            <span class="prov-badge prov-retrieved">Database Retrieved</span>
+            <span id="dbResultCacheBadge" class="prov-badge prov-computed" style="display:none;">Cache Hit</span>
+            <span id="dbResultProvider" style="font-size:12px; color:#475569; font-weight:600;"></span>
+          </div>
+          <h2 id="dbResultTitle" style="margin:0; border:none; padding:0;">—</h2>
+        </div>
+        <div class="export-btn-group">
+          <a id="dbSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="export-btn" style="text-decoration:none;">Open Source URL</a>
+          <button type="button" class="export-btn" id="dbExportJsonBtn">Export JSON</button>
+        </div>
+      </div>
+
+      <div id="dbResultMeta" style="font-size:13px; color:#334155; line-height:1.6;"></div>
+      <div id="dbResultHandoffs" class="trace-handoff-row" style="margin-top:12px;"></div>
+      <pre id="dbResultPreview" class="mono" style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:12px; font-size:11px; max-height:260px; overflow:auto; white-space:pre-wrap; word-break:break-all;"></pre>
     </div>
   </div>
 

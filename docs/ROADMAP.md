@@ -129,6 +129,18 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   (267 passing). Confirmed global alignment of full human vs. mouse insulin
   mRNAs achieves 69.90% aligned (79.33% ungapped) identity vs. 26.24% naive
   positional overlap.
+- [DONE] M-DATABASES: Biological Database Integration Layer (SŪTRA v0.8).
+  Added pure-Python `databases/` package (`cache.py` lazy thread-safe SQLite
+  TTL cache; `clients.py` `httpx` clients for NCBI E-utilities, UniProt REST,
+  and RCSB PDB with strict regex accession validation preventing SSRF/path
+  injection, timeouts, byte caps, typed errors, injectable `MockTransport`,
+  and mandatory `"database_retrieved"` provenance wrapper). Added
+  `GET /api/v1/db/ncbi/{accession}`, `GET /api/v1/db/uniprot/{accession}`,
+  `GET /api/v1/db/pdb/{pdb_id}`, `GET /api/v1/db/cache/stats`, and
+  `DELETE /api/v1/db/cache`. Added **Databases** tab with provenance/cache-hit
+  badges and one-click Trace handoffs to RNA, Mutation Lab, Protein Explorer,
+  and Structure 3D (SW v13). Updated `.gitignore` to ignore SQLite caches.
+  295 tests passing.
 - [DONE] M-STRUCTURE-3D: Structure & 3D Synchronization (SŪTRA v0.7).
   Added pure-Python `structure/` package (`parser.py` for PDB & mmCIF with
   metadata, chains, CA coords, numbering gaps, HETATM ligands/ions vs water

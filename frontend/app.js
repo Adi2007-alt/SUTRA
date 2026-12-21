@@ -88,6 +88,7 @@
   const navMutationBtn = document.getElementById("navMutationBtn");
   const navProteinBtn = document.getElementById("navProteinBtn");
   const navStructureBtn = document.getElementById("navStructureBtn");
+  const navDatabasesBtn = document.getElementById("navDatabasesBtn");
 
   const viewAnalysis = document.getElementById("viewAnalysis");
   const viewCompare = document.getElementById("viewCompare");
@@ -96,6 +97,7 @@
   const viewMutation = document.getElementById("viewMutation");
   const viewProtein = document.getElementById("viewProtein");
   const viewStructure = document.getElementById("viewStructure");
+  const viewDatabases = document.getElementById("viewDatabases");
 
   const navItems = [
     { name: "analysis", btn: navAnalysisBtn, panel: viewAnalysis },
@@ -105,6 +107,7 @@
     { name: "mutation", btn: navMutationBtn, panel: viewMutation },
     { name: "protein", btn: navProteinBtn, panel: viewProtein },
     { name: "structure", btn: navStructureBtn, panel: viewStructure },
+    { name: "databases", btn: navDatabasesBtn, panel: viewDatabases },
   ];
 
   function switchView(viewName, updateHash = true) {
@@ -140,6 +143,8 @@
       }
     } else if (target.name === "codons") {
       ensureCodonExplorerReady();
+    } else if (target.name === "databases") {
+      refreshDbCacheStats();
     }
   }
 
@@ -3941,6 +3946,257 @@
   }
 
   // =========================================================================
+  // 8e. Databases Controller (M-DATABASES)
+  // =========================================================================
+
+  let lastDbResult = null;
+  const dbCacheStatsLabel = document.getElementById("dbCacheStatsLabel");
+  const dbClearCacheBtn = document.getElementById("dbClearCacheBtn");
+  const dbNcbiInput = document.getElementById("dbNcbiInput");
+  const dbNcbiFetchBtn = document.getElementById("dbNcbiFetchBtn");
+  const dbUniprotInput = document.getElementById("dbUniprotInput");
+  const dbUniprotFetchBtn = document.getElementById("dbUniprotFetchBtn");
+  const dbPdbInput = document.getElementById("dbPdbInput");
+  const dbPdbIncludeStructChk = document.getElementById("dbPdbIncludeStructChk");
+  const dbPdbFetchBtn = document.getElementById("dbPdbFetchBtn");
+  const dbStatus = document.getElementById("dbStatus");
+  const dbError = document.getElementById("dbError");
+  const dbResultCard = document.getElementById("dbResultCard");
+  const dbResultCacheBadge = document.getElementById("dbResultCacheBadge");
+  const dbResultProvider = document.getElementById("dbResultProvider");
+  const dbResultTitle = document.getElementById("dbResultTitle");
+  const dbSourceLink = document.getElementById("dbSourceLink");
+  const dbExportJsonBtn = document.getElementById("dbExportJsonBtn");
+  const dbResultMeta = document.getElementById("dbResultMeta");
+  const dbResultHandoffs = document.getElementById("dbResultHandoffs");
+  const dbResultPreview = document.getElementById("dbResultPreview");
+
+  async function refreshDbCacheStats() {
+    if (!dbCacheStatsLabel) return;
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/db/cache/stats`);
+      if (!resp.ok) return;
+      const stats = await safeParseJson(resp);
+      dbCacheStatsLabel.textContent = `Cache: ${stats.active_entries || 0} active entry(s)`;
+    } catch (_) {
+      dbCacheStatsLabel.textContent = "Cache: unavailable";
+    }
+  }
+
+  function renderDbResult(kind, data) {
+    lastDbResult = { kind, data };
+    if (dbResultCard) dbResultCard.style.display = "block";
+    const prov = data.provenance || {};
+    if (dbResultProvider) dbResultProvider.textContent = `${prov.provider || kind} • ${prov.retrieved_at_utc || ""}`;
+    if (dbResultCacheBadge) dbResultCacheBadge.style.display = prov.cache_hit ? "inline-block" : "none";
+    if (dbSourceLink) {
+      if (prov.url && /^https?:\/\//i.test(prov.url)) {
+        dbSourceLink.href = prov.url;
+        dbSourceLink.style.display = "inline-flex";
+      } else {
+        dbSourceLink.style.display = "none";
+      }
+    }
+    if (dbResultHandoffs) dbResultHandoffs.innerHTML = "";
+
+    if (kind === "ncbi") {
+      if (dbResultTitle) dbResultTitle.textContent = `${data.accession} (${data.molecule_type})`;
+      if (dbResultMeta) {
+        dbResultMeta.innerHTML = `<strong>Description:</strong> ${escHtml(data.description || "—")}<br><strong>Length:</strong> ${escHtml(data.length)} ${data.molecule_type === "protein" ? "aa" : "nt"} • <strong>Database:</strong> ${escHtml(data.database)}`;
+      }
+      if (dbResultPreview) dbResultPreview.textContent = data.fasta_text || data.sequence || "";
+      if (dbResultHandoffs) {
+        if (data.molecule_type === "protein") {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "trace-handoff-btn";
+          btn.textContent = "Send to Protein Explorer";
+          btn.addEventListener("click", () => {
+            setProtSrcMode("paste");
+            if (protSeqInput) protSeqInput.value = data.sequence || "";
+            if (protSeqIdInput) protSeqIdInput.value = data.accession;
+            setActiveTrace([
+              { label: `${data.accession} (NCBI)`, view: "databases" },
+              { label: `${data.accession} (Protein)`, view: "protein" },
+            ]);
+            switchView("protein");
+            runProteinAnalysis(true);
+          });
+          dbResultHandoffs.appendChild(btn);
+        } else {
+          const rnaBtn = document.createElement("button");
+          rnaBtn.type = "button";
+          rnaBtn.className = "trace-handoff-btn";
+          rnaBtn.textContent = "Send to Central Dogma / RNA";
+          rnaBtn.addEventListener("click", () => {
+            setRnaInputMode("paste");
+            if (rnaDnaInput) rnaDnaInput.value = data.sequence || "";
+            if (rnaPasteSeqId) rnaPasteSeqId.value = data.accession;
+            setActiveTrace([
+              { label: `${data.accession} (NCBI)`, view: "databases" },
+              { label: `${data.accession} (RNA)`, view: "rna" },
+            ]);
+            switchView("rna");
+          });
+          const mutBtn = document.createElement("button");
+          mutBtn.type = "button";
+          mutBtn.className = "trace-handoff-btn";
+          mutBtn.textContent = "Send to Mutation Lab";
+          mutBtn.addEventListener("click", () => {
+            setMutSrcMode("paste");
+            setMutMode("edit");
+            if (mutWtInput) mutWtInput.value = data.sequence || "";
+            if (mutWtSeqId) mutWtSeqId.value = data.accession;
+            setActiveTrace([
+              { label: `${data.accession} (NCBI)`, view: "databases" },
+              { label: `${data.accession} (Mutation Lab)`, view: "mutation" },
+            ]);
+            switchView("mutation");
+          });
+          dbResultHandoffs.appendChild(rnaBtn);
+          dbResultHandoffs.appendChild(mutBtn);
+        }
+      }
+    } else if (kind === "uniprot") {
+      if (dbResultTitle) dbResultTitle.textContent = `${data.accession} — ${data.protein_name}`;
+      if (dbResultMeta) {
+        dbResultMeta.innerHTML =
+          `<strong>Gene:</strong> ${escHtml(data.gene_name || "—")} &nbsp;|&nbsp; <strong>Organism:</strong> ${escHtml(data.organism || "—")} &nbsp;|&nbsp; <strong>Length:</strong> ${escHtml(data.length)} aa` +
+          (data.function_summary ? `<br><strong>Function:</strong> ${escHtml(data.function_summary)}` : "") +
+          ((data.pdb_cross_refs || []).length ? `<br><strong>PDB Cross-Refs:</strong> ${escHtml(data.pdb_cross_refs.slice(0, 10).join(", "))}` : "");
+      }
+      if (dbResultPreview) {
+        const featLines = (data.features || []).slice(0, 15).map((f) => `${f.type} [${f.start}..${f.end}]: ${f.description}`).join("\n");
+        dbResultPreview.textContent = `>${data.accession} ${data.protein_name}\n${data.sequence || ""}` + (featLines ? `\n\n--- Features ---\n${featLines}` : "");
+      }
+      if (dbResultHandoffs) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "trace-handoff-btn";
+        btn.textContent = "Inspect in Protein Explorer";
+        btn.addEventListener("click", () => {
+          setProtSrcMode("paste");
+          if (protSeqInput) protSeqInput.value = data.sequence || "";
+          if (protSeqIdInput) protSeqIdInput.value = data.accession;
+          setActiveTrace([
+            { label: `${data.accession} (UniProt)`, view: "databases" },
+            { label: `${data.accession} (Protein)`, view: "protein" },
+          ]);
+          switchView("protein");
+          runProteinAnalysis(true);
+        });
+        dbResultHandoffs.appendChild(btn);
+      }
+    } else if (kind === "pdb") {
+      if (dbResultTitle) dbResultTitle.textContent = `${data.pdb_id} — ${data.title || "RCSB PDB Entry"}`;
+      if (dbResultMeta) {
+        dbResultMeta.innerHTML =
+          `<strong>Method:</strong> ${escHtml((data.experimental_methods || []).join(", ") || "—")} &nbsp;|&nbsp; ` +
+          `<strong>Resolution:</strong> ${data.resolution_angstrom != null ? escHtml(data.resolution_angstrom) + " Å" : "N/A"} &nbsp;|&nbsp; ` +
+          `<strong>Released:</strong> ${escHtml((data.release_date || "").slice(0, 10) || "—")}`;
+      }
+      if (dbResultPreview) {
+        dbResultPreview.textContent = data.structure && data.structure.content
+          ? data.structure.content.slice(0, 4000) + (data.structure.content.length > 4000 ? "\n... (truncated preview)" : "")
+          : JSON.stringify(data, null, 2);
+      }
+      if (dbResultHandoffs && data.structure && data.structure.content) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "trace-handoff-btn";
+        btn.textContent = "Load in Structure 3D";
+        btn.addEventListener("click", async () => {
+          if (structFileInput) structFileInput.value = "";
+          if (structRawInput) structRawInput.value = data.structure.content;
+          if (structFormatSelect) structFormatSelect.value = data.structure.format || "pdb";
+          if (structFileStatus) {
+            structFileStatus.textContent = `Loaded from RCSB PDB: ${data.pdb_id}`;
+            structFileStatus.classList.add("ready");
+          }
+          setActiveTrace([
+            { label: `${data.pdb_id} (RCSB PDB)`, view: "databases" },
+            { label: `${data.pdb_id} (Structure 3D)`, view: "structure" },
+          ]);
+          switchView("structure");
+          await runStructureParse();
+        });
+        dbResultHandoffs.appendChild(btn);
+      }
+    }
+  }
+
+  async function performDbFetch(kind, url) {
+    if (dbError) dbError.textContent = "";
+    if (dbStatus) dbStatus.textContent = `Fetching from ${kind.toUpperCase()}...`;
+    try {
+      const resp = await fetch(`${API_URL}${url}`);
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (dbError) dbError.textContent = `Error (${resp.status}): ${data.detail || "Lookup failed."}`;
+        if (dbStatus) dbStatus.textContent = "";
+        return;
+      }
+      renderDbResult(kind, data);
+      if (dbStatus) dbStatus.textContent = `Loaded ${kind.toUpperCase()} record${data.provenance && data.provenance.cache_hit ? " (from local cache)" : ""}.`;
+      refreshDbCacheStats();
+    } catch (err) {
+      if (dbError) dbError.textContent = `Request failed (backend or network unreachable): ${err.message}`;
+      if (dbStatus) dbStatus.textContent = "";
+    }
+  }
+
+  if (dbNcbiFetchBtn) {
+    dbNcbiFetchBtn.addEventListener("click", () => {
+      const acc = (dbNcbiInput && dbNcbiInput.value || "").trim();
+      if (!acc) return;
+      performDbFetch("ncbi", `/api/v1/db/ncbi/${encodeURIComponent(acc)}`);
+    });
+  }
+  if (dbUniprotFetchBtn) {
+    dbUniprotFetchBtn.addEventListener("click", () => {
+      const acc = (dbUniprotInput && dbUniprotInput.value || "").trim();
+      if (!acc) return;
+      performDbFetch("uniprot", `/api/v1/db/uniprot/${encodeURIComponent(acc)}`);
+    });
+  }
+  if (dbPdbFetchBtn) {
+    dbPdbFetchBtn.addEventListener("click", () => {
+      const pid = (dbPdbInput && dbPdbInput.value || "").trim();
+      if (!pid) return;
+      const inc = dbPdbIncludeStructChk && dbPdbIncludeStructChk.checked ? "true" : "false";
+      performDbFetch("pdb", `/api/v1/db/pdb/${encodeURIComponent(pid)}?include_structure=${inc}`);
+    });
+  }
+  if (dbClearCacheBtn) {
+    dbClearCacheBtn.addEventListener("click", async () => {
+      try {
+        const resp = await fetch(`${API_URL}/api/v1/db/cache`, { method: "DELETE" });
+        const data = await safeParseJson(resp);
+        if (dbStatus) dbStatus.textContent = `Cleared ${data.deleted_entries || 0} cached entry(s).`;
+        refreshDbCacheStats();
+      } catch (err) {
+        if (dbError) dbError.textContent = `Cache clear failed: ${err.message}`;
+      }
+    });
+  }
+  if (dbExportJsonBtn) {
+    dbExportJsonBtn.addEventListener("click", () => {
+      if (!lastDbResult) return;
+      const payload = {
+        sutra_export_type: `database_${lastDbResult.kind}`,
+        exported_at_utc: new Date().toISOString(),
+        provenance: lastDbResult.data.provenance || { source_type: "database_retrieved" },
+        data: lastDbResult.data,
+      };
+      const acc = (lastDbResult.data.accession || lastDbResult.data.pdb_id || "entry").replace(/[^a-zA-Z0-9._-]/g, "_");
+      downloadBlob(
+        new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+        `sutra_db_${lastDbResult.kind}_${acc}.json`
+      );
+    });
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -3956,7 +4212,7 @@
 
     // 3. Resolve initial view from URL hash
     const initialHash = (window.location.hash || "").replace("#", "");
-    if (["compare", "codons", "analysis", "rna", "mutation", "protein", "structure"].includes(initialHash)) {
+    if (["compare", "codons", "analysis", "rna", "mutation", "protein", "structure", "databases"].includes(initialHash)) {
       switchView(initialHash, false);
     } else {
       switchView("analysis", false);

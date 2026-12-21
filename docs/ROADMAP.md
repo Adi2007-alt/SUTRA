@@ -129,6 +129,16 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   (267 passing). Confirmed global alignment of full human vs. mouse insulin
   mRNAs achieves 69.90% aligned (79.33% ungapped) identity vs. 26.24% naive
   positional overlap.
+- [DONE] M-BIOLOGY-DEPTH: Multi-genetic-code support, universal JSON exports,
+  and Trace History Inspector. Added `protein/genetic_codes.py` (NCBI Tables
+  `1` Standard, `2` Vertebrate Mitochondrial, `11` Bacterial/Archaeal/Plant
+  Plastid) with backward-compatible optional `genetic_code=1` across `rna/`,
+  `mutation/`, `protein/` auto-translate, and API routes plus
+  `GET /api/v1/genetic-codes`. Added active-table UI dropdowns + notices,
+  unified reproducible JSON exports (`exportReproducibleJson`) across Alignment,
+  Protein, RNA, Mutation Lab, Structure 3D, and Databases, and collapsible
+  **Trace History & Provenance Inspector** drawer off the Active Trace bar
+  (SW v14). 301 tests passing.
 - [DONE] M-DATABASES: Biological Database Integration Layer (SŪTRA v0.8).
   Added pure-Python `databases/` package (`cache.py` lazy thread-safe SQLite
   TTL cache; `clients.py` `httpx` clients for NCBI E-utilities, UniProt REST,

@@ -14,7 +14,8 @@ from core.version import SUTRA_VERSION
 from rna.composition import rna_basic_stats
 from rna.sequence import validate_rna_sequence
 from rna.transcription import VALID_STRANDS, derive_coding_dna, normalize_dna_string, transcribe_dna_to_rna
-from rna.translation import GENETIC_CODE_LABEL, align_central_dogma_codons, translate_rna
+from rna.translation import align_central_dogma_codons, translate_rna
+from protein.genetic_codes import get_genetic_code_label
 
 MAX_CODON_TRACK_CODONS = 2000
 
@@ -59,6 +60,7 @@ def central_dogma_analysis(
     include_stop: bool = False,
     stop_at_first_stop: bool = True,
     include_codon_track: bool = True,
+    genetic_code: int = 1,
 ) -> dict:
     """Run the full Central Dogma pipeline on a DNA sequence string.
 
@@ -91,6 +93,7 @@ def central_dogma_analysis(
 
     if reading_frame not in (1, 2, 3):
         raise ValueError(f"Reading frame must be 1, 2, or 3, got {reading_frame}.")
+    code_label = get_genetic_code_label(genetic_code)
 
     full_dna = normalize_dna_string(dna_sequence)
     if not full_dna:
@@ -142,6 +145,7 @@ def central_dogma_analysis(
         reading_frame=reading_frame,
         include_stop=include_stop,
         stop_at_first_stop=stop_at_first_stop,
+        genetic_code=genetic_code,
     )
 
     total_codons = translation["total_complete_codons"]
@@ -152,6 +156,7 @@ def central_dogma_analysis(
             mrna_seq,
             reading_frame=reading_frame,
             stop_at_first_stop=stop_at_first_stop,
+            genetic_code=genetic_code,
         )
         if track_included
         else []
@@ -198,7 +203,8 @@ def central_dogma_analysis(
                 "DNA->RNA transcription (coding/template) + RNA validation + "
                 "RNA composition + standard genetic code translation"
             ),
-            "genetic_code": GENETIC_CODE_LABEL,
+            "genetic_code_id": genetic_code,
+            "genetic_code": code_label,
             "strand_policy": strand_normalized,
             "strand_orientation": "standard FASTA 5'->3'",
             "coordinate_convention": "1-based inclusive (region relative to input DNA; codon track relative to 5'->3' coding/mRNA)",

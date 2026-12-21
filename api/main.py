@@ -566,6 +566,7 @@ async def transcribe_rna_endpoint(
     region_end: str = Form(default=None),
     include_stop: bool = Form(default=False),
     stop_at_first_stop: bool = Form(default=True),
+    genetic_code: int = Form(default=1),
 ) -> dict:
     """Transcribe DNA to RNA and translate to protein (Central Dogma).
 
@@ -640,6 +641,7 @@ async def transcribe_rna_endpoint(
                 region_end=parsed_end,
                 include_stop=include_stop,
                 stop_at_first_stop=stop_at_first_stop,
+                genetic_code=genetic_code,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -671,6 +673,7 @@ async def analyze_mutation_endpoint(
     ref_bases: str = Form(default=None),
     alt_bases: str = Form(default=None),
     delete_length: str = Form(default="1"),
+    genetic_code: int = Form(default=1),
 ) -> dict:
     """Analyze DNA -> mRNA -> Protein consequence of a mutation or WT/MUT pair.
 
@@ -762,6 +765,7 @@ async def analyze_mutation_endpoint(
                 ref_bases=ref_bases,
                 delete_length=parsed_del_len,
                 mut_sequence=mut_dna,
+                genetic_code=genetic_code,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -786,6 +790,7 @@ async def analyze_protein_endpoint(
     allow_ambiguous: bool = Form(default=True),
     strip_trailing_stop: bool = Form(default=True),
     translate_dna: bool = Form(default=False),
+    genetic_code: int = Form(default=1),
 ) -> dict:
     """Analyze physicochemical properties of a protein sequence.
 
@@ -797,9 +802,14 @@ async def analyze_protein_endpoint(
          before running protein property analysis.
     """
     from protein.properties import analyze_protein_properties
-    from protein.translator import translate as translate_dna_seq
+    from protein.genetic_codes import get_genetic_code, get_genetic_code_label, translate_dna_with_table
     from rna.transcription import normalize_dna_string
     from core.sequence import VALID_DNA_CHARACTERS
+
+    try:
+        get_genetic_code(genetic_code)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     try:
         parsed_window = int(window_size.strip()) if window_size and window_size.strip() else 9
@@ -823,7 +833,7 @@ async def analyze_protein_endpoint(
                 status_code=400,
                 detail=f"Invalid DNA character(s) for translation: {', '.join(invalid)}.",
             )
-        translated = translate_dna_seq(cleaned, include_stop=False)
+        translated = translate_dna_with_table(cleaned, genetic_code=genetic_code, include_stop=False)
         if not translated:
             raise HTTPException(
                 status_code=400,
@@ -870,12 +880,12 @@ async def analyze_protein_endpoint(
         elif dna_sequence is not None and dna_sequence.strip():
             protein_input = _translate_or_400(dna_sequence)
             source_label = "translated-dna"
-            desc = "Auto-translated from DNA input (NCBI Table 1)"
+            desc = f"Auto-translated from DNA input ({get_genetic_code_label(genetic_code)})"
         elif sequence is not None and sequence.strip():
             if translate_dna:
                 protein_input = _translate_or_400(sequence)
                 source_label = "translated-dna"
-                desc = "Auto-translated from DNA input (NCBI Table 1)"
+                desc = f"Auto-translated from DNA input ({get_genetic_code_label(genetic_code)})"
             else:
                 protein_input = sequence
         else:
@@ -1010,6 +1020,15 @@ async def align_sequences_endpoint(
     finally:
         for p in tmp_paths:
             p.unlink(missing_ok=True)
+
+
+@app.get("/api/v1/genetic-codes")
+def list_genetic_codes_endpoint() -> dict:
+    """Return metadata for supported NCBI genetic code translation tables (1, 2, 11)."""
+    from protein.genetic_codes import list_genetic_codes
+
+    tables = list_genetic_codes()
+    return {"total_tables": len(tables), "tables": tables}
 
 
 # =========================================================================

@@ -10,14 +10,15 @@ from core.sequence import IUPAC_AMBIGUOUS_CODES, VALID_DNA_CHARACTERS
 from core.version import SUTRA_VERSION
 from mutation.consequence import classify_consequence
 from mutation.edits import EditSpec, apply_dna_edit
-from protein.codon_table import get_codon_info
+from protein.codon_table import get_amino_acid_info, get_codon_info
+from protein.genetic_codes import get_genetic_code, get_genetic_code_label, translate_codon_with_table
 from rna.transcription import (
     VALID_STRANDS,
     derive_coding_dna,
     normalize_dna_string,
     transcribe_dna_to_rna,
 )
-from rna.translation import GENETIC_CODE_LABEL, translate_rna
+from rna.translation import translate_rna
 
 VALID_MODES = ("edit", "pair")
 MAX_COMPARISON_CODONS = 2000
@@ -61,7 +62,7 @@ def _validate_dna_input(raw_seq: str, label: str) -> str:
     return cleaned
 
 
-def _codon_info_fields(dna_codon: str, rna_codon: str) -> dict:
+def _codon_info_fields(dna_codon: str, rna_codon: str, genetic_code: int = 1) -> dict:
     if not dna_codon or len(dna_codon) != 3:
         return {
             "aa_code": "",
@@ -78,6 +79,27 @@ def _codon_info_fields(dna_codon: str, rna_codon: str) -> dict:
             "aa_name": "Unknown (ambiguous codon)",
             "is_ambiguous": True,
             "is_start": False,
+            "is_stop": False,
+        }
+    if genetic_code != 1:
+        tbl = get_genetic_code(genetic_code)
+        aa1 = translate_codon_with_table(dna_codon, genetic_code=genetic_code)
+        if aa1 == "*":
+            return {
+                "aa_code": "*",
+                "aa_code3": "Stop",
+                "aa_name": "Stop",
+                "is_ambiguous": False,
+                "is_start": False,
+                "is_stop": True,
+            }
+        aa_info = get_amino_acid_info(aa1) or {}
+        return {
+            "aa_code": aa1,
+            "aa_code3": aa_info.get("code_3", aa1),
+            "aa_name": aa_info.get("name", aa1),
+            "is_ambiguous": False,
+            "is_start": dna_codon.upper() in tbl.start_codons,
             "is_stop": False,
         }
     info = get_codon_info(rna_codon)
@@ -106,6 +128,7 @@ def _build_codon_comparison(
     mut_coding: str,
     mut_mrna: str,
     reading_frame: int,
+    genetic_code: int = 1,
 ) -> tuple[list[dict], int, int]:
     """Build side-by-side WT vs. MUT codon alignment track."""
     offset = reading_frame - 1
@@ -120,8 +143,8 @@ def _build_codon_comparison(
     for idx in range(total):
         wt_d, wt_r = wt_codons[idx] if idx < len(wt_codons) else ("", "")
         mut_d, mut_r = mut_codons[idx] if idx < len(mut_codons) else ("", "")
-        wt_meta = _codon_info_fields(wt_d, wt_r)
-        mut_meta = _codon_info_fields(mut_d, mut_r)
+        wt_meta = _codon_info_fields(wt_d, wt_r, genetic_code=genetic_code)
+        mut_meta = _codon_info_fields(mut_d, mut_r, genetic_code=genetic_code)
 
         dna_changed = wt_d != mut_d
         aa_changed = wt_meta["aa_code"] != mut_meta["aa_code"]
@@ -174,6 +197,7 @@ def analyze_mutation(
     delete_length: int = 1,
     # Pair mode params
     mut_sequence: Optional[str] = None,
+    genetic_code: int = 1,
 ) -> dict:
     """Run the full Wildtype vs. Mutant Central Dogma consequence analysis.
 
@@ -191,6 +215,7 @@ def analyze_mutation(
 
     if reading_frame not in (1, 2, 3):
         raise ValueError(f"Reading frame must be 1, 2, or 3, got {reading_frame}.")
+    code_label = get_genetic_code_label(genetic_code)
 
     wt_full = _validate_dna_input(wt_sequence, "wildtype")
     wt_full_len = len(wt_full)
@@ -260,8 +285,12 @@ def analyze_mutation(
     wt_mrna = transcribe_dna_to_rna(wt_coding, strand="coding")
     mut_mrna = transcribe_dna_to_rna(mut_coding, strand="coding")
 
-    wt_trans = translate_rna(wt_mrna, reading_frame=reading_frame, include_stop=False, stop_at_first_stop=True)
-    mut_trans = translate_rna(mut_mrna, reading_frame=reading_frame, include_stop=False, stop_at_first_stop=True)
+    wt_trans = translate_rna(
+        wt_mrna, reading_frame=reading_frame, include_stop=False, stop_at_first_stop=True, genetic_code=genetic_code
+    )
+    mut_trans = translate_rna(
+        mut_mrna, reading_frame=reading_frame, include_stop=False, stop_at_first_stop=True, genetic_code=genetic_code
+    )
 
     classification = classify_consequence(
         wt_coding_dna=wt_coding,
@@ -270,13 +299,14 @@ def analyze_mutation(
         mut_translation=mut_trans,
         reading_frame=reading_frame,
         edit_spec=edit_spec,
+        genetic_code=genetic_code,
     )
 
     total_codons = max(wt_trans["total_complete_codons"], mut_trans["total_complete_codons"])
     comparison_included = total_codons <= MAX_COMPARISON_CODONS
     if comparison_included:
         codon_comparison, changed_codon_count, changed_aa_count = _build_codon_comparison(
-            wt_coding, wt_mrna, mut_coding, mut_mrna, reading_frame
+            wt_coding, wt_mrna, mut_coding, mut_mrna, reading_frame, genetic_code=genetic_code
         )
     else:
         codon_comparison = []
@@ -373,7 +403,8 @@ def analyze_mutation(
                 "Wildtype vs. Mutant DNA -> mRNA -> Protein comparison "
                 "reusing rna/ transcription & translation and protein.codon_table"
             ),
-            "genetic_code": GENETIC_CODE_LABEL,
+            "genetic_code_id": genetic_code,
+            "genetic_code": code_label,
             "strand_policy": strand_norm,
             "coordinate_convention": "1-based inclusive",
             "assumptions": list(MUTATION_ASSUMPTIONS),

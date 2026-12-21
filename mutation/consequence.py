@@ -21,6 +21,7 @@ from typing import Optional
 from core.sequence import IUPAC_AMBIGUOUS_CODES
 from mutation.edits import EditSpec
 from protein.codon_table import get_amino_acid_info, get_codon_info
+from protein.genetic_codes import get_genetic_code, translate_codon_with_table
 
 CONSEQUENCE_LABELS = {
     "no_change": "No Change",
@@ -78,9 +79,15 @@ def _codon_slice(seq: str, offset: int) -> list[str]:
     return [usable[i:i + 3] for i in range(0, len(usable) - 2, 3)]
 
 
-def _code3_from_codon(codon: str) -> tuple[str, str]:
+def _code3_from_codon(codon: str, genetic_code: int = 1) -> tuple[str, str]:
     if len(codon) != 3 or _has_ambiguous(codon):
         return ("X", "Xaa")
+    if genetic_code != 1:
+        aa1 = translate_codon_with_table(codon, genetic_code=genetic_code)
+        if aa1 == "*":
+            return ("*", "Ter")
+        info = get_amino_acid_info(aa1)
+        return (aa1, info["code_3"] if info else aa1)
     info = get_codon_info(codon)
     if not info:
         return ("X", "Xaa")
@@ -169,6 +176,7 @@ def classify_consequence(
     mut_translation: dict,
     reading_frame: int = 1,
     edit_spec: Optional[EditSpec] = None,
+    genetic_code: int = 1,
 ) -> dict:
     """Deterministically classify the molecular consequence of WT -> MUT.
 
@@ -185,6 +193,7 @@ def classify_consequence(
         codon range, property change (for missense), and frameshift info.
     """
     offset = reading_frame - 1
+    start_codons = get_genetic_code(genetic_code).start_codons
     dna_notation = format_dna_notation(wt_coding_dna, mut_coding_dna, edit_spec=edit_spec)
     wt_prot = wt_translation["protein_sequence"]
     mut_prot = mut_translation["protein_sequence"]
@@ -250,7 +259,7 @@ def classify_consequence(
 
         wt_ref_codon = wt_codons[first_diff_codon - 1] if first_diff_codon <= len(wt_codons) else ""
         mut_ref_codon = mut_codons[first_diff_codon - 1] if first_diff_codon <= len(mut_codons) else ""
-        wt_aa1, wt_aa3 = _code3_from_codon(wt_ref_codon)
+        wt_aa1, wt_aa3 = _code3_from_codon(wt_ref_codon, genetic_code)
         is_ambig = _has_ambiguous(wt_ref_codon) or _has_ambiguous(mut_ref_codon)
 
         premature_stop = (
@@ -258,7 +267,7 @@ def classify_consequence(
             and (wt_stop_idx is None or (mut_stop_idx is not None and mut_stop_idx < wt_stop_idx))
         )
         new_stop_found = mut_translation["terminated_at_stop"]
-        affects_start = first_diff_codon == 1 and wt_ref_codon == "ATG" and mut_ref_codon != "ATG"
+        affects_start = first_diff_codon == 1 and wt_ref_codon in start_codons and mut_ref_codon not in start_codons
         affects_stop = wt_stop_idx is not None and first_diff_codon == wt_stop_idx
 
         if is_ambig:
@@ -357,7 +366,7 @@ def classify_consequence(
             mut_end -= 1
         changed_segment = mut_coding_dna[left:mut_end] if is_ins else wt_coding_dna[left:wt_end]
 
-        affects_start = start_codon == 1 and wt_codons[:1] == ["ATG"] and mut_codons[:1] != ["ATG"]
+        affects_start = start_codon == 1 and bool(wt_codons[:1]) and wt_codons[0] in start_codons and (not mut_codons[:1] or mut_codons[0] not in start_codons)
         affects_stop = wt_stop_idx is not None and start_codon <= wt_stop_idx <= end_codon
         premature_stop = (
             mut_translation["terminated_at_stop"]
@@ -409,9 +418,9 @@ def classify_consequence(
 
         if is_ins:
             ins_codons = mut_codons[start_codon - 1:start_codon - 1 + codon_delta]
-            ins_aa3 = "".join(_code3_from_codon(c)[1] for c in ins_codons)
-            prev_aa3 = _code3_from_codon(wt_codons[start_codon - 2])[1] if start_codon > 1 and start_codon - 2 < len(wt_codons) else None
-            curr_aa3 = _code3_from_codon(wt_codons[start_codon - 1])[1] if start_codon - 1 < len(wt_codons) else None
+            ins_aa3 = "".join(_code3_from_codon(c, genetic_code)[1] for c in ins_codons)
+            prev_aa3 = _code3_from_codon(wt_codons[start_codon - 2], genetic_code)[1] if start_codon > 1 and start_codon - 2 < len(wt_codons) else None
+            curr_aa3 = _code3_from_codon(wt_codons[start_codon - 1], genetic_code)[1] if start_codon - 1 < len(wt_codons) else None
             if prev_aa3 and curr_aa3:
                 prot_notation = f"p.{prev_aa3}{start_codon - 1}_{curr_aa3}{start_codon}ins{ins_aa3}"
             else:
@@ -437,11 +446,11 @@ def classify_consequence(
 
         # In-frame deletion
         del_codons = wt_codons[start_codon - 1:start_codon - 1 + codon_delta]
-        first_aa3 = _code3_from_codon(del_codons[0])[1] if del_codons else "Xaa"
+        first_aa3 = _code3_from_codon(del_codons[0], genetic_code)[1] if del_codons else "Xaa"
         if codon_delta == 1:
             prot_notation = f"p.{first_aa3}{start_codon}del"
         else:
-            last_aa3 = _code3_from_codon(del_codons[-1])[1] if del_codons else "Xaa"
+            last_aa3 = _code3_from_codon(del_codons[-1], genetic_code)[1] if del_codons else "Xaa"
             prot_notation = f"p.{first_aa3}{start_codon}_{last_aa3}{end_codon}del"
         return {
             "consequence": "in_frame_deletion",
@@ -468,8 +477,8 @@ def classify_consequence(
         if wt_codons[idx] != mut_codons[idx]:
             wt_c = wt_codons[idx]
             mut_c = mut_codons[idx]
-            wt_aa1, wt_aa3 = _code3_from_codon(wt_c)
-            mut_aa1, mut_aa3 = _code3_from_codon(mut_c)
+            wt_aa1, wt_aa3 = _code3_from_codon(wt_c, genetic_code)
+            mut_aa1, mut_aa3 = _code3_from_codon(mut_c, genetic_code)
             changed_codons.append({
                 "codon_index": idx + 1,
                 "wt_codon": wt_c,
@@ -546,16 +555,16 @@ def classify_consequence(
             "affected_codon_range": codon_range,
             "property_change": None,
             "frameshift_info": None,
-            "affects_start_codon": any(c["codon_index"] == 1 and c["wt_codon"] == "ATG" for c in relevant_changes),
+            "affects_start_codon": any(c["codon_index"] == 1 and c["wt_codon"] in start_codons for c in relevant_changes),
             "affects_stop_codon": wt_stop_idx is not None and any(c["codon_index"] == wt_stop_idx for c in relevant_changes),
             "introduces_premature_stop": False,
             "length_delta_nt": 0,
             "length_delta_aa": length_delta_aa,
         }
 
-    # Start loss: codon 1 ATG disrupted
+    # Start loss: codon 1 initiation codon disrupted
     for c in relevant_changes:
-        if c["codon_index"] == 1 and c["wt_codon"] == "ATG" and c["mut_codon"] != "ATG":
+        if c["codon_index"] == 1 and c["wt_codon"] in start_codons and c["mut_codon"] not in start_codons:
             return {
                 "consequence": "start_loss",
                 "consequence_label": CONSEQUENCE_LABELS["start_loss"],

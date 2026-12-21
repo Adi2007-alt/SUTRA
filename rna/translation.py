@@ -21,23 +21,25 @@ DOCUMENTED POLICIES:
 """
 
 from core.sequence import IUPAC_AMBIGUOUS_CODES
-from protein.codon_table import get_codon_info
+from protein.codon_table import get_amino_acid_info, get_codon_info
+from protein.genetic_codes import get_genetic_code, get_genetic_code_label, translate_codon_with_table
 from protein.translator import translate_codon
 from rna.sequence import VALID_RNA_CHARACTERS, normalize_rna_string
 
 GENETIC_CODE_LABEL = "NCBI Translation Table 1 (Standard)"
 
 
-def translate_rna_codon(codon: str) -> str:
-    """Translate a single 3-base RNA codon via protein.translator.
+def translate_rna_codon(codon: str, genetic_code: int = 1) -> str:
+    """Translate a single 3-base RNA codon via protein.translator / genetic_codes.
 
-    Returns '*' for stop codons (UAA, UAG, UGA) and 'X' for codons
-    containing any IUPAC ambiguity code.
+    Returns '*' for stop codons and 'X' for codons containing any IUPAC
+    ambiguity code. Defaults to NCBI Table 1 (Standard).
 
     Raises:
-        ValueError: If length != 3 or if any character is not a valid
-            IUPAC RNA base (e.g. DNA 'T', digits, symbols).
+        ValueError: If length != 3, invalid genetic code, or if any character
+            is not a valid IUPAC RNA base (e.g. DNA 'T', digits, symbols).
     """
+    get_genetic_code(genetic_code)
     cleaned = codon.upper()
     if len(cleaned) != 3:
         raise ValueError(
@@ -51,8 +53,10 @@ def translate_rna_codon(codon: str) -> str:
             f"Invalid RNA codon character(s) in '{codon}': {', '.join(invalid)}.{hint}"
         )
 
-    # Delegate directly to the existing DNA codon translator (U -> T)
-    return translate_codon(cleaned.replace("U", "T"))
+    dna_codon = cleaned.replace("U", "T")
+    if genetic_code == 1:
+        return translate_codon(dna_codon)
+    return translate_codon_with_table(dna_codon, genetic_code=genetic_code)
 
 
 def translate_rna(
@@ -60,6 +64,7 @@ def translate_rna(
     reading_frame: int = 1,
     include_stop: bool = False,
     stop_at_first_stop: bool = True,
+    genetic_code: int = 1,
 ) -> dict:
     """Translate an RNA sequence to protein with explicit codon accounting.
 
@@ -78,6 +83,7 @@ def translate_rna(
     """
     if reading_frame not in (1, 2, 3):
         raise ValueError(f"Reading frame must be 1, 2, or 3, got {reading_frame}.")
+    code_label = get_genetic_code_label(genetic_code)
 
     normalized = normalize_rna_string(rna_seq)
     invalid = sorted({b for b in normalized if b not in VALID_RNA_CHARACTERS})
@@ -104,7 +110,7 @@ def translate_rna(
 
     for idx in range(complete_triplet_count):
         codon = usable[idx * 3:(idx * 3) + 3]
-        aa = translate_rna_codon(codon)
+        aa = translate_rna_codon(codon, genetic_code=genetic_code)
         codons_translated += 1
 
         if any(b in IUPAC_AMBIGUOUS_CODES for b in codon):
@@ -141,7 +147,8 @@ def translate_rna(
         "ambiguous_codon_count": ambiguous_codon_count,
         "include_stop": include_stop,
         "stop_at_first_stop": stop_at_first_stop,
-        "genetic_code": GENETIC_CODE_LABEL,
+        "genetic_code_id": genetic_code,
+        "genetic_code": code_label,
     }
 
 
@@ -150,6 +157,7 @@ def align_central_dogma_codons(
     rna_seq: str,
     reading_frame: int = 1,
     stop_at_first_stop: bool = True,
+    genetic_code: int = 1,
 ) -> list[dict]:
     """Build codon-by-codon aligned DNA -> mRNA -> Protein records.
 
@@ -161,6 +169,7 @@ def align_central_dogma_codons(
     """
     if reading_frame not in (1, 2, 3):
         raise ValueError(f"Reading frame must be 1, 2, or 3, got {reading_frame}.")
+    code_label = get_genetic_code_label(genetic_code)
 
     dna_clean = "".join(dna_coding_seq.upper().split())
     rna_clean = normalize_rna_string(rna_seq)
@@ -202,15 +211,39 @@ def align_central_dogma_codons(
                 stop_name = None
                 degeneracy = 0
             else:
-                aa_code = info["amino_acid_code"]
-                aa_code3 = info["amino_acid_code3"]
-                aa_name = info["amino_acid_name"]
-                chem_group = info["chemical_group"]
-                chem_label = info["chemical_group_label"]
-                is_start = info["is_start"]
-                is_stop = info["is_stop"]
-                stop_name = info["stop_name"]
-                degeneracy = info["degeneracy"]
+                tbl = get_genetic_code(genetic_code)
+                if genetic_code != 1:
+                    dna_c = rna_codon.replace("U", "T")
+                    aa_code = translate_codon_with_table(dna_c, genetic_code=genetic_code)
+                    if aa_code == "*":
+                        aa_code3 = "Stop"
+                        aa_name = "Stop"
+                        chem_group = "stop"
+                        chem_label = "Termination Signal"
+                        is_start = False
+                        is_stop = True
+                        stop_name = f"Stop (Table {genetic_code})"
+                        degeneracy = sum(1 for v in tbl.codon_map.values() if v == "*")
+                    else:
+                        aa_info = get_amino_acid_info(aa_code) or {}
+                        aa_code3 = aa_info.get("code_3", aa_code)
+                        aa_name = aa_info.get("name", aa_code)
+                        chem_group = aa_info.get("chemical_group", "nonpolar_aliphatic")
+                        chem_label = aa_info.get("chemical_group_label", "")
+                        is_start = dna_c in tbl.start_codons
+                        is_stop = False
+                        stop_name = None
+                        degeneracy = sum(1 for v in tbl.codon_map.values() if v == aa_code)
+                else:
+                    aa_code = info["amino_acid_code"]
+                    aa_code3 = info["amino_acid_code3"]
+                    aa_name = info["amino_acid_name"]
+                    chem_group = info["chemical_group"]
+                    chem_label = info["chemical_group_label"]
+                    is_start = info["is_start"]
+                    is_stop = info["is_stop"]
+                    stop_name = info["stop_name"]
+                    degeneracy = info["degeneracy"]
 
         beyond_stop = seen_stop and stop_at_first_stop
         if is_stop and not seen_stop:

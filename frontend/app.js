@@ -3727,7 +3727,21 @@
   const structExportJsonBtn = document.getElementById("structExportJsonBtn");
   const structDownloadRawBtn = document.getElementById("structDownloadRawBtn");
   const structExportPngBtn = document.getElementById("structExportPngBtn");
+  const structSpinToggleBtn = document.getElementById("structSpinToggleBtn");
+  const structTourToggleBtn = document.getElementById("structTourToggleBtn");
+  const structMotionSpeedSelect = document.getElementById("structMotionSpeedSelect");
+  const structExportWebmBtn = document.getElementById("structExportWebmBtn");
+  const structExportGifBtn = document.getElementById("structExportGifBtn");
+  const structMotionCaption = document.getElementById("structMotionCaption");
   const protToStructBtn = document.getElementById("protToStructBtn");
+
+  let structSpinActive = false;
+  let structSpinRafId = null;
+  let structSpinLastTs = 0;
+  let structTourActive = false;
+  let structTourTimerId = null;
+  let structTourIdx = 0;
+  let structExportBusy = false;
 
   const THREEDMOL_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.5.5/3Dmol-min.js";
 
@@ -4501,6 +4515,7 @@
 
   async function render3DStructure(rawText, fmt) {
     if (!structViewerBox) return;
+    stopStructMotion();
     if (structViewerNotice && lastStructData && lastStructData.has_full_backbone !== false) {
       structViewerNotice.style.display = "none";
     }
@@ -5190,6 +5205,354 @@
           structViewerNotice.style.display = "block";
           structViewerNotice.textContent = `Could not capture 3D PNG snapshot: ${err.message}`;
         }
+      }
+    });
+  }
+
+  function _setMotionCaption(text, visible = true) {
+    if (!structMotionCaption) return;
+    structMotionCaption.style.display = visible && text ? "block" : "none";
+    structMotionCaption.textContent = text || "";
+  }
+
+  function _getMotionSpeed() {
+    const val = Number((structMotionSpeedSelect && structMotionSpeedSelect.value) || 1);
+    return Number.isFinite(val) && val > 0 ? val : 1;
+  }
+
+  function stopStructSpin() {
+    structSpinActive = false;
+    if (structSpinRafId != null) {
+      cancelAnimationFrame(structSpinRafId);
+      structSpinRafId = null;
+    }
+    structSpinLastTs = 0;
+    if (structSpinToggleBtn) structSpinToggleBtn.textContent = "Play Rotation";
+  }
+
+  function stopStructTour() {
+    structTourActive = false;
+    if (structTourTimerId != null) {
+      clearInterval(structTourTimerId);
+      structTourTimerId = null;
+    }
+    if (structTourToggleBtn) structTourToggleBtn.textContent = "Focus Tour";
+  }
+
+  function stopStructMotion() {
+    stopStructSpin();
+    stopStructTour();
+    _setMotionCaption("", false);
+  }
+
+  function startStructSpin() {
+    if (!structViewer) {
+      _setMotionCaption("Load a 3D structure first to play turntable rotation.");
+      return;
+    }
+    stopStructTour();
+    structSpinActive = true;
+    structSpinLastTs = 0;
+    if (structSpinToggleBtn) structSpinToggleBtn.textContent = "Pause Rotation";
+    _setMotionCaption("Turntable rotation active (static coordinates — not an MD simulation).");
+
+    const tick = (ts) => {
+      if (!structSpinActive || !structViewer) return;
+      if (!structSpinLastTs) structSpinLastTs = ts;
+      const dt = Math.min((ts - structSpinLastTs) / 1000, 0.1);
+      structSpinLastTs = ts;
+      const deg = dt * 28 * _getMotionSpeed();
+      try {
+        structViewer.rotate(deg, "y");
+        structViewer.render();
+      } catch (_) {
+        stopStructSpin();
+        return;
+      }
+      structSpinRafId = requestAnimationFrame(tick);
+    };
+    structSpinRafId = requestAnimationFrame(tick);
+  }
+
+  function buildStructTourStops() {
+    if (!lastStructData) return [];
+    const stops = [];
+    // 1. Disulfide bonds
+    (lastStructData.disulfide_bonds || []).slice(0, 4).forEach((b) => {
+      const r1 = parseInt(String(b.res_1_label || ""), 10);
+      if (Number.isFinite(r1)) {
+        stops.push({
+          chain: b.chain_1,
+          resseq: r1,
+          resname: "CYS",
+          caption: `Disulfide bond: CYS ${b.chain_1}:${b.res_1_label} – CYS ${b.chain_2}:${b.res_2_label}${b.distance_angstrom != null ? ` (${b.distance_angstrom} Å)` : ""}`,
+        });
+      }
+    });
+    // 2. Ions / ligands
+    (lastStructData.ligands || []).slice(0, 4).forEach((l) => {
+      stops.push({
+        chain: l.chain_id,
+        resseq: l.resseq,
+        resname: l.name,
+        caption: `${l.is_ion ? "Ion / cofactor" : "Ligand"}: ${l.name} at ${l.chain_id}:${l.resseq} (${l.atom_count} atom(s))`,
+      });
+    });
+    // 3. Matching base filter residues (if any)
+    if (structActiveBaseFilter && BASE_METADATA[structActiveBaseFilter]) {
+      const bm = BASE_METADATA[structActiveBaseFilter];
+      (lastStructData.chains || []).forEach((ch) => {
+        if (ch.molecule_type !== "dna" && ch.molecule_type !== "rna") return;
+        (ch.residues || []).filter((r) => normalizeBaseLetter(r.resname) === structActiveBaseFilter).slice(0, 3).forEach((r) => {
+          stops.push({
+            chain: ch.chain_id,
+            resseq: r.pdb_resseq,
+            resname: r.resname,
+            caption: `${bm.name} (${structActiveBaseFilter}) at ${ch.chain_id}:${r.res_label} — pairs with ${ch.molecule_type === "rna" ? bm.pairRna : bm.pairDna} (${bm.hbonds} H-bonds)`,
+          });
+        });
+      });
+    }
+    // 4. Fallback: evenly spaced residues along the first chain
+    if (!stops.length) {
+      const ch = (lastStructData.chains || [])[0];
+      if (ch && Array.isArray(ch.residues) && ch.residues.length) {
+        const count = Math.min(5, ch.residues.length);
+        for (let i = 0; i < count; i++) {
+          const idx = Math.floor((i * (ch.residues.length - 1)) / Math.max(1, count - 1));
+          const r = ch.residues[idx];
+          stops.push({
+            chain: ch.chain_id,
+            resseq: r.pdb_resseq,
+            resname: r.resname,
+            caption: `Chain ${ch.chain_id} (${ch.molecule_type.toUpperCase()}): ${r.resname} ${r.res_label} (position ${i + 1}/${count})`,
+          });
+        }
+      }
+    }
+    return stops;
+  }
+
+  function startStructTour() {
+    if (!structViewer || !lastStructData) {
+      _setMotionCaption("Load a 3D structure first to start Focus Tour.");
+      return;
+    }
+    const stops = buildStructTourStops();
+    if (!stops.length) {
+      _setMotionCaption("No polymer residues, ligands, or ions found for Focus Tour.");
+      return;
+    }
+    stopStructSpin();
+    structTourActive = true;
+    structTourIdx = 0;
+    if (structTourToggleBtn) structTourToggleBtn.textContent = "Stop Tour";
+
+    const visitStop = () => {
+      if (!structTourActive || !structViewer) return;
+      const stop = stops[structTourIdx % stops.length];
+      structActiveSelection = {
+        chain: stop.chain,
+        resseq: stop.resseq,
+        resname: stop.resname,
+        molecule_type: null,
+        record_type: "ATOM",
+        bonds: [],
+      };
+      try {
+        applyStructStyle(stop.chain, stop.resseq);
+        structViewer.zoomTo({ chain: stop.chain, resi: stop.resseq }, 500);
+        structViewer.render();
+      } catch (_) {}
+      _setMotionCaption(`Tour ${(structTourIdx % stops.length) + 1}/${stops.length}: ${stop.caption} (static coordinates)`);
+      structTourIdx += 1;
+    };
+
+    visitStop();
+    const intervalMs = Math.max(900, Math.round(2800 / _getMotionSpeed()));
+    structTourTimerId = setInterval(visitStop, intervalMs);
+  }
+
+  function captureStructFrameDataUrl(maxDim = 560) {
+    return new Promise((resolve, reject) => {
+      if (!structViewer) return reject(new Error("3D viewer is not active."));
+      let rawUri = null;
+      try {
+        if (typeof structViewer.pngURI === "function") {
+          rawUri = structViewer.pngURI();
+        } else {
+          const cv = structViewerBox && structViewerBox.querySelector("canvas");
+          if (cv) rawUri = cv.toDataURL("image/png");
+        }
+      } catch (err) {
+        return reject(err);
+      }
+      if (!rawUri || !rawUri.startsWith("data:image/png;base64,")) {
+        return reject(new Error("Could not capture PNG frame from 3D canvas."));
+      }
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round((img.width || maxDim) * scale));
+        const h = Math.max(1, Math.round((img.height || maxDim) * scale));
+        const off = document.createElement("canvas");
+        off.width = w;
+        off.height = h;
+        const ctx = off.getContext("2d");
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(off.toDataURL("image/png"));
+      };
+      img.onerror = () => reject(new Error("Captured PNG frame could not be decoded."));
+      img.src = rawUri;
+    });
+  }
+
+  async function postFramesForGif(frames, filename, durationMs = 120) {
+    const resp = await fetch(`${API_URL}/api/v1/structure/export-gif`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        frames,
+        duration_ms: durationMs,
+        loop: 0,
+        filename,
+      }),
+    });
+    if (!resp.ok) {
+      const errData = await safeParseJson(resp);
+      throw new Error(errData.detail || `GIF export failed (HTTP ${resp.status}).`);
+    }
+    const blob = await resp.blob();
+    downloadBlob(blob, filename);
+  }
+
+  if (structSpinToggleBtn) {
+    structSpinToggleBtn.addEventListener("click", () => {
+      if (structSpinActive) stopStructSpin();
+      else startStructSpin();
+    });
+  }
+  if (structTourToggleBtn) {
+    structTourToggleBtn.addEventListener("click", () => {
+      if (structTourActive) {
+        stopStructTour();
+        _setMotionCaption("", false);
+      } else {
+        startStructTour();
+      }
+    });
+  }
+  if (structMotionSpeedSelect) {
+    structMotionSpeedSelect.addEventListener("change", () => {
+      if (structTourActive) {
+        stopStructTour();
+        startStructTour();
+      }
+    });
+  }
+
+  if (structExportWebmBtn) {
+    structExportWebmBtn.addEventListener("click", async () => {
+      if (structExportBusy) return;
+      if (!structViewer) {
+        _setMotionCaption("Load a 3D structure first before exporting WebM video.");
+        return;
+      }
+      const canvas = structViewerBox && structViewerBox.querySelector("canvas");
+      if (!canvas || typeof canvas.captureStream !== "function" || typeof window.MediaRecorder === "undefined") {
+        _setMotionCaption("WebM video recording is not supported in this browser (requires canvas.captureStream + MediaRecorder). Use Export GIF or Save PNG instead.");
+        return;
+      }
+      const candidates = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+      const mimeType = candidates.find((m) => {
+        try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
+      });
+      if (!mimeType) {
+        _setMotionCaption("This browser does not advertise WebM MediaRecorder codec support. Use Export GIF or Save PNG instead.");
+        return;
+      }
+      structExportBusy = true;
+      structExportWebmBtn.disabled = true;
+      stopStructMotion();
+      _setMotionCaption("Recording 4-second 3D turntable WebM loop...");
+
+      try {
+        const stream = canvas.captureStream(24);
+        const recorder = new MediaRecorder(stream, { mimeType });
+        const chunks = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+        const finished = new Promise((resolve) => { recorder.onstop = resolve; });
+        recorder.start();
+
+        const durationMs = 4000;
+        const startTs = performance.now();
+        let prevTs = startTs;
+        await new Promise((resolve) => {
+          const step = (ts) => {
+            const elapsed = ts - startTs;
+            const dt = Math.min((ts - prevTs) / 1000, 0.1);
+            prevTs = ts;
+            try {
+              structViewer.rotate((360 / (durationMs / 1000)) * dt, "y");
+              structViewer.render();
+            } catch (_) {}
+            if (elapsed < durationMs) requestAnimationFrame(step);
+            else resolve();
+          };
+          requestAnimationFrame(step);
+        });
+        recorder.stop();
+        await finished;
+        const base = (lastStructData && lastStructData.pdb_id ? lastStructData.pdb_id : "structure").replace(/[^a-zA-Z0-9_-]/g, "_");
+        downloadBlob(new Blob(chunks, { type: mimeType }), `sutra_${base}_turntable.webm`);
+        _setMotionCaption("WebM video exported (static experimental/fixture coordinates).");
+      } catch (err) {
+        _setMotionCaption(`WebM export failed: ${err.message}. Try Export GIF instead.`);
+      } finally {
+        structExportBusy = false;
+        structExportWebmBtn.disabled = false;
+      }
+    });
+  }
+
+  if (structExportGifBtn) {
+    structExportGifBtn.addEventListener("click", async () => {
+      if (structExportBusy) return;
+      if (!structViewer) {
+        _setMotionCaption("Load a 3D structure first before exporting GIF.");
+        return;
+      }
+      structExportBusy = true;
+      structExportGifBtn.disabled = true;
+      stopStructMotion();
+
+      const totalFrames = 20;
+      const degStep = 360 / totalFrames;
+      const frames = [];
+      try {
+        for (let i = 0; i < totalFrames; i++) {
+          _setMotionCaption(`Capturing GIF frame ${i + 1}/${totalFrames}...`);
+          structViewer.render();
+          const pngUrl = await captureStructFrameDataUrl(520);
+          frames.push(pngUrl);
+          structViewer.rotate(degStep, "y");
+        }
+        structViewer.render();
+        _setMotionCaption("Encoding animated GIF on backend...");
+        const base = (lastStructData && lastStructData.pdb_id ? lastStructData.pdb_id : "structure").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const speed = _getMotionSpeed();
+        const durationMs = Math.max(50, Math.round(140 / speed));
+        await postFramesForGif(frames, `sutra_${base}_turntable.gif`, durationMs);
+        _setMotionCaption(`Animated GIF exported (${totalFrames} frames, static coordinates).`);
+      } catch (err) {
+        _setMotionCaption(`GIF export failed: ${err.message}`);
+      } finally {
+        structExportBusy = false;
+        structExportGifBtn.disabled = false;
       }
     });
   }
@@ -6694,6 +7057,7 @@
   }
 
   function clearStructureView() {
+    stopStructMotion();
     lastStructData = null;
     lastStructText = "";
     lastStructFormat = "pdb";

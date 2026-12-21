@@ -959,3 +959,28 @@ def test_align_api_errors():
         data={"sequence_a": "A" * 5001, "sequence_b": "ACGT", "mode": "global"},
     ).status_code == 400
 
+
+def test_structure_export_gif_endpoint():
+    """Verify bounded /api/v1/structure/export-gif returns real GIF bytes and enforces guards."""
+    import base64
+    import io
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGBA", (16, 16), (34, 197, 94, 255)).save(buf, format="PNG")
+    frame = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+    ok = client.post(
+        "/api/v1/structure/export-gif",
+        json={"frames": [frame, frame], "duration_ms": 100, "filename": "test_spin.gif"},
+    )
+    assert ok.status_code == 200
+    assert ok.headers["content-type"] == "image/gif"
+    assert ok.content[:6] in (b"GIF89a", b"GIF87a")
+
+    bad = client.post(
+        "/api/v1/structure/export-gif",
+        json={"frames": ["data:image/png;base64,NOTVALID!!!"]},
+    )
+    assert bad.status_code == 400
+

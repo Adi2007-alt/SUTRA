@@ -1372,6 +1372,72 @@ def explain_structure_endpoint(req: StructureExplainRequest) -> dict:
     )
 
 
+@app.post("/api/v1/structure/export-gif")
+async def export_structure_gif_endpoint(request: Request) -> Response:
+    """Assemble validated PNG data-URL frames into a bounded animated GIF."""
+    from structure.gif_export import (
+        MAX_GIF_PAYLOAD_BYTES,
+        GifExportError,
+        GifExportUnavailableError,
+        GifPayloadTooLargeError,
+        assemble_gif_from_data_urls,
+    )
+
+    cl_header = request.headers.get("content-length")
+    if cl_header:
+        try:
+            if int(cl_header) > MAX_GIF_PAYLOAD_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"GIF request payload exceeds {MAX_GIF_PAYLOAD_BYTES // (1024 * 1024)} MB limit.",
+                )
+        except ValueError:
+            pass
+
+    raw_body = await request.body()
+    if len(raw_body) > MAX_GIF_PAYLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"GIF request payload exceeds {MAX_GIF_PAYLOAD_BYTES // (1024 * 1024)} MB limit.",
+        )
+
+    try:
+        payload = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Request body must be valid UTF-8 JSON.") from exc
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Request body must be a JSON object.")
+
+    frames = payload.get("frames")
+    duration_ms = payload.get("duration_ms", 120)
+    loop = payload.get("loop", 0)
+    raw_name = payload.get("filename", "sutra_animation.gif")
+    safe_base = _sanitize_upload_filename(str(raw_name), fallback="sutra_animation.gif")
+    safe_base = re.sub(r"[^A-Za-z0-9_.-]", "_", safe_base)
+    if not safe_base.lower().endswith(".gif"):
+        safe_base = f"{safe_base}.gif"
+
+    try:
+        gif_bytes = assemble_gif_from_data_urls(
+            frames=frames,
+            duration_ms=duration_ms,
+            loop=loop,
+        )
+    except GifExportUnavailableError as exc:
+        raise HTTPException(status_code=501, detail=str(exc)) from exc
+    except GifPayloadTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except GifExportError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return Response(
+        content=gif_bytes,
+        media_type="image/gif",
+        headers={"Content-Disposition": f'attachment; filename="{safe_base}"'},
+    )
+
+
 @app.post("/api/v1/structure/map-sequence")
 async def map_sequence_to_structure_endpoint(
     protein_sequence: str = Form(...),

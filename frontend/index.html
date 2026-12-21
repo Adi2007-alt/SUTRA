@@ -3487,6 +3487,24 @@
             <div id="structBaseFilterInfo" style="color:#334155; font-size:11.5px;"></div>
           </div>
 
+          <div id="structMotionBar" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:5px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; margin-bottom:6px; font-size:11.5px;">
+            <strong style="color:#1e3a8a;">3D Motion:</strong>
+            <button type="button" class="export-btn" id="structSpinToggleBtn" style="padding:3px 9px; font-size:11.5px;">Play Rotation</button>
+            <button type="button" class="export-btn" id="structTourToggleBtn" style="padding:3px 9px; font-size:11.5px;">Focus Tour</button>
+            <label style="display:inline-flex; align-items:center; gap:3px; color:#1e3a8a;">
+              Speed:
+              <select id="structMotionSpeedSelect" class="form-select" style="padding:2px 6px; font-size:11.5px;" aria-label="Motion Speed">
+                <option value="1" selected>1&times;</option>
+                <option value="2">2&times;</option>
+                <option value="4">4&times;</option>
+              </select>
+            </label>
+            <button type="button" class="export-btn" id="structExportWebmBtn" style="padding:3px 9px; font-size:11.5px;" title="Record a 4-second rotating WebM loop directly from the 3D canvas">Export Video (WebM)</button>
+            <button type="button" class="export-btn" id="structExportGifBtn" style="padding:3px 9px; font-size:11.5px;" title="Capture 20 PNG frames and assemble a bounded animated GIF via backend">Export GIF</button>
+            <span class="prov-badge prov-computed" style="font-size:10.5px;">3D Viewer Motion (static experimental/fixture coordinates &mdash; not a real molecular dynamics simulation)</span>
+          </div>
+          <div id="structMotionCaption" class="info-callout" style="display:none; margin-bottom:6px; font-size:12px;"></div>
+
           <div id="structVisibilityPanel" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:5px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px; font-size:11.5px;">
             <strong>Show:</strong>
             <label style="display:inline-flex; align-items:center; gap:3px;"><input type="checkbox" id="structVisProtein" checked> Protein</label>

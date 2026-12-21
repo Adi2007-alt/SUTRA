@@ -32,6 +32,16 @@ from structure.bio_explain import (
     DEFAULT_DISCLAIMER,
     explain_structure_part,
 )
+from structure.gif_export import (
+    MAX_GIF_DIMENSION,
+    MAX_GIF_FRAMES,
+    MAX_GIF_PAYLOAD_BYTES,
+    GifExportError,
+    GifExportUnavailableError,
+    GifPayloadTooLargeError,
+    assemble_gif_from_data_urls,
+    is_pillow_available,
+)
 
 __all__ = [
     "ChainInfo",
@@ -53,4 +63,12 @@ __all__ = [
     "calculate_distance",
     "DEFAULT_DISCLAIMER",
     "explain_structure_part",
+    "MAX_GIF_DIMENSION",
+    "MAX_GIF_FRAMES",
+    "MAX_GIF_PAYLOAD_BYTES",
+    "GifExportError",
+    "GifExportUnavailableError",
+    "GifPayloadTooLargeError",
+    "assemble_gif_from_data_urls",
+    "is_pillow_available",
 ]

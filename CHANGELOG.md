@@ -3,6 +3,18 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.0.0] — 2026-12-22 (M-RELEASE-HARDENING)
+
+### Added & Changed
+- **M-RELEASE-HARDENING**:
+  - Added static integrity, architecture, service-worker, and privacy/secret audit script `scripts/audit_sutra.py` covering all 15 pure-Python engine packages (`assistant` added to `tests/test_architecture.py`), frontend IDs, `aria-controls`, `getElementById`, `escHtml`, `sw.js` precache, route order, and tracked-file privacy scan.
+  - Fixed a real bug caught by v1.0.0 hardening tests: `assistant/engine.py` called `generate_biological_story(focus=...)` instead of `entity_query=...`.
+  - Added `tests/test_v1_e2e_hardening.py` covering v0.15/v0.16/v0.17 edge cases and a full end-to-end journey (`FASTQ QC -> Restriction/Primers -> Damage -> Phylogeny -> Project Archive -> Report Center -> Grounded Assistant`).
+  - Added `Dockerfile` (non-root user, `/api/v1/health` healthcheck), `docker-compose.yml`, `.dockerignore`, and executable `scripts/start_sutra.sh` (port-check safe launcher).
+  - Updated `.github/workflows/ci.yml` to run `python scripts/audit_sutra.py`.
+  - Rewrote `README.md` accurately for SŪTRA v1.0.0 (architecture, CLI, 15 modules, import/export matrix, optional dependencies, honest limitations).
+  - Bumped `SUTRA_VERSION` to `1.0.0` and Service Worker to `sutra-app-shell-v29` (`498 passed, 1 warning`).
+
 ## [0.22.0] — 2026-12-22 (M-ASSISTANT-R-CLI-SCALE)
 
 ### Added & Changed

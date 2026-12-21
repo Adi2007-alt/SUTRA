@@ -97,7 +97,7 @@ def ask_sutra(
     if "trace" in q or "story" in q or ("insulin" in q and any(w in q for w in ("organism", "pathway", "cell", "gene"))):
         focus = "insulin" if "insulin" in q else ("dna" if "dna" in q else "insulin")
         try:
-            story = generate_biological_story(focus=focus, session_context=ctx)
+            story = generate_biological_story(entity_query=focus, session_context=ctx)
             summary = story.get("summary") or story.get("title") or ""
             steps = story.get("steps") or story.get("narrative") or []
             if isinstance(steps, list) and steps:

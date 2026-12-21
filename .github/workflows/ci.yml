@@ -38,3 +38,6 @@ jobs:
 
       - name: Check frontend JavaScript syntax
         run: node --check frontend/app.js
+
+      - name: Run SŪTRA static & architecture integrity audit
+        run: python scripts/audit_sutra.py

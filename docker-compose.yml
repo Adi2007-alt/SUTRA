@@ -1,0 +1,14 @@
+services:
+  sutra:
+    build: .
+    container_name: sutra-workbench
+    ports:
+      - "8000:8000"
+    environment:
+      - SUTRA_DB_CACHE_PATH=/app/data/sutra_cache.sqlite
+    volumes:
+      - sutra_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  sutra_data:

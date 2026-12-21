@@ -27,6 +27,7 @@ ENGINE_PACKAGES = (
     "databases",
     "visualization",
     "reporting",
+    "assistant",
 )
 FORBIDDEN_IMPORTS = {"fastapi", "starlette", "uvicorn"}
 

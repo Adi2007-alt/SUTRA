@@ -337,7 +337,18 @@ Every new engine module needs, before merge:
 - [DONE] **Benchmark Engine** (`core/benchmark.py`): Bounded runtime & `tracemalloc` peak heap measurements.
 - [DONE] SW `v28`, `SUTRA_VERSION` `0.22.0` (493 tests passing).
 
-## Recommended next milestone (v1.0.0)
+## Completed in v1.0.0 (M-RELEASE-HARDENING)
+
+- [DONE] **Static Integrity & Privacy Audit** (`scripts/audit_sutra.py`) + `assistant` added to `tests/test_architecture.py` (15 pure-Python engine packages, 0 layer violations).
+- [DONE] **Deeper QA & E2E Journey** (`tests/test_v1_e2e_hardening.py`) + fixed `assistant/engine.py` `generate_biological_story(entity_query=...)` bug.
+- [DONE] **Containerization & Launcher**: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `scripts/start_sutra.sh`.
+- [DONE] **CI & Docs**: `.github/workflows/ci.yml`, `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `SUTRA_VERSION` `1.0.0`, SW `v29`.
+
+## Post-v1.0.0 Future Directions (Non-Goals for v1.0.0)
+
+- Optional `pysam`/htslib adapter for binary BAM/CRAM decoding.
+- Optional nearest-neighbor primer thermodynamics (`SantaLucia` / Primer3) & maximum-likelihood phylogeny wrappers (IQ-TREE/RAxML) when external binaries are supplied.
+- Optional live-browser Playwright visual regression suite in CI.
 
 **M-CHEMISTRY-VIZ / M-BATCH-SCALE / M-KNOWLEDGE-GRAPH.**
 

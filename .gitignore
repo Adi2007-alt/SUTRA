@@ -10,3 +10,4 @@ data/*.sqlite*
 *.sqlite*
 *.db
 *.log
+reports_afk/

@@ -98,8 +98,11 @@ def test_v12_clear_controls_learn_mode_and_version():
 
     html = HTML_PATH.read_text(encoding="utf-8")
     sw = (ROOT / "frontend" / "sw.js").read_text(encoding="utf-8")
-    assert SUTRA_VERSION in ("0.12.0", "0.13.0")
-    assert "sutra-app-shell-v19" in sw
+    import re
+    ver_parts = tuple(int(x) for x in SUTRA_VERSION.split("."))
+    assert ver_parts >= (0, 12, 0), f"Expected SUTRA_VERSION >= 0.12.0, got {SUTRA_VERSION}"
+    sw_match = re.search(r"sutra-app-shell-v(\d+)", sw)
+    assert sw_match and int(sw_match.group(1)) >= 18, "Expected sw.js cache >= v18"
 
     expected_ids = [
         "resetWorkspaceBtn",

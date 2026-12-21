@@ -2335,6 +2335,180 @@ async def compare_universal_endpoint(request: Request) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+# =========================================================================
+# M-DAMAGE-REPAIR (v0.14.0): Computational DNA Damage & Repair Lab
+# =========================================================================
+
+def _strip_fasta_header(raw_text: str, default_id: str = "INPUT_DNA") -> tuple[str, str]:
+    """Extract first FASTA record (id, sequence) or return raw sequence."""
+    text = (raw_text or "").strip()
+    if not text:
+        return default_id, ""
+    if text.startswith(">"):
+        lines = text.splitlines()
+        header = lines[0][1:].strip()
+        seq_id = header.split()[0] if header else default_id
+        seq_lines = []
+        for ln in lines[1:]:
+            if ln.strip().startswith(">"):
+                break
+            seq_lines.append(ln.strip())
+        return seq_id, "".join(seq_lines)
+    return default_id, "".join(text.split())
+
+
+def _resolve_dna_payload(
+    raw_seq: Optional[str],
+    library_id: Optional[str],
+    default_id: str = "INPUT_DNA",
+) -> tuple[str, str]:
+    """Resolve DNA sequence and identifier from raw/FASTA text or Data Library ID."""
+    if library_id:
+        store = get_default_store()
+        try:
+            ds = store.get_dataset(str(library_id))
+        except DatasetNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=f"Library item not found: {exc}") from exc
+        content = ds.get("content_text") or ""
+        fallback_id = ds.get("accession") or ds.get("label") or str(library_id)
+        seq_id, seq = _strip_fasta_header(content, fallback_id)
+        return seq_id, seq
+    if raw_seq is None or not str(raw_seq).strip():
+        raise HTTPException(status_code=400, detail="DNA input is required (sequence, fasta, or library_id).")
+    return _strip_fasta_header(str(raw_seq), default_id)
+
+
+@app.get("/api/v1/damage/catalog")
+def get_damage_catalog():
+    """Return all computational DNA damage types, repair pathways, and disclaimers."""
+    from damage import (
+        DAMAGE_DISCLAIMER,
+        EVIDENCE_TYPE,
+        list_damage_catalog,
+        list_repair_catalog,
+    )
+
+    return {
+        "schema_version": "1.0",
+        "evidence_type": EVIDENCE_TYPE,
+        "disclaimer": DAMAGE_DISCLAIMER,
+        "damage_types": list_damage_catalog(),
+        "repair_pathways": list_repair_catalog(),
+    }
+
+
+@app.post("/api/v1/damage/simulate")
+def simulate_damage_endpoint(payload: dict[str, Any] = Body(...)):
+    """Simulate sequence-level DNA damage and optional downstream consequence."""
+    from damage import run_damage_repair_pipeline
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Request body must be a JSON object.")
+
+    raw_seq = payload.get("sequence") or payload.get("dna") or payload.get("fasta")
+    library_id = payload.get("library_id")
+    default_id = str(payload.get("sequence_id") or "INPUT_DNA")
+    seq_id, dna_seq = _resolve_dna_payload(raw_seq, library_id, default_id=default_id)
+    if payload.get("sequence_id"):
+        seq_id = str(payload["sequence_id"])
+
+    damage_type = str(payload.get("damage_type") or "uv_pyrimidine_dimer")
+    intensity = str(payload.get("intensity") or "medium")
+    seed = payload.get("seed", 42)
+    if seed is not None:
+        try:
+            seed = int(seed)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="seed must be an integer.") from exc
+
+    positions = payload.get("positions")
+    if positions is not None and not isinstance(positions, list):
+        raise HTTPException(status_code=400, detail="positions must be a list of 1-based integers.")
+
+    genetic_code = payload.get("genetic_code", 1)
+    try:
+        genetic_code = int(genetic_code)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="genetic_code must be an integer.") from exc
+
+    repair_pathway = payload.get("repair_pathway")
+    if repair_pathway is not None:
+        repair_pathway = str(repair_pathway).strip() or None
+
+    try:
+        return run_damage_repair_pipeline(
+            dna_sequence=dna_seq,
+            damage_type=damage_type,
+            intensity=intensity,
+            seed=seed,
+            positions=positions,
+            repair_pathway=repair_pathway,
+            genetic_code=genetic_code,
+            sequence_id=seq_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/damage/repair")
+def simulate_repair_endpoint(payload: dict[str, Any] = Body(...)):
+    """Apply a conceptual DNA repair pathway to damaged DNA and lesions."""
+    from damage import simulate_dna_repair
+    from damage.pipeline import _build_consequence_chain, _context_note
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Request body must be a JSON object.")
+
+    orig_raw = payload.get("original_sequence")
+    dmg_raw = payload.get("damaged_sequence")
+    if not orig_raw or not dmg_raw:
+        raise HTTPException(status_code=400, detail="original_sequence and damaged_sequence are required.")
+    _, orig_seq = _strip_fasta_header(str(orig_raw), "WT")
+    _, dmg_seq = _strip_fasta_header(str(dmg_raw), "DAMAGED")
+
+    lesions = payload.get("lesions")
+    if lesions is None:
+        lesions = []
+    if not isinstance(lesions, list):
+        raise HTTPException(status_code=400, detail="lesions must be a list of lesion objects.")
+
+    pathway = str(payload.get("pathway") or "AUTO")
+    seed = payload.get("seed", 42)
+    if seed is not None:
+        try:
+            seed = int(seed)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="seed must be an integer.") from exc
+
+    genetic_code = payload.get("genetic_code", 1)
+    try:
+        genetic_code = int(genetic_code)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="genetic_code must be an integer.") from exc
+
+    try:
+        repair_res = simulate_dna_repair(
+            original_sequence=orig_seq,
+            damaged_sequence=dmg_seq,
+            lesions=lesions,
+            pathway=pathway,
+            seed=seed,
+        )
+        before_cons = _build_consequence_chain(orig_seq, dmg_seq, "DAMAGED", genetic_code)
+        after_cons = _build_consequence_chain(
+            orig_seq, repair_res["repaired_sequence"], f"REPAIRED_{repair_res['pathway']}", genetic_code
+        )
+        dtype = lesions[0].get("damage_type", "dna_lesion") if lesions else "none"
+        return {
+            "repair": repair_res,
+            "before_consequence": {k: v for k, v in before_cons.items() if k != "mutation_result"},
+            "after_consequence": {k: v for k, v in after_cons.items() if k != "mutation_result"},
+            "context_note": _context_note(dtype, after_cons["consequence_class"], repair_res["fidelity_status"]),
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

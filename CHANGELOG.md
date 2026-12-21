@@ -3,6 +3,16 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.14.0] — 2026-12-21 (M-DAMAGE-REPAIR)
+
+### Added & Changed
+- **M-DAMAGE-REPAIR**: Added pure-Python `damage/` package (`models.py`, `repair.py`, `pipeline.py`) with zero web-framework imports (AST boundary enforced in `tests/test_architecture.py`). Models physical damage (UV pyrimidine dimers, ionizing break/deletion, SSB, DSB), chemical damage (alkylation O6-meG, oxidation 8-oxoG, deamination C→T/CpG/A→G, interstrand crosslink), and replication errors (mismatch, homopolymer slippage indel) with deterministic seeding and SHA-256 provenance.
+- Added conceptual repair pathways (`BER`, `NER`, `MMR`, `HR`, `NHEJ`) with step-by-step timelines, fidelity outcomes (`restored`, `error_introduced`, `unresolved`), and end-to-end consequence chain reusing `mutation/` and `protein/`. All outputs tagged `evidence_type: "educational_simulation"`.
+- Added FastAPI endpoints `GET /api/v1/damage/catalog`, `POST /api/v1/damage/simulate`, and `POST /api/v1/damage/repair`.
+- Added **Damage & Repair** tab with lesion track, clickable repair pathway selector, offline inline-SVG step animation (`Play/Pause/Prev/Next/Reset`, `1×`/`2×`/`4×`, `prefers-reduced-motion`), before/after mRNA/protein diff cards, JSON export, Clear Tab, and handoffs to Mutation Lab, Protein Explorer, and Compare.
+- Added `.gitignore` rule for `reports_afk/`. Relaxed `tests/test_v12_audit.py` version/SW assertions to semver `>= 0.12.0` / `>= v18`.
+- Bumped `SUTRA_VERSION` to `0.14.0` and Service Worker to `sutra-app-shell-v20` (434 tests passing).
+
 ## [0.13.0] — 2026-12-21 (M-STRUCT-STYLE-FIX, M-STRUCT-MOTION-EXPORT, M-BIO-PROCESS-ANIM)
 
 ### Added & Changed

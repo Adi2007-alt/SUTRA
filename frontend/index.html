@@ -57,19 +57,142 @@
   }
   .container { max-width: 1280px; margin: 0 auto; padding: 18px 20px; }
 
-  /* Top-level Navigation */
+  /* Top-level Navigation — clean balanced wrapping pills */
   .main-nav {
     display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 2px;
-    margin-bottom: 18px;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 4px;
+    margin-bottom: 16px;
     border-bottom: 2px solid #dfe4ea;
-    padding-bottom: 0;
-    scrollbar-width: thin;
+    padding: 4px 0 8px;
   }
-  .main-nav::-webkit-scrollbar { height: 5px; }
-  .main-nav::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  .main-nav .nav-btn {
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .sub-nav-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .sub-nav-btn {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .sub-nav-btn:hover { background: #e2e8f0; }
+  .sub-nav-btn.active {
+    background: #1a56db;
+    color: #ffffff;
+    border-color: #1a56db;
+  }
+  .prov-sim { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+  .damage-pathway-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .damage-pw-card {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.12s ease;
+  }
+  .damage-pw-card:hover { border-color: #2563eb; background: #eff6ff; }
+  .damage-pw-card.active { border-color: #1d4ed8; background: #dbeafe; }
+  .damage-track-seq {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.9;
+    word-break: break-all;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .lesion-hit {
+    background: #fecaca;
+    color: #991b1b;
+    border-bottom: 2px solid #dc2626;
+    border-radius: 2px;
+    padding: 0 1px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .lesion-hit-break {
+    background: #fde68a;
+    color: #92400e;
+    border-bottom: 2px solid #d97706;
+    border-radius: 2px;
+    padding: 0 1px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .svg-anim-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .svg-anim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .svg-step-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid #94a3b8;
+    background: #e2e8f0;
+    cursor: pointer;
+    padding: 0;
+  }
+  .svg-step-dot.active { background: #1d4ed8; border-color: #1d4ed8; }
+  .bio-thread-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #475569;
+    margin-bottom: 12px;
+    padding: 5px 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+  }
+  .bio-thread-link {
+    background: none;
+    border: none;
+    color: #1d4ed8;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .bio-thread-link:hover { background: #dbeafe; }
 
   /* Inline link-style buttons */
   .link-btn {
@@ -2165,6 +2288,7 @@
     <button class="nav-btn" id="navCodonBtn" role="tab" aria-selected="false" aria-controls="viewCodons" data-view="codons" tabindex="-1">Codon Explorer</button>
     <button class="nav-btn" id="navRnaBtn" role="tab" aria-selected="false" aria-controls="viewRna" data-view="rna" tabindex="-1">Central Dogma / RNA</button>
     <button class="nav-btn" id="navMutationBtn" role="tab" aria-selected="false" aria-controls="viewMutation" data-view="mutation" tabindex="-1">Mutation Lab</button>
+    <button class="nav-btn" id="navDamageBtn" role="tab" aria-selected="false" aria-controls="viewDamage" data-view="damage" tabindex="-1">Damage &amp; Repair</button>
     <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" tabindex="-1">Protein Explorer</button>
     <button class="nav-btn" id="navStructureBtn" role="tab" aria-selected="false" aria-controls="viewStructure" data-view="structure" tabindex="-1">Structure 3D</button>
     <button class="nav-btn" id="navDatabasesBtn" role="tab" aria-selected="false" aria-controls="viewDatabases" data-view="databases" tabindex="-1">Databases</button>
@@ -4062,6 +4186,148 @@
             <tr><td colspan="8" style="text-align:center; color:#64748b; padding:16px;">No datasets stored yet.</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DNA Damage & Repair Lab View (v0.14.0 M-DAMAGE-REPAIR) -->
+  <div id="viewDamage" class="view-panel" role="tabpanel" aria-labelledby="navDamageBtn" style="display:none;">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Damage and Repair Reset Controls">
+      <span class="tab-clear-hint">Educational sequence-level DNA damage and repair pathway simulation (BER, NER, MMR, HR, NHEJ).</span>
+      <button type="button" class="btn-clear-soft" id="clearDamageBtn">Clear Tab</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0; font-size:18px;">DNA Damage &amp; Repair Lab</h2>
+          <p class="learn-hint" style="margin:4px 0 0; font-size:12.5px; color:#475569;">
+            Model physical, chemical, and replication lesions on a DNA sequence, then test conceptual repair pathways and inspect downstream mRNA/protein effects.
+          </p>
+        </div>
+        <span class="prov-badge prov-sim" title="Conceptual sequence-level teaching simulation">EDUCATIONAL SIMULATION</span>
+      </div>
+
+      <details class="method-card-learn" style="margin-bottom:12px;">
+        <summary>How was this calculated? (Damage models, seeds &amp; limitations)</summary>
+        <ul style="margin:6px 0 0; padding-left:18px; font-size:12px;">
+          <li><strong>Deterministic seeding:</strong> Supplying the same integer <code>seed</code> reproduces identical lesion positions and conceptual changes, tracked with SHA-256 input hashes.</li>
+          <li><strong>Lesion motifs:</strong> UV dimers target <code>TT/TC/CT/CC</code>; oxidation/alkylation target <code>G</code>; deamination prefers <code>CpG</code> then <code>C/A</code>; crosslinking targets <code>CG/GC</code>; slippage targets homopolymers (<code>&ge;3</code> identical bases).</li>
+          <li><strong>Repair honesty:</strong> BER/NER/MMR/HR conceptually restore canonical lesions from an intact template; NHEJ illustrates error-prone end-joining indel risk. Mismatched pathways leave lesions unresolved.</li>
+          <li><strong>Not simulated:</strong> Real chemical reaction kinetics, molecular dynamics, chromatin state, clinical pathogenicity, or proven disease causation.</li>
+        </ul>
+      </details>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; align-items:center;">
+        <button type="button" class="export-btn" id="dmgLoadInsulinBtn">Load Starter Insulin CDS (Human INS)</button>
+        <button type="button" class="export-btn" id="dmgLoadHomopolymerBtn">Load Slippage Test Motif</button>
+        <button type="button" class="export-btn" id="dmgExportJsonBtn" disabled>Export JSON</button>
+      </div>
+
+      <label for="dmgSeqInput" style="font-size:12px; font-weight:600; color:#334155; display:block; margin-bottom:4px;">DNA Sequence (5'→3' or FASTA)</label>
+      <textarea id="dmgSeqInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste DNA sequence (ATG...) or FASTA here..."></textarea>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-top:10px;">
+        <div>
+          <label for="dmgTypeSelect" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Damage Type</label>
+          <select id="dmgTypeSelect" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            <option value="uv_pyrimidine_dimer">UV Pyrimidine Dimer (physical)</option>
+            <option value="oxidation">Oxidation / 8-oxoG (chemical)</option>
+            <option value="alkylation">Alkylation / O6-meG (chemical)</option>
+            <option value="deamination">Deamination C→T / CpG / A→G</option>
+            <option value="crosslinking">Interstrand Crosslink CG/GC</option>
+            <option value="ionizing_break_deletion">Ionizing Break / Deletion</option>
+            <option value="ssb">Single-Strand Break (SSB)</option>
+            <option value="dsb">Double-Strand Break (DSB)</option>
+            <option value="replication_mismatch">Replication Mismatch</option>
+            <option value="replication_slippage_indel">Homopolymer Slippage Indel</option>
+          </select>
+        </div>
+        <div>
+          <label for="dmgIntensitySelect" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Intensity</label>
+          <select id="dmgIntensitySelect" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            <option value="low">Low (1 site)</option>
+            <option value="medium" selected>Medium (2 sites)</option>
+            <option value="high">High (4 sites)</option>
+          </select>
+        </div>
+        <div>
+          <label for="dmgSeedInput" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Deterministic Seed</label>
+          <input type="number" id="dmgSeedInput" value="42" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+        </div>
+        <div>
+          <label for="dmgGeneticCode" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Genetic Code</label>
+          <select id="dmgGeneticCode" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            <option value="1" selected>Table 1 — Standard</option>
+            <option value="2">Table 2 — Vertebrate Mito</option>
+            <option value="11">Table 11 — Bacterial/Plastid</option>
+          </select>
+        </div>
+        <div>
+          <label for="dmgPositionsInput" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Optional 1-based Positions</label>
+          <input type="text" id="dmgPositionsInput" placeholder="e.g. 12, 25 (optional)" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center;">
+        <button type="button" id="dmgRunBtn" class="btn-primary">Simulate Damage</button>
+        <span id="dmgStatus" style="font-size:12px; color:#475569;"></span>
+      </div>
+      <div id="dmgError" class="error-msg" style="display:none; margin-top:8px;"></div>
+    </div>
+
+    <div id="dmgResultsArea" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <h3 style="margin:0; font-size:15px;">1. Lesion Track Along DNA Sequence</h3>
+          <span id="dmgMetaBadge" style="font-size:11px; color:#475569;"></span>
+        </div>
+        <div id="dmgLesionTrack" class="damage-track-seq"></div>
+        <div id="dmgLesionTable" style="margin-top:10px; overflow-x:auto;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px; font-size:15px;">2. Conceptual DNA Repair Pathway</h3>
+        <p class="learn-hint" style="margin:0 0 8px; font-size:12px; color:#475569;">Click a repair pathway to test how it responds to the simulated lesion(s). Compare <strong>HR</strong> (high-fidelity) vs. <strong>NHEJ</strong> (error-prone) on DSBs.</p>
+        <div id="dmgRepairCards" class="damage-pathway-grid"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px;">
+          <button type="button" id="dmgRunRepairBtn" class="btn-primary">Apply Selected Repair Pathway</button>
+          <span id="dmgRepairOutcomeBadge" class="prov-badge prov-computed" style="display:none;"></span>
+        </div>
+
+        <div class="svg-anim-box" style="margin-top:12px;">
+          <div style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">
+            Step-by-Step Repair Animation <span class="prov-badge prov-sim" style="margin-left:6px;">CONCEPTUAL</span>
+          </div>
+          <div id="dmgAnimStage"></div>
+          <div id="dmgAnimCaption" style="font-size:12px; color:#334155; margin-top:6px; min-height:32px;"></div>
+          <div class="svg-anim-controls">
+            <button type="button" class="export-btn" id="dmgAnimPrevBtn">&laquo; Prev</button>
+            <button type="button" class="export-btn" id="dmgAnimPlayBtn">Play</button>
+            <button type="button" class="export-btn" id="dmgAnimNextBtn">Next &raquo;</button>
+            <button type="button" class="export-btn" id="dmgAnimResetBtn">Reset</button>
+            <select id="dmgAnimSpeed" style="padding:4px 6px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;">
+              <option value="1">1&times;</option>
+              <option value="2">2&times;</option>
+              <option value="4">4&times;</option>
+            </select>
+            <div id="dmgAnimDots" style="display:inline-flex; gap:5px; margin-left:6px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <h3 style="margin:0; font-size:15px;">3. Before / After Central Dogma Diff &amp; Consequence</h3>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="export-btn" id="dmgSendMutationBtn">Open in Mutation Lab</button>
+            <button type="button" class="export-btn" id="dmgSendProteinBtn">Open in Protein Explorer</button>
+            <button type="button" class="export-btn" id="dmgSendCompareBtn">Open in Compare</button>
+          </div>
+        </div>
+        <div id="dmgDiffCards"></div>
+        <div id="dmgConsequenceBox" style="margin-top:10px;"></div>
+        <div id="dmgContextBox" style="margin-top:10px; font-size:12px; color:#334155; background:#f8fafc; border-left:3px solid #2563eb; padding:8px 12px; border-radius:4px;"></div>
       </div>
     </div>
   </div>

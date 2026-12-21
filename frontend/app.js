@@ -217,6 +217,7 @@
   const navCodonBtn = document.getElementById("navCodonBtn");
   const navRnaBtn = document.getElementById("navRnaBtn");
   const navMutationBtn = document.getElementById("navMutationBtn");
+  const navDamageBtn = document.getElementById("navDamageBtn");
   const navProteinBtn = document.getElementById("navProteinBtn");
   const navStructureBtn = document.getElementById("navStructureBtn");
   const navDatabasesBtn = document.getElementById("navDatabasesBtn");
@@ -228,6 +229,7 @@
   const viewCodons = document.getElementById("viewCodons");
   const viewRna = document.getElementById("viewRna");
   const viewMutation = document.getElementById("viewMutation");
+  const viewDamage = document.getElementById("viewDamage");
   const viewProtein = document.getElementById("viewProtein");
   const viewStructure = document.getElementById("viewStructure");
   const viewDatabases = document.getElementById("viewDatabases");
@@ -240,6 +242,7 @@
     { name: "codons", btn: navCodonBtn, panel: viewCodons },
     { name: "rna", btn: navRnaBtn, panel: viewRna },
     { name: "mutation", btn: navMutationBtn, panel: viewMutation },
+    { name: "damage", btn: navDamageBtn, panel: viewDamage },
     { name: "protein", btn: navProteinBtn, panel: viewProtein },
     { name: "structure", btn: navStructureBtn, panel: viewStructure },
     { name: "databases", btn: navDatabasesBtn, panel: viewDatabases },
@@ -326,7 +329,7 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (["compare", "codons", "analysis", "rna", "mutation", "protein", "structure", "databases", "history", "library"].includes(hash)) {
+    if (["compare", "codons", "analysis", "rna", "mutation", "damage", "protein", "structure", "databases", "history", "library"].includes(hash)) {
       switchView(hash, false);
     }
   });
@@ -8136,6 +8139,436 @@
   });
 
   // =========================================================================
+  // 8b. DNA Damage & Repair Lab (v0.14.0 M-DAMAGE-REPAIR)
+  // =========================================================================
+
+  const INSULIN_CDS_STARTER =
+    "ATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGGGGACCTGACCCAGCCGCAGCCTTTGTGAACCAACACCTGTGCGGCTCACACCTGGTGGAAGCTCTCTACCTAGTGTGCGGGGAACGAGGCTTCTTCTACACACCCAAGACCCGCCGGGAGGCAGAGGACCTGCAGGTGGGGCAGGTGGAGCTGGGCGGGGGCCCTGGTGCAGGCAGCCTGCAGCCCTTGGCCCTGGAGGGGTCCCTGCAGAAGCGTGGCATTGTGGAACAATGCTGTACCAGCATCTGCTCCCTCTACCAGCTGGAGAACTACTGCAACTAG";
+
+  const REPAIR_PATHWAYS_UI = [
+    { id: "BER", title: "BER", sub: "Base Excision (oxidation, deamination, alkylation, SSB)" },
+    { id: "NER", title: "NER", sub: "Nucleotide Excision (UV dimers, crosslinks)" },
+    { id: "MMR", title: "MMR", sub: "Mismatch Repair (replication errors, indels)" },
+    { id: "HR", title: "HR", sub: "Homologous Recombination (DSB, high-fidelity)" },
+    { id: "NHEJ", title: "NHEJ", sub: "Non-Homologous End Joining (DSB, error-prone)" },
+  ];
+
+  let dmgLastResult = null;
+  let dmgSelectedPathway = "NER";
+  let dmgAnimSteps = [];
+  let dmgAnimIdx = 0;
+  let dmgAnimTimer = null;
+
+  function dmgReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function dmgStopAnim() {
+    if (dmgAnimTimer) {
+      clearInterval(dmgAnimTimer);
+      dmgAnimTimer = null;
+    }
+    const playBtn = document.getElementById("dmgAnimPlayBtn");
+    if (playBtn) playBtn.textContent = "Play";
+  }
+
+  function dmgBuildStepSvg(pathway, stepIdx, status) {
+    const colorMap = {
+      restored: "#16a34a",
+      error_introduced: "#d97706",
+      unresolved: "#dc2626",
+      completed: "#2563eb",
+      warning: "#d97706",
+      skipped: "#94a3b8",
+    };
+    const accent = colorMap[status] || "#2563eb";
+    const isBreak = pathway === "HR" || pathway === "NHEJ";
+    const topBreak = isBreak && stepIdx < 4;
+    const gapColor = stepIdx === 0 ? "#dc2626" : stepIdx === 1 ? "#f59e0b" : stepIdx === 2 ? "#2563eb" : accent;
+    const patchOpacity = stepIdx >= 2 ? "1" : "0.15";
+    const nickLabel = stepIdx === 0 ? "Lesion Detected" : stepIdx === 1 ? "Excision / End Processing" : stepIdx === 2 ? "Template Synthesis" : stepIdx === 3 ? "Ligase Sealing" : ("Outcome: " + String(status || "").replace(/_/g, " ").toUpperCase());
+
+    return `
+      <svg viewBox="0 0 560 120" width="100%" style="max-width:560px; height:auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:6px;" role="img" aria-label="Conceptual ${escHtml(pathway)} repair step">
+        <text x="16" y="22" font-size="12" font-weight="700" fill="#1e293b">${escHtml(pathway)} — Step ${stepIdx + 1}: ${escHtml(nickLabel)}</text>
+        <line x1="20" y1="52" x2="${topBreak ? 245 : 540}" y2="52" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+        ${topBreak ? `<line x1="315" y1="52" x2="540" y2="52" stroke="#334155" stroke-width="5" stroke-linecap="round"/>` : ""}
+        <line x1="20" y1="84" x2="${topBreak ? 245 : 540}" y2="84" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+        ${topBreak ? `<line x1="315" y1="84" x2="540" y2="84" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>` : ""}
+        ${[60, 110, 160, 210, 350, 400, 450, 500].map((x) => `<line x1="${x}" y1="55" x2="${x}" y2="81" stroke="#cbd5e1" stroke-width="2"/>`).join("")}
+        ${stepIdx === 0 ? `<circle cx="280" cy="52" r="11" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="280" y="56" font-size="11" text-anchor="middle" fill="#991b1b" font-weight="700">!</text>` : ""}
+        ${stepIdx === 1 ? `<rect x="245" y="42" width="70" height="20" rx="4" fill="#fef3c7" stroke="#d97706" stroke-dasharray="4,2" stroke-width="2"/><text x="280" y="56" font-size="10" text-anchor="middle" fill="#92400e">Excise</text>` : ""}
+        ${stepIdx >= 2 ? `<rect x="246" y="46" width="68" height="12" rx="3" fill="${gapColor}" opacity="${patchOpacity}"/>` : ""}
+        ${stepIdx === 4 && status === "error_introduced" ? `<text x="280" y="108" font-size="11" text-anchor="middle" fill="#b45309" font-weight="700">Small indel scar introduced (NHEJ error-prone concept)</text>` : ""}
+        ${stepIdx === 4 && status === "restored" ? `<text x="280" y="108" font-size="11" text-anchor="middle" fill="#15803d" font-weight="700">Original sequence conceptually restored</text>` : ""}
+        ${stepIdx === 4 && status === "unresolved" ? `<text x="280" y="108" font-size="11" text-anchor="middle" fill="#b91c1c" font-weight="700">Lesion left unresolved (pathway mismatch)</text>` : ""}
+      </svg>`;
+  }
+
+  function dmgRenderAnimFrame() {
+    const stage = document.getElementById("dmgAnimStage");
+    const cap = document.getElementById("dmgAnimCaption");
+    const dots = document.getElementById("dmgAnimDots");
+    if (!stage || !cap || !dots) return;
+    if (!dmgAnimSteps.length) {
+      stage.innerHTML = `<div style="padding:18px; color:#64748b; font-size:12px;">Simulate damage and apply a repair pathway to animate its conceptual steps.</div>`;
+      cap.textContent = "";
+      dots.innerHTML = "";
+      return;
+    }
+    const clamped = Math.max(0, Math.min(dmgAnimIdx, dmgAnimSteps.length - 1));
+    dmgAnimIdx = clamped;
+    const step = dmgAnimSteps[clamped];
+    stage.innerHTML = dmgBuildStepSvg(dmgSelectedPathway, clamped, step.status);
+    cap.innerHTML = `<strong>${escHtml(step.stage)}:</strong> ${escHtml(step.detail)}`;
+    dots.innerHTML = dmgAnimSteps.map((_, i) => `<button type="button" class="svg-step-dot ${i === clamped ? "active" : ""}" data-dmg-step="${i}" aria-label="Step ${i + 1}"></button>`).join("");
+    dots.querySelectorAll("[data-dmg-step]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dmgStopAnim();
+        dmgAnimIdx = Number(btn.getAttribute("data-dmg-step")) || 0;
+        dmgRenderAnimFrame();
+      });
+    });
+  }
+
+  function dmgRenderRepairCards(recommended) {
+    const container = document.getElementById("dmgRepairCards");
+    if (!container) return;
+    container.innerHTML = REPAIR_PATHWAYS_UI.map((pw) => {
+      const isRec = recommended === pw.id;
+      const isAct = dmgSelectedPathway === pw.id;
+      return `<button type="button" class="damage-pw-card ${isAct ? "active" : ""}" data-dmg-pw="${escHtml(pw.id)}">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:13px; color:#0f172a;">${escHtml(pw.title)}</strong>
+          ${isRec ? `<span class="prov-badge prov-computed" style="font-size:9px;">RECOMMENDED</span>` : ""}
+        </div>
+        <div style="font-size:11px; color:#475569; margin-top:4px;">${escHtml(pw.sub)}</div>
+      </button>`;
+    }).join("");
+    container.querySelectorAll("[data-dmg-pw]").forEach((card) => {
+      card.addEventListener("click", () => {
+        dmgSelectedPathway = card.getAttribute("data-dmg-pw") || "BER";
+        dmgRenderRepairCards(recommended);
+      });
+    });
+  }
+
+  function dmgRenderConsequence(beforeCons, afterCons, repairObj, contextNote) {
+    const diffEl = document.getElementById("dmgDiffCards");
+    const consEl = document.getElementById("dmgConsequenceBox");
+    const ctxEl = document.getElementById("dmgContextBox");
+    if (!diffEl || !consEl || !ctxEl) return;
+    const shown = afterCons || beforeCons;
+    const wtMrna = (shown.wt_mrna || "").slice(0, 90);
+    const resMrna = (shown.result_mrna || "").slice(0, 90);
+    const wtProt = (shown.wt_protein || "").slice(0, 60);
+    const resProt = (shown.result_protein || "").slice(0, 60);
+
+    diffEl.innerHTML = `
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:8px;">
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
+          <div style="font-size:11px; font-weight:700; color:#475569;">mRNA (5'→3' preview)</div>
+          <div class="mono" style="font-size:11px; word-break:break-all; margin-top:4px;"><strong>WT:</strong> ${escHtml(wtMrna)}${(shown.wt_mrna || "").length > 90 ? "…" : ""}</div>
+          <div class="mono" style="font-size:11px; word-break:break-all; color:${shown.changed ? "#b91c1c" : "#15803d"};"><strong>Out:</strong> ${escHtml(resMrna)}${(shown.result_mrna || "").length > 90 ? "…" : ""}</div>
+        </div>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
+          <div style="font-size:11px; font-weight:700; color:#475569;">Protein (preview)</div>
+          <div class="mono" style="font-size:11px; word-break:break-all; margin-top:4px;"><strong>WT:</strong> ${escHtml(wtProt)}${(shown.wt_protein || "").length > 60 ? "…" : ""}</div>
+          <div class="mono" style="font-size:11px; word-break:break-all; color:${shown.changed ? "#b91c1c" : "#15803d"};"><strong>Out:</strong> ${escHtml(resProt)}${(shown.result_protein || "").length > 60 ? "…" : ""}</div>
+        </div>
+      </div>`;
+
+    const d = shown.amino_acid_delta && shown.amino_acid_delta.deltas;
+    const deltaHtml = d
+      ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; font-size:11.5px;">
+          <span class="prov-badge prov-computed">ΔLen: ${escHtml(d.length)} aa</span>
+          <span class="prov-badge prov-computed">ΔMW: ${escHtml(d.molecular_weight_da)} Da</span>
+          <span class="prov-badge prov-computed">ΔpI: ${escHtml(d.isoelectric_point)}</span>
+          <span class="prov-badge prov-computed">ΔCharge(7.4): ${escHtml(d.net_charge_ph74)}</span>
+          <span class="prov-badge prov-computed">ΔGRAVY: ${escHtml(d.gravy)}</span>
+        </div>`
+      : "";
+    consEl.innerHTML = `<div style="font-size:12.5px;">
+      <strong>Consequence (${repairObj ? "After " + escHtml(repairObj.pathway) : "Unrepaired"}):</strong>
+      <span class="prov-badge ${shown.changed ? "prov-inferred" : "prov-parsed"}" style="margin-left:6px;">${escHtml(shown.consequence_label || shown.consequence_class)}</span>
+      <div style="color:#334155; margin-top:4px;">${escHtml(shown.consequence_summary || "")}</div>
+      ${deltaHtml}
+    </div>`;
+    ctxEl.textContent = contextNote || "";
+  }
+
+  function dmgRenderSimulation(data) {
+    dmgLastResult = data;
+    const resultsArea = document.getElementById("dmgResultsArea");
+    const track = document.getElementById("dmgLesionTrack");
+    const tableDiv = document.getElementById("dmgLesionTable");
+    const meta = document.getElementById("dmgMetaBadge");
+    const exportBtn = document.getElementById("dmgExportJsonBtn");
+    if (!resultsArea || !track || !tableDiv) return;
+
+    resultsArea.style.display = "block";
+    if (exportBtn) exportBtn.disabled = false;
+    const d = data.damage;
+    if (meta) {
+      meta.textContent = `Len: ${d.original_length} nt · Lesions: ${d.lesion_count} · Seed: ${d.parameters.seed} · SHA-256: ${(d.input_sha256 || "").slice(0, 12)}…`;
+    }
+
+    // Visual lesion track along DNA
+    const hitMap = new Map();
+    (d.lesions || []).forEach((les) => {
+      for (let p = les.position; p <= (les.end_position || les.position); p++) {
+        hitMap.set(p, les);
+      }
+    });
+    const seq = d.original_sequence || "";
+    let trackHtml = "";
+    for (let i = 0; i < seq.length; i++) {
+      const pos = i + 1;
+      const ch = escHtml(seq[i]);
+      const les = hitMap.get(pos);
+      if (les) {
+        const cls = les.edit_kind === "break_marker" || les.edit_kind === "marker" ? "lesion-hit-break" : "lesion-hit";
+        trackHtml += `<span class="${cls}" title="Pos ${pos}: ${escHtml(les.description)}">${ch}</span>`;
+      } else {
+        trackHtml += ch;
+      }
+      if (pos % 10 === 0 && pos < seq.length) trackHtml += " ";
+    }
+    track.innerHTML = trackHtml;
+
+    if (!d.lesions || !d.lesions.length) {
+      tableDiv.innerHTML = `<div style="font-size:12px; color:#64748b;">No eligible motif sites found in this sequence for ${escHtml(d.damage_info.name)}.</div>`;
+    } else {
+      tableDiv.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead><tr style="background:#f1f5f9;"><th>ID</th><th>Pos</th><th>Motif</th><th>Kind</th><th>Change</th><th>Description</th></tr></thead>
+        <tbody>${d.lesions.map((l) => `<tr>
+          <td><strong>${escHtml(l.lesion_id)}</strong></td>
+          <td class="mono">${escHtml(l.position)}${l.end_position && l.end_position !== l.position ? "-" + escHtml(l.end_position) : ""}</td>
+          <td class="mono">${escHtml(l.motif)}</td>
+          <td>${escHtml(l.edit_kind)}</td>
+          <td class="mono">${escHtml(l.ref_base)} &rarr; ${escHtml(l.alt_base || "∅")}</td>
+          <td>${escHtml(l.description)}</td>
+        </tr>`).join("")}</tbody>
+      </table>`;
+    }
+
+    const recPw = (d.damage_info && d.damage_info.typical_repair) || "BER";
+    dmgSelectedPathway = recPw;
+    dmgRenderRepairCards(recPw);
+    dmgRenderConsequence(data.unrepaired_consequence, data.repair ? data.final_consequence : null, data.repair, data.context_note);
+
+    const outBadge = document.getElementById("dmgRepairOutcomeBadge");
+    if (outBadge) outBadge.style.display = "none";
+    dmgStopAnim();
+    dmgAnimSteps = data.repair && Array.isArray(data.repair.timeline) ? data.repair.timeline : [];
+    dmgAnimIdx = 0;
+    dmgRenderAnimFrame();
+  }
+
+  function initDamageRepairLab() {
+    const seqInput = document.getElementById("dmgSeqInput");
+    const runBtn = document.getElementById("dmgRunBtn");
+    const repairBtn = document.getElementById("dmgRunRepairBtn");
+    const clearBtn = document.getElementById("clearDamageBtn");
+    const loadInsBtn = document.getElementById("dmgLoadInsulinBtn");
+    const loadHomoBtn = document.getElementById("dmgLoadHomopolymerBtn");
+    const exportBtn = document.getElementById("dmgExportJsonBtn");
+    const errEl = document.getElementById("dmgError");
+    const statusEl = document.getElementById("dmgStatus");
+
+    if (!runBtn || !seqInput) return;
+
+    if (loadInsBtn) {
+      loadInsBtn.addEventListener("click", () => {
+        seqInput.value = INSULIN_CDS_STARTER;
+        if (statusEl) statusEl.textContent = "Loaded Human INS coding sequence (333 nt).";
+      });
+    }
+    if (loadHomoBtn) {
+      loadHomoBtn.addEventListener("click", () => {
+        seqInput.value = "ATGGCCAAAAAATTTTTTGGGGGGCCCCCCAAGCTAG";
+        const tSel = document.getElementById("dmgTypeSelect");
+        if (tSel) tSel.value = "replication_slippage_indel";
+        if (statusEl) statusEl.textContent = "Loaded synthetic homopolymer motif for slippage test.";
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        dmgStopAnim();
+        dmgLastResult = null;
+        dmgAnimSteps = [];
+        seqInput.value = "";
+        const posEl = document.getElementById("dmgPositionsInput");
+        if (posEl) posEl.value = "";
+        if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+        if (statusEl) statusEl.textContent = "";
+        const resArea = document.getElementById("dmgResultsArea");
+        if (resArea) resArea.style.display = "none";
+        if (exportBtn) exportBtn.disabled = true;
+      });
+    }
+
+    runBtn.addEventListener("click", async () => {
+      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+      const rawSeq = seqInput.value.trim();
+      if (!rawSeq) {
+        if (errEl) { errEl.style.display = "block"; errEl.textContent = "Please enter a DNA sequence or load the starter insulin CDS."; }
+        return;
+      }
+      const posRaw = (document.getElementById("dmgPositionsInput")?.value || "").trim();
+      let positions = null;
+      if (posRaw) {
+        positions = posRaw.split(/[,\s]+/).filter(Boolean).map((x) => Number(x));
+        if (positions.some((n) => !Number.isInteger(n) || n < 1)) {
+          if (errEl) { errEl.style.display = "block"; errEl.textContent = "Positions must be comma-separated positive integers."; }
+          return;
+        }
+      }
+      const seedRaw = document.getElementById("dmgSeedInput")?.value;
+      const body = {
+        sequence: rawSeq,
+        damage_type: document.getElementById("dmgTypeSelect")?.value || "uv_pyrimidine_dimer",
+        intensity: document.getElementById("dmgIntensitySelect")?.value || "medium",
+        seed: seedRaw === "" ? 42 : Number(seedRaw),
+        genetic_code: Number(document.getElementById("dmgGeneticCode")?.value || 1),
+        positions,
+      };
+      if (statusEl) statusEl.textContent = "Simulating…";
+      try {
+        const res = await fetch("/api/v1/damage/simulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        dmgRenderSimulation(data);
+        if (statusEl) statusEl.textContent = `Simulated ${data.damage.lesion_count} lesion(s).`;
+      } catch (e) {
+        if (errEl) { errEl.style.display = "block"; errEl.textContent = e.message || String(e); }
+        if (statusEl) statusEl.textContent = "";
+      }
+    });
+
+    if (repairBtn) {
+      repairBtn.addEventListener("click", async () => {
+        if (!dmgLastResult) return;
+        if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+        try {
+          const res = await fetch("/api/v1/damage/repair", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              original_sequence: dmgLastResult.damage.original_sequence,
+              damaged_sequence: dmgLastResult.damage.damaged_sequence,
+              lesions: dmgLastResult.damage.lesions,
+              pathway: dmgSelectedPathway,
+              seed: dmgLastResult.damage.parameters.seed,
+              genetic_code: dmgLastResult.genetic_code || 1,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          dmgLastResult.repair = data.repair;
+          dmgLastResult.final_consequence = data.after_consequence;
+          dmgLastResult.final_sequence = data.repair.repaired_sequence;
+          dmgLastResult.context_note = data.context_note;
+          const outBadge = document.getElementById("dmgRepairOutcomeBadge");
+          if (outBadge) {
+            outBadge.style.display = "inline-block";
+            outBadge.className = "prov-badge " + (data.repair.fidelity_status === "restored" ? "prov-parsed" : data.repair.fidelity_status === "error_introduced" ? "prov-inferred" : "prov-error");
+            outBadge.textContent = `${data.repair.pathway}: ${data.repair.fidelity_status.replace(/_/g, " ").toUpperCase()}`;
+          }
+          dmgRenderConsequence(data.before_consequence, data.after_consequence, data.repair, data.context_note);
+          dmgStopAnim();
+          dmgAnimSteps = data.repair.timeline || [];
+          dmgAnimIdx = 0;
+          dmgRenderAnimFrame();
+        } catch (e) {
+          if (errEl) { errEl.style.display = "block"; errEl.textContent = e.message || String(e); }
+        }
+      });
+    }
+
+    document.getElementById("dmgAnimPrevBtn")?.addEventListener("click", () => {
+      dmgStopAnim();
+      dmgAnimIdx = Math.max(0, dmgAnimIdx - 1);
+      dmgRenderAnimFrame();
+    });
+    document.getElementById("dmgAnimNextBtn")?.addEventListener("click", () => {
+      dmgStopAnim();
+      dmgAnimIdx = Math.min(Math.max(0, dmgAnimSteps.length - 1), dmgAnimIdx + 1);
+      dmgRenderAnimFrame();
+    });
+    document.getElementById("dmgAnimResetBtn")?.addEventListener("click", () => {
+      dmgStopAnim();
+      dmgAnimIdx = 0;
+      dmgRenderAnimFrame();
+    });
+    document.getElementById("dmgAnimPlayBtn")?.addEventListener("click", () => {
+      if (!dmgAnimSteps.length) return;
+      if (dmgAnimTimer) { dmgStopAnim(); return; }
+      if (dmgReducedMotion()) {
+        dmgAnimIdx = dmgAnimSteps.length - 1;
+        dmgRenderAnimFrame();
+        return;
+      }
+      const speed = Number(document.getElementById("dmgAnimSpeed")?.value || 1) || 1;
+      const playBtn = document.getElementById("dmgAnimPlayBtn");
+      if (playBtn) playBtn.textContent = "Pause";
+      dmgAnimTimer = setInterval(() => {
+        if (dmgAnimIdx >= dmgAnimSteps.length - 1) {
+          dmgStopAnim();
+          return;
+        }
+        dmgAnimIdx += 1;
+        dmgRenderAnimFrame();
+      }, Math.max(300, Math.round(1400 / speed)));
+    });
+
+    if (exportBtn) {
+      exportBtn.addEventListener("click", () => {
+        if (!dmgLastResult) return;
+        const blob = new Blob([JSON.stringify(dmgLastResult, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "sutra_damage_repair_simulation.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+
+    document.getElementById("dmgSendMutationBtn")?.addEventListener("click", () => {
+      if (!dmgLastResult) return;
+      const wtEl = document.getElementById("mutWtInput");
+      const mutEl = document.getElementById("mutMutInput");
+      if (wtEl) wtEl.value = dmgLastResult.damage.original_sequence;
+      if (mutEl) mutEl.value = dmgLastResult.final_sequence || dmgLastResult.damage.damaged_sequence;
+      switchView("mutation");
+    });
+    document.getElementById("dmgSendProteinBtn")?.addEventListener("click", () => {
+      if (!dmgLastResult) return;
+      const protEl = document.getElementById("protSeqInput");
+      const cons = dmgLastResult.final_consequence || dmgLastResult.unrepaired_consequence;
+      if (protEl && cons) protEl.value = (cons.result_protein || "").replace(/\*/g, "");
+      switchView("protein");
+    });
+    document.getElementById("dmgSendCompareBtn")?.addEventListener("click", () => {
+      if (!dmgLastResult) return;
+      const aEl = document.getElementById("ucTextAInput");
+      const bEl = document.getElementById("ucTextBInput");
+      if (aEl) aEl.value = dmgLastResult.damage.original_sequence;
+      if (bEl) bEl.value = dmgLastResult.final_sequence || dmgLastResult.damage.damaged_sequence;
+      switchView("compare");
+    });
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -8145,13 +8578,14 @@
     renderGeneticCodeGrid();
     renderAminoAcidsTable();
     inspectCodon(selectedCodonKey);
+    initDamageRepairLab();
 
     // 2. Synchronize reference data with backend asynchronously
     syncCodonReferenceDataFromBackend();
 
     // 3. Resolve initial view from URL hash
     const initialHash = (window.location.hash || "").replace("#", "");
-    if (["compare", "codons", "analysis", "rna", "mutation", "protein", "structure", "databases", "history", "library"].includes(initialHash)) {
+    if (["compare", "codons", "analysis", "rna", "mutation", "damage", "protein", "structure", "databases", "history", "library"].includes(initialHash)) {
       switchView(initialHash, false);
     } else {
       switchView("analysis", false);

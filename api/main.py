@@ -2723,8 +2723,8 @@ def build_biological_story_endpoint(payload: dict[str, Any] = Body(...)):
 
 @app.post("/api/v1/reports/generate")
 def generate_report_endpoint(payload: dict[str, Any] = Body(...)):
-    """Generate a downloadable report in TXT/MD/HTML/JSON/CSV/TSV/PDF/R/sutra_zip."""
-    from reporting.center import generate_report
+    """Generate a downloadable report in TXT/MD/HTML/JSON/CSV/TSV/PDF/R/FASTA/GBK/GFF3/XML/SVG/TAR.GZ/ZIP (+XLSX if openpyxl)."""
+    from reporting.center import OptionalDependencyError, generate_report
 
     fmt = str(payload.get("format") or "md")
     title = str(payload.get("title") or "SŪTRA Analysis Report")
@@ -2734,6 +2734,16 @@ def generate_report_endpoint(payload: dict[str, Any] = Body(...)):
 
     try:
         data, content_type, filename = generate_report(bundle, fmt=fmt, title=title)
+    except OptionalDependencyError as exc:
+        return JSONResponse(
+            status_code=501,
+            content={
+                "error": "optional_dependency_missing",
+                "format": fmt,
+                "message": str(exc),
+                "recommended_formats": ["csv", "tsv"],
+            },
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -2870,6 +2880,102 @@ def cancel_background_job(job_id: str):
         return get_default_job_manager().request_cancel(job_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# =========================================================================
+# M-FORMATS-QC-PLUGINS (v0.19.0): Plugins, FASTQ Read QC & Auto-Parse
+# =========================================================================
+
+@app.get("/api/v1/plugins")
+def list_plugins_endpoint():
+    """List registered format and analysis plugins in priority order."""
+    import file_io  # noqa: F401 - ensures built-in plugins are registered
+    from core.plugins import get_default_registry
+
+    return get_default_registry().catalog()
+
+
+@app.post("/api/v1/qc/fastq")
+async def fastq_qc_endpoint(request: Request):
+    """Compute FastQC-style Read QC metrics from raw FASTQ text JSON or uploaded .fastq/.fq/.gz file."""
+    from file_io.fastq import FastqParseError, compute_fastq_qc
+    from file_io.structured import decompress_gzip_safe
+
+    ctype = (request.headers.get("content-type") or "").lower()
+    phred_offset: Optional[int] = None
+    max_records = 50_000
+    text = ""
+    if "multipart/form-data" in ctype:
+        form = await request.form()
+        upload = form.get("file")
+        if upload is None or not hasattr(upload, "read"):
+            raise HTTPException(status_code=400, detail="Expected multipart field 'file'.")
+        raw_bytes = await _read_upload_bounded(upload, max_bytes=20 * 1024 * 1024)
+        fname = _sanitize_upload_filename(getattr(upload, "filename", "reads.fastq"))
+        if fname.lower().endswith(".gz") or raw_bytes[:2] == b"\x1f\x8b":
+            try:
+                raw_bytes = decompress_gzip_safe(raw_bytes)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+        text = raw_bytes.decode("utf-8", errors="replace")
+        raw_off = form.get("phred_offset")
+        if raw_off in ("33", "64"):
+            phred_offset = int(str(raw_off))
+    else:
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Invalid JSON request body.") from exc
+        text = str(body.get("text") or body.get("fastq") or "")
+        if body.get("phred_offset") in (33, 64):
+            phred_offset = int(body["phred_offset"])
+        if isinstance(body.get("max_records"), int) and 1 <= body["max_records"] <= 50_000:
+            max_records = body["max_records"]
+
+    if not text.strip():
+        raise HTTPException(status_code=400, detail="FASTQ content is empty.")
+    try:
+        return compute_fastq_qc(text, max_records=max_records, phred_offset=phred_offset)
+    except (FastqParseError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/io/parse")
+async def parse_universal_io_endpoint(request: Request):
+    """Auto-detect and parse FASTQ/FASTA/GenBank/EMBL/GFF/GTF/BED/VCF/SAM/XML/YAML/JSON/.gz/.tar.gz."""
+    from file_io.plugins_builtin import parse_auto
+
+    ctype = (request.headers.get("content-type") or "").lower()
+    filename = ""
+    format_hint: Optional[str] = None
+    raw_bytes = b""
+
+    if "multipart/form-data" in ctype:
+        form = await request.form()
+        upload = form.get("file")
+        if upload is None or not hasattr(upload, "read"):
+            raise HTTPException(status_code=400, detail="Expected multipart field 'file'.")
+        raw_bytes = await _read_upload_bounded(upload, max_bytes=20 * 1024 * 1024)
+        filename = _sanitize_upload_filename(getattr(upload, "filename", "upload"))
+        hint = form.get("format_hint")
+        if hint:
+            format_hint = str(hint).strip() or None
+    else:
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Invalid JSON request body.") from exc
+        raw_text = str(body.get("text") or body.get("content") or "")
+        filename = _sanitize_upload_filename(body.get("filename") or "input.txt")
+        format_hint = str(body.get("format_hint")).strip() if body.get("format_hint") else None
+        raw_bytes = raw_text.encode("utf-8")
+
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Input content is empty.")
+    try:
+        return parse_auto(raw_bytes, filename=filename, format_hint=format_hint)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)

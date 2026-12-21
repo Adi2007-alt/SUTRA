@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app
-from reporting.center import SUPPORTED_FORMATS, generate_report, import_sutra_zip
+from reporting.center import OptionalDependencyError, SUPPORTED_FORMATS, generate_report, import_sutra_zip
 
 client = TestClient(app)
 
@@ -27,6 +27,13 @@ SAMPLE_BUNDLE = {
 
 @pytest.mark.parametrize("fmt", SUPPORTED_FORMATS)
 def test_all_report_formats_emit_valid_bytes(fmt):
+    if fmt == "xlsx":
+        try:
+            __import__("openpyxl")
+        except ImportError:
+            with pytest.raises(OptionalDependencyError, match="openpyxl"):
+                generate_report(SAMPLE_BUNDLE, fmt=fmt, title="Insulin QA Report")
+            return
     data, ct, fn = generate_report(SAMPLE_BUNDLE, fmt=fmt, title="Insulin QA Report")
     assert len(data) > 50
     assert fn

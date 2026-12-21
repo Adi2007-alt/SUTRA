@@ -4561,6 +4561,7 @@
       </div>
       <div class="sub-nav-bar" id="repSubNavBar" role="tablist">
         <button type="button" class="sub-nav-btn active" data-rep-sub="center">Report Center</button>
+        <button type="button" class="sub-nav-btn" data-rep-sub="formats">Read QC &amp; Formats</button>
         <button type="button" class="sub-nav-btn" data-rep-sub="workflows">Workflow Builder</button>
         <button type="button" class="sub-nav-btn" data-rep-sub="jobs">Jobs &amp; ETA</button>
         <button type="button" class="sub-nav-btn" data-rep-sub="msa">Multi-Seq Conservation</button>
@@ -4578,7 +4579,14 @@
             <option value="csv">Spreadsheet CSV (.csv, safe)</option>
             <option value="tsv">TSV (.tsv, safe)</option>
             <option value="r_script">R Template (.R — external)</option>
+            <option value="fasta">FASTA Sequence (.fasta)</option>
+            <option value="genbank">GenBank Record (.gbk)</option>
+            <option value="gff3">GFF3 Annotations (.gff3)</option>
+            <option value="xml">Structured XML (.xml)</option>
+            <option value="svg">Vector Chart (.svg)</option>
+            <option value="tar_gz">Lossless Archive (.tar.gz)</option>
             <option value="sutra_zip">Full Project Package (.sutra.zip)</option>
+            <option value="xlsx">Excel (.xlsx — requires openpyxl)</option>
           </select></label>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
@@ -4589,6 +4597,50 @@
         </div>
         <textarea id="repBundleJson" rows="6" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px;" placeholder='{"dna_stats":{"length_nt":465,"gc_percent":62.1,"base_counts":{"A":80,"T":76,"G":152,"C":157}}}'></textarea>
         <pre id="repPreviewBox" class="mono" style="display:none; margin-top:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px; max-height:280px; overflow:auto; font-size:11.5px;"></pre>
+      </div>
+
+      <div id="repSubFormats" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <span style="font-size:12px; color:#475569;">Universal auto-detect parser &amp; FastQC-style Read QC (<strong>FASTQ, FASTA, GenBank, EMBL, GFF/GFF3/GTF, BED, VCF, SAM, XML, YAML, JSON, .gz, .tar.gz</strong>).</span>
+          <button type="button" id="clearFormatsQcBtn" class="btn-clear-soft">Clear QC/Formats</button>
+        </div>
+        <div id="ioDropZone" style="border:2px dashed #94a3b8; border-radius:8px; padding:12px; text-align:center; background:#f8fafc; margin-bottom:8px; font-size:12px; color:#334155;">
+          Drop a bioinformatics file here or <label style="color:#2563eb; cursor:pointer; text-decoration:underline;"><input id="ioFileInput" type="file" style="display:none;">browse</label> (supports <code>.gz</code> &amp; <code>.tar.gz</code> with bomb/Tar-Slip guards).
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; align-items:center;">
+          <span style="font-size:11px; color:#64748b; font-weight:600;">Synthetic samples:</span>
+          <button type="button" class="export-btn io-sample-btn" data-io-sample="fastq">FASTQ</button>
+          <button type="button" class="export-btn io-sample-btn" data-io-sample="vcf">VCF</button>
+          <button type="button" class="export-btn io-sample-btn" data-io-sample="gff3">GFF3</button>
+          <button type="button" class="export-btn io-sample-btn" data-io-sample="bed">BED</button>
+          <button type="button" class="export-btn io-sample-btn" data-io-sample="sam">SAM</button>
+          <button type="button" class="export-btn io-sample-btn" data-io-sample="genbank">GenBank</button>
+          <button type="button" class="export-btn" id="ioLoadPluginsBtn">View Plugin Registry</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 180px; gap:8px; margin-bottom:8px;">
+          <input id="ioFilenameInput" type="text" placeholder="Optional filename hint (e.g. sample.fastq)" style="padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+          <select id="ioFormatHint" style="padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            <option value="">Auto-detect format</option>
+            <option value="fastq">FASTQ (Read QC)</option>
+            <option value="genbank">GenBank</option>
+            <option value="embl">EMBL</option>
+            <option value="gff">GFF/GFF3/GTF</option>
+            <option value="bed">BED</option>
+            <option value="vcf">VCF</option>
+            <option value="sam">SAM</option>
+            <option value="xml">XML</option>
+            <option value="yaml">YAML</option>
+            <option value="fasta">FASTA</option>
+          </select>
+        </div>
+        <textarea id="ioRawInput" rows="6" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px;" placeholder="Paste FASTQ, VCF, GFF3, BED, SAM, GenBank, EMBL, XML, YAML, or FASTA text here..."></textarea>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center;">
+          <button type="button" id="ioParseBtn" class="btn-primary">Parse &amp; Analyze</button>
+          <span id="ioStatus" style="font-size:12px; color:#475569;"></span>
+        </div>
+        <div id="ioError" class="error-msg" style="display:none; margin-top:8px;"></div>
+        <div id="ioOutput" style="margin-top:12px;"></div>
+        <div id="ioPluginsBox" style="margin-top:12px; display:none;"></div>
       </div>
 
       <div id="repSubWorkflows" style="display:none;">

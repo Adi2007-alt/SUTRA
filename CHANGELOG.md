@@ -3,6 +3,18 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.19.0] — 2026-12-22 (M-FORMATS-QC-PLUGINS)
+
+### Added & Changed
+- **M-FORMATS-QC-PLUGINS**:
+  - Added pure-Python `core/plugins.py` (`FormatPlugin`, `AnalysisPlugin`, `PluginRegistry`) with priority-ordered discovery, format auto-detection, and safe error isolation.
+  - Expanded `file_io/` with `fastq.py` (Phred+33/+64 detection, multi-line & corrupt validation, FastQC-style Read QC metrics), `genbank_embl.py`, `annotations.py` (GFF/GFF3/GTF 1-based & BED 0-based->1-based normalization), `vcf.py` (SNP/MNV/indel classification + Mutation Lab handoff), `sam.py` (plain-text SAM summary with honest BAM/CRAM note), `structured.py` (XXE-guarded XML rejecting `<!DOCTYPE`/`<!ENTITY`, safe YAML subset parser, gzip-bomb and Tar-Slip/symlink/device guarded `.gz`/`.tar.gz`), and `plugins_builtin.py` (`parse_auto`, `register_builtin_plugins`).
+  - Expanded `reporting/center.py` with `fasta`, `genbank`, `gff3`, `xml`, `svg`, `tar_gz` (lossless archive with `input/`, `results/`, `figures/`, `reports/`, `metadata/`, `README.txt`, SHA-256 `manifest.json`), and honest `xlsx` (`OptionalDependencyError` -> HTTP 501 recommending CSV/TSV when `openpyxl` is absent).
+  - Added FastAPI routes `GET /api/v1/plugins`, `POST /api/v1/qc/fastq`, and `POST /api/v1/io/parse` ahead of static mounts.
+  - Added **Read QC & Formats** sub-tab inside `Reports & Workflows` with drag-and-drop auto-detection, FastQC-style inline-SVG QC dashboard, VCF -> Mutation Lab handoff, GFF/BED -> Annotation Track handoff, SAM summary, synthetic sample loaders, plugin registry viewer, and Clear control.
+  - Fixed VCF -> Mutation Lab element IDs (`mutEditPosition`, `mutAltBases`, `mutRefBases`, `mutDeleteLength`) caught by `tests/test_v12_audit.py`.
+  - Bumped `SUTRA_VERSION` to `0.19.0` and Service Worker to `sutra-app-shell-v25` (481 tests passing).
+
 ## [0.18.0] — 2026-12-21 (M-REPORTS-WORKFLOWS-SCALE)
 
 ### Added & Changed

@@ -9218,6 +9218,7 @@
     const subBtns = document.querySelectorAll("[data-rep-sub]");
     const panels = {
       center: document.getElementById("repSubCenter"),
+      formats: document.getElementById("repSubFormats"),
       workflows: document.getElementById("repSubWorkflows"),
       jobs: document.getElementById("repSubJobs"),
       msa: document.getElementById("repSubMsa"),
@@ -9280,7 +9281,7 @@
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || `HTTP ${res.status}`);
+          throw new Error(err.message || err.detail || `HTTP ${res.status}`);
         }
         const blob = await res.blob();
         const cd = res.headers.get("Content-Disposition") || "";
@@ -9359,6 +9360,235 @@
     });
     document.getElementById("jobRefreshBtn")?.addEventListener("click", refreshJobs);
 
+    // =========================================================================
+    // M-FORMATS-QC-PLUGINS (v0.19.0): Read QC, Universal Formats & Plugins
+    // =========================================================================
+    const IO_SYNTHETIC_SAMPLES = {
+      fastq: {
+        filename: "synthetic_demo.fastq",
+        text: "@SYNTH_READ_1 synthetic_insulin_fragment\nATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGG\n+\nIIIIIIIIIIIIIIIIIIIIIIHHHHHFFFFDDDDCCCCBBBBAAAA@@@@\n@SYNTH_READ_2 synthetic_insulin_fragment\nATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGG\n+\nIIIIIIIIIIIIIIIIIIIIIIIIIIHHHHHHHGGGGFFFFEEEEEDDDDD\n@SYNTH_READ_3 synthetic_variant_read\nATGGCACTGTGGATGCGCNTCCTGCCCCTGCTGGCGCTGCTAGCCCTCT\n+\nIIIIIIIHHHGGFFFEE?2DDDDCCCCBBB@@@AAA8889997776665\n@SYNTH_READ_4 synthetic_short_read\nGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTG\n+\nIIIIIIIIIIIIIIIIIIIIIIIHHHHHHHHGGGGG",
+      },
+      vcf: {
+        filename: "synthetic_variants.vcf",
+        text: "##fileformat=VCFv4.2\n##INFO=<ID=NOTE,Number=1,Type=String,Description=\"Synthetic demo record\">\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nsynth_chr1\t7\trs_synth_1\tC\tA\t99\tPASS\tNOTE=synthetic_missense_demo\nsynth_chr1\t15\trs_synth_2\tG\tGA\t85\tPASS\tNOTE=synthetic_ins_demo\nsynth_chr1\t22\trs_synth_3\tCT\tC\t72\tPASS\tNOTE=synthetic_del_demo",
+      },
+      gff3: {
+        filename: "synthetic_annotations.gff3",
+        text: "##gff-version 3\n##sequence-region SYNTH_SEQ 1 120\nSYNTH_SEQ\tSUTRA_SYNTH\tgene\t1\t120\t.\t+\t.\tID=gene1;Name=SYNTH_DEMO\nSYNTH_SEQ\tSUTRA_SYNTH\texon\t1\t42\t.\t+\t.\tID=exon1;Parent=gene1\nSYNTH_SEQ\tSUTRA_SYNTH\tCDS\t4\t42\t.\t+\t0\tID=cds1;Parent=gene1\nSYNTH_SEQ\tSUTRA_SYNTH\texon\t70\t117\t.\t+\t.\tID=exon2;Parent=gene1",
+      },
+      bed: {
+        filename: "synthetic_regions.bed",
+        text: "SYNTH_SEQ\t0\t42\texon_1_synth\t100\t+\nSYNTH_SEQ\t69\t117\texon_2_synth\t95\t+\nSYNTH_SEQ\t18\t30\tmotif_box_synth\t80\t-",
+      },
+      sam: {
+        filename: "synthetic_align.sam",
+        text: "@HD\tVN:1.6\tSO:unsorted\n@SQ\tSN:SYNTH_REF\tLN:200\nread1\t0\tSYNTH_REF\t10\t60\t30M\t*\t0\t0\tATGGCCCTGTGGATGCGCCTCCTGCCCCTG\t*\nread2\t16\tSYNTH_REF\t45\t42\t25M2I5M\t*\t0\t0\tGCTGGCGCTGCTGGCCCTCTGGGGACCTGA\t*\nread3\t4\t*\t0\t0\t*\t*\t0\t0\tNNNNNNNNNNNNNNN\t*",
+      },
+      genbank: {
+        filename: "synthetic_demo.gbk",
+        text: "LOCUS       SYNTH_DEMO       60 bp    DNA     linear   SYN 22-DEC-2026\nDEFINITION  Synthetic SŪTRA demonstration sequence.\nACCESSION   SYNTH0001\nORGANISM    Synthetic construct\nFEATURES             Location/Qualifiers\n     CDS             1..60\n                     /gene=\"SYNTH_DEMO\"\n                     /product=\"demo peptide\"\nORIGIN\n        1 atggccctgt ggatgcgcct cctgcccctg ctggcgctgc tggccctctg gggacctgac\n//",
+      },
+    };
+
+    function renderMiniBarSvg(title, items, color) {
+      const w = 440, h = 150, padL = 38, padB = 26, padT = 26;
+      const maxVal = Math.max(1, ...items.map((x) => x.value));
+      const bw = Math.max(4, Math.floor((w - padL - 16) / Math.max(1, items.length)) - 2);
+      const bars = items.map((it, idx) => {
+        const bh = Math.round((it.value / maxVal) * (h - padB - padT));
+        const x = padL + idx * (bw + 2);
+        const y = h - padB - bh;
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="2" fill="${color}"><title>${escHtml(it.label)}: ${escHtml(String(it.value))}</title></rect>` +
+          (items.length <= 12 ? `<text x="${x + bw / 2}" y="${h - 10}" font-size="8.5" text-anchor="middle" fill="#475569">${escHtml(String(it.label).slice(0, 7))}</text>` : "");
+      }).join("");
+      return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">
+        <text x="12" y="16" font-size="11" font-weight="700" fill="#0f172a">${escHtml(title)}</text>${bars}</svg>`;
+    }
+
+    function renderFastqQcDashboard(data) {
+      const s = data.summary || {};
+      const chk = data.checks || {};
+      const badge = (st) => `<span class="prov-badge ${st === "pass" ? "prov-computed" : (st === "warn" ? "prov-inferred" : "prov-edited")}">${escHtml(String(st).toUpperCase())}</span>`;
+      const qSvg = renderMiniBarSvg("Per-Base Mean Phred Quality", (data.per_base_quality || []).slice(0, 60).map((p) => ({ label: p.position, value: p.mean_q })), "#16a34a");
+      const lSvg = renderMiniBarSvg("Read Length Histogram", (data.length_histogram || []).map((b) => ({ label: b.label, value: b.count })), "#2563eb");
+      const gSvg = renderMiniBarSvg("GC% Distribution Across Reads", (data.gc_distribution || []).map((b) => ({ label: b.label, value: b.count })), "#7c3aed");
+      const overRows = (data.overrepresented_prefixes || []).map((o) => `<tr><td class="mono">${escHtml(o.prefix)}</td><td>${o.count}</td><td>${o.percent}%</td></tr>`).join("") || "<tr><td colspan='3' style='color:#64748b;'>No overrepresented 20-bp prefixes.</td></tr>";
+      return `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">
+          <span class="prov-badge prov-computed">FASTQ READ QC</span>
+          <span style="font-size:12px;"><strong>Encoding:</strong> ${escHtml(data.phred_encoding || "")}</span>
+          ${badge("Q:" + (chk.base_quality || "pass"))} ${badge("Q30:" + (chk.q30_fraction || "pass"))} ${badge("N:" + (chk.n_content || "pass"))} ${badge("DUP:" + (chk.duplication || "pass"))}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:10px;">
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">READS</div><div style="font-size:18px;font-weight:700;">${s.read_count}</div></div>
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">TOTAL BASES</div><div style="font-size:18px;font-weight:700;">${s.total_bases}</div></div>
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">LEN (MIN/MED/MAX)</div><div style="font-size:14px;font-weight:700;">${s.min_length}/${s.median_length}/${s.max_length}</div></div>
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">MEAN Q / Q20 / Q30</div><div style="font-size:14px;font-weight:700;">${s.mean_q} / ${s.q20_percent}% / ${s.q30_percent}%</div></div>
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">GC% / N%</div><div style="font-size:14px;font-weight:700;">${s.gc_percent}% / ${s.n_percent}%</div></div>
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">EXACT DUP RATE</div><div style="font-size:18px;font-weight:700;">${s.duplicate_rate_percent}%</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:10px;">${qSvg}${lSvg}${gSvg}</div>
+        <table class="data-table" style="width:100%;font-size:11.5px;"><thead><tr><th>Overrepresented Prefix</th><th>Count</th><th>%</th></tr></thead><tbody>${overRows}</tbody></table>
+        <div style="font-size:11px;color:#64748b;margin-top:6px;">${escHtml(data.method_note || "")}</div>`;
+    }
+
+    function renderParsedIoResult(data) {
+      const out = document.getElementById("ioOutput");
+      if (!out) return;
+      if (data.format === "fastq") {
+        out.innerHTML = renderFastqQcDashboard(data);
+        return;
+      }
+      if (data.format === "vcf") {
+        const rows = (data.variants || []).slice(0, 50).map((v, i) => {
+          const btn = v.mutation_lab_handoff ? `<button type="button" class="export-btn io-vcf-send-btn" data-vcf-idx="${i}" style="font-size:10.5px;padding:2px 6px;">Send → Mutation Lab</button>` : "";
+          return `<tr><td>${escHtml(v.chrom)}</td><td>${v.pos}</td><td>${escHtml(v.id)}</td><td class="mono">${escHtml(v.ref)}→${escHtml(v.alt)}</td><td>${escHtml(v.variant_type)}</td><td>${v.qual ?? "—"}</td><td>${btn}</td></tr>`;
+        }).join("");
+        out.innerHTML = `<div style="font-size:12px;margin-bottom:6px;"><span class="prov-badge prov-computed">VCF</span> <strong>${escHtml(data.file_format)}</strong> &middot; ${data.variant_count} variants (SNP: ${data.type_counts?.snp || 0}, INS: ${data.type_counts?.insertion || 0}, DEL: ${data.type_counts?.deletion || 0})</div>
+          <table class="data-table" style="width:100%;font-size:11.5px;"><thead><tr><th>Chrom</th><th>Pos</th><th>ID</th><th>Ref→Alt</th><th>Type</th><th>Qual</th><th>Handoff</th></tr></thead><tbody>${rows}</tbody></table>
+          <div style="font-size:11px;color:#64748b;margin-top:6px;">${escHtml(data.note || "")}</div>`;
+        out.querySelectorAll(".io-vcf-send-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const v = (data.variants || [])[Number(b.getAttribute("data-vcf-idx"))];
+            const h = v && v.mutation_lab_handoff;
+            if (!h) return;
+            const typeEl = document.getElementById("mutEditType");
+            const posEl = document.getElementById("mutEditPosition");
+            const altEl = document.getElementById("mutAltBases");
+            const refEl = document.getElementById("mutRefBases");
+            const delEl = document.getElementById("mutDeleteLength");
+            if (typeEl) { typeEl.value = h.mutation_type; typeEl.dispatchEvent(new Event("change")); }
+            if (posEl) posEl.value = String(h.position);
+            if (altEl) altEl.value = h.alt || "";
+            if (refEl) refEl.value = h.ref || "";
+            if (delEl && h.mutation_type === "deletion") delEl.value = String(Math.max(1, (h.ref || "").length));
+            switchView("mutation");
+            if (typeof showToast === "function") showToast(`Loaded VCF ${h.chrom}:${h.position} ${h.ref}→${h.alt} into Mutation Lab.`);
+          });
+        });
+        return;
+      }
+      if (data.format === "gff3" || data.format === "gff2" || data.format === "gtf" || data.format === "bed") {
+        const feats = data.features || [];
+        window.__sutraLoadedAnnotations = feats;
+        const rows = feats.slice(0, 50).map((f) => `<tr><td>${escHtml(f.seqid)}</td><td>${escHtml(f.type)}</td><td>${f.start_1based}–${f.end_1based}</td><td>${escHtml(f.strand)}</td><td>${escHtml(f.id)}</td></tr>`).join("");
+        out.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;font-size:12px;">
+            <div><span class="prov-badge prov-computed">${escHtml(data.format.toUpperCase())}</span> ${data.feature_count} features &middot; ${escHtml(data.coordinate_note || "")}</div>
+            <button type="button" class="export-btn" id="ioSendAnnotBtn">Load into Annotation Track</button>
+          </div>
+          <table class="data-table" style="width:100%;font-size:11.5px;"><thead><tr><th>SeqID</th><th>Type</th><th>1-based Range</th><th>Strand</th><th>ID</th></tr></thead><tbody>${rows}</tbody></table>`;
+        document.getElementById("ioSendAnnotBtn")?.addEventListener("click", () => {
+          window.__sutraLoadedAnnotations = feats;
+          if (typeof window.__sutraRefreshAnnotTrack === "function") window.__sutraRefreshAnnotTrack();
+          if (typeof showToast === "function") showToast(`Loaded ${feats.length} annotations into Genome / Annotation Track.`);
+          switchView("analysis");
+        });
+        return;
+      }
+      if (data.format === "sam") {
+        const cs = data.cigar_summary || {};
+        out.innerHTML = `<div style="font-size:12px;margin-bottom:6px;"><span class="prov-badge prov-computed">SAM SUMMARY</span> ${data.alignment_count} alignments &middot; Mapped: ${data.mapped_count} (${data.mapped_percent}%) &middot; Unmapped: ${data.unmapped_count} &middot; Refs: ${data.reference_count}</div>
+          <div style="font-size:11.5px;margin-bottom:6px;"><strong>CIGAR Ops:</strong> M/=/X=${cs.match_M_eq_X || 0}, I=${cs.insertions_I || 0}, D=${cs.deletions_D || 0}, S=${cs.soft_clip_S || 0}, H=${cs.hard_clip_H || 0}</div>
+          ${renderMiniBarSvg("MAPQ Distribution", Object.entries(data.mapq_distribution || {}).map(([k, v]) => ({ label: k, value: v })), "#0284c7")}
+          <div style="font-size:11px;color:#64748b;margin-top:6px;">${escHtml(data.note || "")}</div>`;
+        return;
+      }
+      out.innerHTML = `<div style="font-size:12px;margin-bottom:6px;"><span class="prov-badge prov-computed">${escHtml((data.format || "PARSED").toUpperCase())}</span> Plugin: <code>${escHtml(data.plugin || data.format || "")}</code></div>
+        <pre class="mono" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:10px;max-height:300px;overflow:auto;font-size:11px;">${escHtml(JSON.stringify(data, null, 2).slice(0, 18000))}</pre>`;
+    }
+
+    document.querySelectorAll(".io-sample-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const sample = IO_SYNTHETIC_SAMPLES[btn.getAttribute("data-io-sample")];
+        if (!sample) return;
+        const rawEl = document.getElementById("ioRawInput");
+        const fnEl = document.getElementById("ioFilenameInput");
+        if (rawEl) rawEl.value = sample.text;
+        if (fnEl) fnEl.value = sample.filename;
+      });
+    });
+
+    async function runIoParseFromText() {
+      const err = document.getElementById("ioError"); if (err) err.style.display = "none";
+      const st = document.getElementById("ioStatus");
+      const text = document.getElementById("ioRawInput")?.value || "";
+      const filename = document.getElementById("ioFilenameInput")?.value || "input.txt";
+      const format_hint = document.getElementById("ioFormatHint")?.value || undefined;
+      if (st) st.textContent = "Parsing…";
+      try {
+        const res = await fetch("/api/v1/io/parse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, filename, format_hint }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        renderParsedIoResult(data);
+        if (st) st.textContent = `Parsed as ${data.format}.`;
+      } catch (e) {
+        if (st) st.textContent = "";
+        if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+      }
+    }
+
+    async function runIoParseFile(file) {
+      if (!file) return;
+      const err = document.getElementById("ioError"); if (err) err.style.display = "none";
+      const st = document.getElementById("ioStatus");
+      const fd = new FormData();
+      fd.append("file", file);
+      const hint = document.getElementById("ioFormatHint")?.value || "";
+      if (hint) fd.append("format_hint", hint);
+      if (st) st.textContent = `Uploading & parsing ${file.name}…`;
+      try {
+        const res = await fetch("/api/v1/io/parse", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        renderParsedIoResult(data);
+        if (st) st.textContent = `Parsed ${file.name} as ${data.format}.`;
+      } catch (e) {
+        if (st) st.textContent = "";
+        if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+      }
+    }
+
+    document.getElementById("ioParseBtn")?.addEventListener("click", runIoParseFromText);
+    document.getElementById("ioFileInput")?.addEventListener("change", (ev) => runIoParseFile(ev.target.files?.[0]));
+    const dropZone = document.getElementById("ioDropZone");
+    if (dropZone) {
+      dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.style.borderColor = "#2563eb"; });
+      dropZone.addEventListener("dragleave", () => { dropZone.style.borderColor = "#94a3b8"; });
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = "#94a3b8";
+        runIoParseFile(e.dataTransfer?.files?.[0]);
+      });
+    }
+
+    document.getElementById("ioLoadPluginsBtn")?.addEventListener("click", async () => {
+      const box = document.getElementById("ioPluginsBox");
+      if (!box) return;
+      try {
+        const res = await fetch("/api/v1/plugins");
+        const data = await res.json();
+        const rows = (data.format_plugins || []).map((p) => `<tr><td><code>${escHtml(p.name)}</code></td><td>${escHtml(p.display_name)}</td><td>${escHtml((p.extensions || []).join(", "))}</td><td>${p.priority}</td><td>${escHtml(p.description)}</td></tr>`).join("");
+        box.style.display = "block";
+        box.innerHTML = `<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Registered Plugins (${data.format_count} format, ${data.analysis_count} analysis)</div>
+          <table class="data-table" style="width:100%;font-size:11px;"><thead><tr><th>Name</th><th>Display</th><th>Extensions</th><th>Priority</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } catch (e) {
+        box.style.display = "block";
+        box.textContent = "Failed to load plugins: " + (e.message || e);
+      }
+    });
+
+    document.getElementById("clearFormatsQcBtn")?.addEventListener("click", () => {
+      const raw = document.getElementById("ioRawInput"); if (raw) raw.value = "";
+      const fn = document.getElementById("ioFilenameInput"); if (fn) fn.value = "";
+      const out = document.getElementById("ioOutput"); if (out) out.innerHTML = "";
+      const err = document.getElementById("ioError"); if (err) { err.style.display = "none"; err.textContent = ""; }
+      const st = document.getElementById("ioStatus"); if (st) st.textContent = "";
+      const pb = document.getElementById("ioPluginsBox"); if (pb) { pb.style.display = "none"; pb.innerHTML = ""; }
+    });
+
     // Lightweight Star MSA
     document.getElementById("msaLoadSampleBtn")?.addEventListener("click", () => {
       const el = document.getElementById("msaFastaInput");
@@ -9416,6 +9646,8 @@
       const wfOut = document.getElementById("wfRunOutput"); if (wfOut) wfOut.innerHTML = "";
       const msaOut = document.getElementById("msaOutput"); if (msaOut) msaOut.innerHTML = "";
       const msaIn = document.getElementById("msaFastaInput"); if (msaIn) msaIn.value = "";
+      const ioOut = document.getElementById("ioOutput"); if (ioOut) ioOut.innerHTML = "";
+      const ioRaw = document.getElementById("ioRawInput"); if (ioRaw) ioRaw.value = "";
     });
   }
 

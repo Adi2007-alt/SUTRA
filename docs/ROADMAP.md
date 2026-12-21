@@ -307,7 +307,14 @@ Every new engine module needs, before merge:
 - [DONE] **M-STRUCT-MOTION-EXPORT**: Added 3D turntable rotation, Focus Tour with captions, speed selector (`1×`/`2×`/`4×`), honest static-coordinates badge, WebM capture with fallback notice, and bounded Pillow PNG-to-GIF export (`POST /api/v1/structure/export-gif`).
 - [DONE] **M-BIO-PROCESS-ANIM**: Added pure-Python `structure/process_models.py`, `GET /api/v1/structure/process/{entity_key}`, offline inline-SVG "How It Works" conceptual animation player (Play/Pause/Prev/Next/Reset/Speed/Dots/GIF export, `prefers-reduced-motion` compliant), SW `v19`, and `SUTRA_VERSION` `0.13.0`.
 
-## Recommended next milestone (v0.14+)
+## Completed in v0.19.0 (M-FORMATS-QC-PLUGINS)
+
+- [DONE] **Plugin Registry** (`core/plugins.py`): `FormatPlugin` & `AnalysisPlugin` registry with priority ordering and safe error isolation.
+- [DONE] **Universal Formats & Read QC** (`file_io/`): FASTQ parser + FastQC-style QC metrics, GenBank/EMBL, GFF/GFF3/GTF & BED coordinate normalization, VCF + Mutation Lab handoff, plain-text SAM summary, XXE-guarded XML, safe YAML subset, and bomb/Tar-Slip-guarded `.gz`/`.tar.gz`.
+- [DONE] **Lossless Exports** (`reporting/center.py`): Added `fasta`, `genbank`, `gff3`, `xml`, `svg`, `tar_gz`, and honest `xlsx` HTTP 501 fallback.
+- [DONE] **UI & API**: `GET /api/v1/plugins`, `POST /api/v1/qc/fastq`, `POST /api/v1/io/parse`, **Read QC & Formats** sub-tab, SW `v25`, `SUTRA_VERSION` `0.19.0` (481 tests passing).
+
+## Recommended next milestone (v0.20+)
 
 **M-CHEMISTRY-VIZ / M-BATCH-SCALE / M-KNOWLEDGE-GRAPH.**
 

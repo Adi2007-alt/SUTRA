@@ -15,6 +15,8 @@ import json
 import os
 import platform
 import shutil
+import tarfile
+import xml.etree.ElementTree as ET
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,9 +24,30 @@ from typing import Any
 
 from core.version import SUTRA_VERSION
 
-SUPPORTED_FORMATS = ("txt", "md", "html", "json", "csv", "tsv", "pdf", "r_script", "sutra_zip")
+SUPPORTED_FORMATS = (
+    "txt",
+    "md",
+    "html",
+    "json",
+    "csv",
+    "tsv",
+    "pdf",
+    "r_script",
+    "sutra_zip",
+    "fasta",
+    "genbank",
+    "gff3",
+    "xml",
+    "svg",
+    "tar_gz",
+    "xlsx",
+)
 MAX_IMPORT_ZIP_BYTES = 50 * 1024 * 1024
 MAX_IMPORT_ENTRIES = 200
+
+
+class OptionalDependencyError(RuntimeError):
+    """Raised when an optional export format requires an uninstalled package."""
 
 
 def _csv_safe(val: Any) -> str:
@@ -330,6 +353,203 @@ ggsave("sutra_r_summary.png", plot = p, width = 7, height = 4.5, dpi = 150)
     return script.encode("utf-8")
 
 
+def _extract_primary_sequence(bundle: dict) -> tuple[str, str]:
+    """Find best available sequence (id, seq) inside a SŪTRA bundle."""
+    for candidate in (bundle, bundle.get("inputs", {}), bundle.get("outputs", {}), bundle.get("dna_stats", {})):
+        if not isinstance(candidate, dict):
+            continue
+        seq = candidate.get("sequence") or candidate.get("dna_sequence") or candidate.get("input_sequence") or ""
+        if isinstance(seq, str) and len(seq.strip()) > 0:
+            sid = str(candidate.get("sequence_id") or candidate.get("id") or "SUTRA_SEQ").split()[0]
+            clean = "".join(ch for ch in seq.upper() if ch.isalpha())
+            if clean:
+                return sid, clean
+    return "SUTRA_SEQ", ""
+
+
+def _render_fasta(bundle: dict, meta: dict) -> bytes:
+    sid, seq = _extract_primary_sequence(bundle)
+    if not seq:
+        seq = "ATGGCCTAA"
+        sid = f"{sid}_PLACEHOLDER_NO_SEQ_IN_BUNDLE"
+    lines = [f">{sid} | exported_by=SUTRA-{meta['sutra_version']} | title={meta['title']}"]
+    for i in range(0, len(seq), 70):
+        lines.append(seq[i : i + 70])
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def _render_genbank(bundle: dict, meta: dict) -> bytes:
+    sid, seq = _extract_primary_sequence(bundle)
+    if not seq:
+        seq = "ATGGCCTAA"
+    locus = "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in sid)[:16] or "SUTRA_SEQ"
+    date_str = datetime.now(timezone.utc).strftime("%d-%b-%Y").upper()
+    lines = [
+        f"LOCUS       {locus:<16} {len(seq):>8} bp    DNA     linear   UNK {date_str}",
+        f"DEFINITION  {meta['title']}.",
+        f"ACCESSION   {locus}",
+        f"COMMENT     Exported by SUTRA {meta['sutra_version']} (bundle sha256={meta['bundle_sha256'][:16]}).",
+        "FEATURES             Location/Qualifiers",
+        f"     source          1..{len(seq)}",
+        f'                     /note="SUTRA export; UTC={meta["generated_utc"]}"',
+    ]
+    orfs = bundle.get("orfs") or (bundle.get("outputs") or {}).get("orfs") or []
+    if isinstance(orfs, list):
+        for idx, orf in enumerate(orfs[:20], 1):
+            if isinstance(orf, dict) and isinstance(orf.get("start"), int) and isinstance(orf.get("end"), int):
+                st = max(1, orf["start"])
+                en = min(len(seq), orf["end"])
+                if en >= st:
+                    loc = f"complement({st}..{en})" if str(orf.get("strand", "+")) == "-" else f"{st}..{en}"
+                    lines.append(f"     CDS             {loc}")
+                    lines.append(f'                     /label="ORF_{idx}"')
+    lines.append("ORIGIN")
+    low = seq.lower()
+    for i in range(0, len(low), 60):
+        chunk = low[i : i + 60]
+        grouped = " ".join(chunk[j : j + 10] for j in range(0, len(chunk), 10))
+        lines.append(f"{i + 1:>9} {grouped}")
+    lines.append("//")
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def _render_gff3(bundle: dict, meta: dict) -> bytes:
+    sid, seq = _extract_primary_sequence(bundle)
+    seq_len = max(1, len(seq))
+    lines = [
+        "##gff-version 3",
+        f"# Exported by SUTRA {meta['sutra_version']} | title={meta['title']}",
+        f"##sequence-region {sid} 1 {seq_len}",
+        f"{sid}\tSUTRA\tregion\t1\t{seq_len}\t.\t+\t.\tID={sid};Note=SUTRA_export",
+    ]
+    feats = bundle.get("features") or bundle.get("orfs") or (bundle.get("outputs") or {}).get("orfs") or []
+    if isinstance(feats, list):
+        for idx, feat in enumerate(feats[:50], 1):
+            if isinstance(feat, dict) and isinstance(feat.get("start"), int) and isinstance(feat.get("end"), int):
+                st = max(1, feat["start"])
+                en = max(st, feat["end"])
+                strand = feat.get("strand") if feat.get("strand") in ("+", "-", ".") else "+"
+                ftype = str(feat.get("type") or "CDS").replace("\t", "_")
+                fid = str(feat.get("id") or f"feat_{idx}").replace(";", "_")
+                lines.append(f"{sid}\tSUTRA\t{ftype}\t{st}\t{en}\t.\t{strand}\t0\tID={fid}")
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def _render_xml(bundle: dict, meta: dict) -> bytes:
+    root = ET.Element("SutraReport", {"version": meta["sutra_version"], "schema": meta["schema_version"]})
+    m_el = ET.SubElement(root, "Metadata")
+    for k, v in meta.items():
+        child = ET.SubElement(m_el, str(k))
+        child.text = str(v)
+
+    def _append(parent: ET.Element, key: str, value: Any, depth: int = 0) -> None:
+        safe_tag = "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in str(key)) or "item"
+        if safe_tag[0].isdigit():
+            safe_tag = "n_" + safe_tag
+        if depth > 6:
+            el = ET.SubElement(parent, safe_tag)
+            el.text = str(value)[:400]
+            return
+        if isinstance(value, dict):
+            el = ET.SubElement(parent, safe_tag)
+            for k2, v2 in list(value.items())[:80]:
+                _append(el, str(k2), v2, depth + 1)
+        elif isinstance(value, list):
+            el = ET.SubElement(parent, safe_tag, {"count": str(len(value))})
+            for v2 in value[:80]:
+                _append(el, "item", v2, depth + 1)
+        else:
+            el = ET.SubElement(parent, safe_tag)
+            el.text = "" if value is None else str(value)[:1000]
+
+    b_el = ET.SubElement(root, "Bundle")
+    for k, v in bundle.items():
+        _append(b_el, str(k), v, 1)
+    return (b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="utf-8") + b"\n")
+
+
+def _render_svg_export(bundle: dict, meta: dict) -> bytes:
+    chart_title, labels, values = _extract_numeric_chart_data(bundle)
+    svg = _inline_svg_bar_chart(f"{meta['title']} — {chart_title}", labels, values)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n' + svg + "\n").encode("utf-8")
+
+
+def _render_xlsx(rows: list[tuple[str, str, str]], meta: dict) -> bytes:
+    try:
+        import openpyxl  # type: ignore
+    except ImportError as exc:
+        raise OptionalDependencyError(
+            "XLSX export requires the optional 'openpyxl' package, which is not installed in this environment. "
+            "Use 'csv' or 'tsv' for lossless spreadsheet-compatible exports."
+        ) from exc
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Metrics"
+    ws.append(["section", "metric", "value"])
+    for sec, k, v in rows:
+        ws.append([_csv_safe(sec), _csv_safe(k), _csv_safe(v)])
+    ws_m = wb.create_sheet("Metadata")
+    for k, v in meta.items():
+        ws_m.append([k, str(v)])
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def _build_archive_files(bundle: dict, meta: dict, rows: list[tuple[str, str, str]]) -> dict[str, bytes]:
+    readme = (
+        f"SŪTRA Lossless Analysis Archive\n"
+        f"Title: {meta['title']}\n"
+        f"SŪTRA Version: {meta['sutra_version']}\n"
+        f"Generated UTC: {meta['generated_utc']}\n"
+        f"Bundle SHA-256: {meta['bundle_sha256']}\n\n"
+        "Directory Layout:\n"
+        "  input/    - Raw sequence inputs (FASTA)\n"
+        "  results/  - Structured JSON, CSV, TSV, GenBank, GFF3, XML outputs\n"
+        "  figures/  - Vector SVG and PNG summary figures\n"
+        "  reports/  - Human-readable TXT, Markdown, HTML, PDF, and R template\n"
+        "  metadata/ - Reproducibility metadata\n"
+        "  manifest.json - SHA-256 checksums for every file in this archive\n"
+    ).encode("utf-8")
+    files: dict[str, bytes] = {
+        "README.txt": readme,
+        "input/sequence.fasta": _render_fasta(bundle, meta),
+        "results/data.json": json.dumps({"metadata": meta, "bundle": bundle}, indent=2, default=str).encode("utf-8"),
+        "results/tables.csv": _render_delimited(rows, ","),
+        "results/tables.tsv": _render_delimited(rows, "\t"),
+        "results/sequence.gbk": _render_genbank(bundle, meta),
+        "results/annotations.gff3": _render_gff3(bundle, meta),
+        "results/report.xml": _render_xml(bundle, meta),
+        "figures/summary.svg": _render_svg_export(bundle, meta),
+        "figures/composition.png": _render_chart_png(bundle),
+        "reports/report.txt": _render_txt(bundle, meta, rows),
+        "reports/report.md": _render_md(bundle, meta, rows),
+        "reports/report.html": _render_html(bundle, meta, rows),
+        "reports/report.pdf": _render_pdf(bundle, meta, rows),
+        "reports/analysis_script.R": _render_r_script(meta),
+        "metadata/metadata.json": json.dumps(meta, indent=2).encode("utf-8"),
+    }
+    return files
+
+
+def _render_tar_gz(bundle: dict, meta: dict, rows: list[tuple[str, str, str]]) -> bytes:
+    files = _build_archive_files(bundle, meta, rows)
+    manifest = {
+        "schema_version": "1.0",
+        "package_type": "sutra_lossless_tar_gz",
+        "metadata": meta,
+        "files": {name: {"size_bytes": len(content), "sha256": _sha256_bytes(content)} for name, content in sorted(files.items())},
+    }
+    manifest_bytes = json.dumps(manifest, indent=2).encode("utf-8")
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for name, content in [("manifest.json", manifest_bytes), *sorted(files.items())]:
+            ti = tarfile.TarInfo(name=name)
+            ti.size = len(content)
+            tf.addfile(ti, io.BytesIO(content))
+    return buf.getvalue()
+
+
 def generate_report(
     bundle: dict,
     fmt: str = "md",
@@ -368,6 +588,24 @@ def generate_report(
         return _render_pdf(bundle, meta, rows), "application/pdf", f"{slug}.pdf"
     if f == "r_script":
         return _render_r_script(meta), "text/plain; charset=utf-8", f"{slug}.R"
+    if f == "fasta":
+        return _render_fasta(bundle, meta), "text/plain; charset=utf-8", f"{slug}.fasta"
+    if f == "genbank":
+        return _render_genbank(bundle, meta), "text/plain; charset=utf-8", f"{slug}.gbk"
+    if f == "gff3":
+        return _render_gff3(bundle, meta), "text/plain; charset=utf-8", f"{slug}.gff3"
+    if f == "xml":
+        return _render_xml(bundle, meta), "application/xml; charset=utf-8", f"{slug}.xml"
+    if f == "svg":
+        return _render_svg_export(bundle, meta), "image/svg+xml; charset=utf-8", f"{slug}.svg"
+    if f == "tar_gz":
+        return _render_tar_gz(bundle, meta, rows), "application/gzip", f"{slug}.tar.gz"
+    if f == "xlsx":
+        return (
+            _render_xlsx(rows, meta),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            f"{slug}.xlsx",
+        )
 
     # Full reproducible .sutra.zip package with SHA-256 manifest
     files: dict[str, bytes] = {

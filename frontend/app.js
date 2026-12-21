@@ -63,15 +63,18 @@
   const navAnalysisBtn = document.getElementById("navAnalysisBtn");
   const navCompareBtn = document.getElementById("navCompareBtn");
   const navCodonBtn = document.getElementById("navCodonBtn");
+  const navRnaBtn = document.getElementById("navRnaBtn");
 
   const viewAnalysis = document.getElementById("viewAnalysis");
   const viewCompare = document.getElementById("viewCompare");
   const viewCodons = document.getElementById("viewCodons");
+  const viewRna = document.getElementById("viewRna");
 
   const navItems = [
     { name: "analysis", btn: navAnalysisBtn, panel: viewAnalysis },
     { name: "compare", btn: navCompareBtn, panel: viewCompare },
     { name: "codons", btn: navCodonBtn, panel: viewCodons },
+    { name: "rna", btn: navRnaBtn, panel: viewRna },
   ];
 
   function switchView(viewName, updateHash = true) {
@@ -143,7 +146,7 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (hash === "compare" || hash === "codons" || hash === "analysis") {
+    if (hash === "compare" || hash === "codons" || hash === "analysis" || hash === "rna") {
       switchView(hash, false);
     }
   });
@@ -1790,6 +1793,517 @@
   }
 
   // =========================================================================
+  // 8b. M-RNA: Central Dogma / RNA Controller
+  // =========================================================================
+
+  let rnaInputMode = "paste"; // "paste" | "fasta"
+  let rnaSelectedFile = null;
+  let rnaParsedSeqs = [];
+  let lastRnaResult = null;
+  let selectedRnaCodon = null;
+
+  const rnaModePasteBtn = document.getElementById("rnaModePasteBtn");
+  const rnaModeFastaBtn = document.getElementById("rnaModeFastaBtn");
+  const rnaPanelPaste = document.getElementById("rnaPanelPaste");
+  const rnaPanelFasta = document.getElementById("rnaPanelFasta");
+  const rnaDropZone = document.getElementById("rnaDropZone");
+  const rnaFileInput = document.getElementById("rnaFileInput");
+  const rnaFileBadge = document.getElementById("rnaFileBadge");
+  const rnaFastaSeqSelectGroup = document.getElementById("rnaFastaSeqSelectGroup");
+  const rnaFastaSeqSelect = document.getElementById("rnaFastaSeqSelect");
+  const rnaDnaInput = document.getElementById("rnaDnaInput");
+  const rnaPasteSeqId = document.getElementById("rnaPasteSeqId");
+  const rnaStrandSelect = document.getElementById("rnaStrandSelect");
+  const rnaFrameSelect = document.getElementById("rnaFrameSelect");
+  const rnaRegionStart = document.getElementById("rnaRegionStart");
+  const rnaRegionEnd = document.getElementById("rnaRegionEnd");
+  const rnaStopAtFirstStop = document.getElementById("rnaStopAtFirstStop");
+  const rnaIncludeStop = document.getElementById("rnaIncludeStop");
+  const rnaLoadSampleBtn = document.getElementById("rnaLoadSampleBtn");
+  const rnaRunBtn = document.getElementById("rnaRunBtn");
+  const rnaStatus = document.getElementById("rnaStatus");
+  const rnaError = document.getElementById("rnaError");
+  const rnaWarnings = document.getElementById("rnaWarnings");
+  const rnaResultsCard = document.getElementById("rnaResultsCard");
+  const rnaOpenInExplorerBtn = document.getElementById("rnaOpenInExplorerBtn");
+  const exportRnaJsonBtn = document.getElementById("exportRnaJsonBtn");
+  const exportRnaTxtBtn = document.getElementById("exportRnaTxtBtn");
+
+  function setRnaInputMode(mode) {
+    rnaInputMode = mode;
+    const isFasta = mode === "fasta";
+    if (rnaModePasteBtn) {
+      rnaModePasteBtn.classList.toggle("active", !isFasta);
+      rnaModePasteBtn.setAttribute("aria-selected", !isFasta ? "true" : "false");
+    }
+    if (rnaModeFastaBtn) {
+      rnaModeFastaBtn.classList.toggle("active", isFasta);
+      rnaModeFastaBtn.setAttribute("aria-selected", isFasta ? "true" : "false");
+    }
+    if (rnaPanelPaste) rnaPanelPaste.style.display = isFasta ? "none" : "block";
+    if (rnaPanelFasta) rnaPanelFasta.style.display = isFasta ? "block" : "none";
+    if (rnaError) rnaError.textContent = "";
+  }
+
+  if (rnaModePasteBtn && rnaModeFastaBtn) {
+    rnaModePasteBtn.addEventListener("click", () => setRnaInputMode("paste"));
+    rnaModeFastaBtn.addEventListener("click", () => setRnaInputMode("fasta"));
+  }
+
+  async function handleRnaFileSelected(file) {
+    if (!file) return;
+    rnaSelectedFile = file;
+    if (rnaFileBadge) {
+      rnaFileBadge.className = "file-summary-badge";
+      rnaFileBadge.textContent = `Reading ${file.name}...`;
+    }
+    try {
+      const seqs = await parseFastaFile(file);
+      rnaParsedSeqs = seqs;
+      if (!seqs.length) {
+        if (rnaFileBadge) rnaFileBadge.textContent = `No FASTA sequences found in ${file.name}`;
+        if (rnaFastaSeqSelectGroup) rnaFastaSeqSelectGroup.style.display = "none";
+        return;
+      }
+      if (rnaFileBadge) {
+        rnaFileBadge.className = "file-summary-badge ready";
+        rnaFileBadge.textContent = `${file.name} — ${seqs.length} sequence(s) detected`;
+      }
+      if (rnaFastaSeqSelect && rnaFastaSeqSelectGroup) {
+        rnaFastaSeqSelect.innerHTML = "";
+        seqs.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = `${s.id} (${s.seq.length} nt)${s.description ? " — " + s.description.slice(0, 45) : ""}`;
+          rnaFastaSeqSelect.appendChild(opt);
+        });
+        rnaFastaSeqSelectGroup.style.display = seqs.length > 0 ? "flex" : "none";
+      }
+    } catch (err) {
+      if (rnaFileBadge) rnaFileBadge.textContent = `Error reading ${file.name}: ${err.message}`;
+    }
+  }
+
+  if (rnaFileInput && rnaDropZone) {
+    rnaFileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files.length > 0) handleRnaFileSelected(e.target.files[0]);
+    });
+    rnaDropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      rnaDropZone.classList.add("dragover");
+    });
+    rnaDropZone.addEventListener("dragleave", () => rnaDropZone.classList.remove("dragover"));
+    rnaDropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      rnaDropZone.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files.length > 0) handleRnaFileSelected(e.dataTransfer.files[0]);
+    });
+  }
+
+  if (rnaLoadSampleBtn) {
+    rnaLoadSampleBtn.addEventListener("click", () => {
+      setRnaInputMode("paste");
+      if (rnaDnaInput) rnaDnaInput.value = "ATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGGTAG";
+      if (rnaPasteSeqId) rnaPasteSeqId.value = "INS_SIGNAL_DEMO";
+      if (rnaStrandSelect) rnaStrandSelect.value = "coding";
+      if (rnaFrameSelect) rnaFrameSelect.value = "1";
+      if (rnaRegionStart) rnaRegionStart.value = "";
+      if (rnaRegionEnd) rnaRegionEnd.value = "";
+    });
+  }
+
+  if (rnaRunBtn) {
+    rnaRunBtn.addEventListener("click", async () => {
+      if (rnaError) rnaError.textContent = "";
+      if (rnaWarnings) rnaWarnings.textContent = "";
+      if (rnaResultsCard) rnaResultsCard.style.display = "none";
+
+      const formData = new FormData();
+      if (rnaInputMode === "fasta") {
+        if (!rnaSelectedFile) {
+          if (rnaError) rnaError.textContent = "Please select a DNA FASTA file.";
+          return;
+        }
+        formData.append("file", rnaSelectedFile);
+        if (rnaFastaSeqSelect && rnaFastaSeqSelect.value) {
+          formData.append("sequence_id", rnaFastaSeqSelect.value);
+        }
+      } else {
+        const rawSeq = rnaDnaInput ? rnaDnaInput.value.trim() : "";
+        if (!rawSeq) {
+          if (rnaError) rnaError.textContent = "Please enter a DNA sequence.";
+          return;
+        }
+        formData.append("sequence", rawSeq);
+        if (rnaPasteSeqId && rnaPasteSeqId.value.trim()) {
+          formData.append("sequence_id", rnaPasteSeqId.value.trim());
+        }
+      }
+
+      formData.append("strand", rnaStrandSelect ? rnaStrandSelect.value : "coding");
+      formData.append("reading_frame", rnaFrameSelect ? rnaFrameSelect.value : "1");
+      if (rnaRegionStart && rnaRegionStart.value.trim() !== "") {
+        formData.append("region_start", rnaRegionStart.value.trim());
+      }
+      if (rnaRegionEnd && rnaRegionEnd.value.trim() !== "") {
+        formData.append("region_end", rnaRegionEnd.value.trim());
+      }
+      formData.append("stop_at_first_stop", rnaStopAtFirstStop && rnaStopAtFirstStop.checked ? "true" : "false");
+      formData.append("include_stop", rnaIncludeStop && rnaIncludeStop.checked ? "true" : "false");
+
+      if (rnaStatus) rnaStatus.textContent = "Running Central Dogma pipeline...";
+      rnaRunBtn.disabled = true;
+
+      try {
+        const response = await fetch(`${API_URL}/api/v1/rna/transcribe`, {
+          method: "POST",
+          body: formData,
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          if (rnaError) rnaError.textContent = `Error: ${data.detail || "Transcription failed."}`;
+          if (rnaStatus) rnaStatus.textContent = "";
+          return;
+        }
+
+        lastRnaResult = data;
+        renderRnaResults(data);
+        if (rnaStatus) rnaStatus.textContent = `Central Dogma analysis complete for ${data.sequence_id}.`;
+        if (rnaResultsCard) {
+          rnaResultsCard.style.display = "block";
+          rnaResultsCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } catch (err) {
+        if (rnaError) {
+          rnaError.textContent = `SŪTRA backend unreachable at ${API_URL}. Ensure the FastAPI server is running (uvicorn api.main:app). (${err.message})`;
+        }
+        if (rnaStatus) rnaStatus.textContent = "";
+      } finally {
+        rnaRunBtn.disabled = false;
+      }
+    });
+  }
+
+  function renderRnaResults(data) {
+    const title = document.getElementById("rnaResultTitle");
+    const subtitle = document.getElementById("rnaResultSubtitle");
+    const provBadge = document.getElementById("rnaProvenanceBadge");
+    if (title) title.textContent = data.sequence_id;
+    if (subtitle) {
+      const reg = data.region || {};
+      subtitle.textContent = `${data.strand_description} | Frame ${data.reading_frame} | Region ${reg.start}-${reg.end} of ${data.full_input_length} bp (1-based inclusive)`;
+    }
+    if (provBadge && data.provenance) {
+      provBadge.textContent = `${data.provenance.origin_tag} • v${data.provenance.sutra_version}`;
+    }
+
+    if (rnaWarnings) {
+      const warns = (data.rna_validation && data.rna_validation.warnings) || [];
+      rnaWarnings.textContent = warns.length ? "Warnings: " + warns.join(" | ") : "";
+    }
+
+    const stats = data.rna_stats || {};
+    const trans = data.translation || {};
+    const statsGrid = document.getElementById("rnaStatsGrid");
+    if (statsGrid) {
+      const partialLabel = trans.partial_codon ? `${trans.partial_codon} (${trans.partial_codon_length} nt)` : "None";
+      statsGrid.innerHTML = `
+        <div class="stat-box"><div class="label">mRNA Length</div><div class="value">${stats.length || 0} nt</div></div>
+        <div class="stat-box"><div class="label">GC%</div><div class="value">${(stats.gc_percent || 0).toFixed(2)}%</div></div>
+        <div class="stat-box"><div class="label">AU%</div><div class="value">${(stats.au_percent || 0).toFixed(2)}%</div></div>
+        <div class="stat-box"><div class="label">Ambiguous</div><div class="value">${stats.ambiguous_base_count || 0}</div></div>
+        <div class="stat-box"><div class="label">Complete Codons</div><div class="value">${trans.total_complete_codons || 0}</div></div>
+        <div class="stat-box"><div class="label">Partial Codon</div><div class="value mono" style="font-size:15px;">${partialLabel}</div></div>
+        <div class="stat-box"><div class="label">Protein Length</div><div class="value">${trans.amino_acid_length || 0} aa</div></div>
+      `;
+    }
+
+    // RNA Base Composition Bar
+    const std = stats.standard_base_counts || { A: 0, U: 0, G: 0, C: 0 };
+    const totalLen = stats.length || 0;
+    const ambCount = stats.ambiguous_base_count || 0;
+    const compSummary = document.getElementById("rnaCompSummaryText");
+    if (compSummary) {
+      compSummary.textContent = `A:${std.A}  U:${std.U}  G:${std.G}  C:${std.C}${ambCount ? `  Ambig:${ambCount}` : ""}`;
+    }
+    const bar = document.getElementById("rnaBaseBar");
+    if (bar && totalLen > 0) {
+      bar.innerHTML = `
+        <div class="rna-base-seg-A" style="width:${(std.A / totalLen) * 100}%;" title="A: ${std.A}"></div>
+        <div class="rna-base-seg-U" style="width:${(std.U / totalLen) * 100}%;" title="U: ${std.U}"></div>
+        <div class="rna-base-seg-G" style="width:${(std.G / totalLen) * 100}%;" title="G: ${std.G}"></div>
+        <div class="rna-base-seg-C" style="width:${(std.C / totalLen) * 100}%;" title="C: ${std.C}"></div>
+        <div class="rna-base-seg-AMB" style="width:${(ambCount / totalLen) * 100}%;" title="Ambiguous: ${ambCount}"></div>
+      `;
+    } else if (bar) {
+      bar.innerHTML = "";
+    }
+    const legend = document.getElementById("rnaBaseLegend");
+    if (legend) {
+      legend.innerHTML = `
+        <span><span class="legend-swatch" style="background:#27ae60;"></span> A: <strong>${std.A}</strong></span>
+        <span><span class="legend-swatch" style="background:#8e44ad;"></span> U: <strong>${std.U}</strong></span>
+        <span><span class="legend-swatch" style="background:#2980b9;"></span> G: <strong>${std.G}</strong></span>
+        <span><span class="legend-swatch" style="background:#f39c12;"></span> C: <strong>${std.C}</strong></span>
+        ${ambCount ? `<span><span class="legend-swatch" style="background:#94a3b8;"></span> Ambiguous: <strong>${ambCount}</strong></span>` : ""}
+      `;
+    }
+
+    // Track Note
+    const trackNote = document.getElementById("rnaTrackNote");
+    if (trackNote) {
+      const strandNote = data.strand === "template"
+        ? "Template input was reverse-complemented (IUPAC-aware) to derive the 5'→3' coding DNA track shown below. "
+        : "";
+      const coordNote = "Codon coordinates (nt_start–nt_end) are 1-based inclusive relative to the transcribed 5'→3' mRNA sequence.";
+      trackNote.textContent = strandNote + coordNote;
+    }
+
+    const fallback = document.getElementById("rnaTrackFallbackMsg");
+    const inspector = document.getElementById("rnaCodonInspector");
+    const trackContainer = document.getElementById("rnaAlignedTrack");
+
+    if (!data.codon_track_included) {
+      if (fallback) {
+        fallback.style.display = "block";
+        fallback.textContent = `Aligned codon track is omitted because the sequence exceeds ${data.codon_track_limit} codons (${trans.total_complete_codons} codons). Summary statistics and full sequences remain available below.`;
+      }
+      if (inspector) inspector.style.display = "none";
+      if (trackContainer) trackContainer.innerHTML = "";
+    } else if (!data.codon_track || data.codon_track.length === 0) {
+      if (fallback) {
+        fallback.style.display = "block";
+        fallback.textContent = "No complete 3-base codons available in the selected reading frame.";
+      }
+      if (inspector) inspector.style.display = "none";
+      if (trackContainer) trackContainer.innerHTML = "";
+    } else {
+      if (fallback) fallback.style.display = "none";
+      renderRnaAlignedTrack(data.codon_track);
+    }
+
+    // Full sequences
+    const codingBlock = document.getElementById("rnaCodingDnaBlock");
+    const mrnaBlock = document.getElementById("rnaMrnaBlock");
+    const proteinBlock = document.getElementById("rnaProteinBlock");
+    if (codingBlock) codingBlock.textContent = data.coding_dna_sequence || "";
+    if (mrnaBlock) mrnaBlock.textContent = data.mrna_sequence || "";
+    if (proteinBlock) proteinBlock.textContent = data.protein_sequence || "(empty — stop codon at start or no complete codons)";
+
+    // Provenance & assumptions
+    const prov = data.provenance || {};
+    const provMeta = document.getElementById("rnaProvenanceMeta");
+    if (provMeta) {
+      provMeta.innerHTML = `<strong>Source:</strong> ${prov.source || "unknown"} &nbsp;|&nbsp; <strong>Origin:</strong> <code>${prov.origin_tag || "computed-by-SUTRA"}</code> &nbsp;|&nbsp; <strong>Genetic Code:</strong> ${prov.genetic_code || ""} &nbsp;|&nbsp; <strong>Strand Policy:</strong> ${prov.strand_policy || ""}`;
+    }
+    const assumptionsList = document.getElementById("rnaAssumptionsList");
+    if (assumptionsList) {
+      assumptionsList.innerHTML = "";
+      (prov.assumptions || []).forEach((a) => {
+        const li = document.createElement("li");
+        li.textContent = a;
+        assumptionsList.appendChild(li);
+      });
+    }
+    const limText = document.getElementById("rnaLimitationsText");
+    if (limText) limText.textContent = `Limitations: ${prov.limitations || ""}`;
+  }
+
+  function renderRnaAlignedTrack(codons) {
+    const container = document.getElementById("rnaAlignedTrack");
+    if (!container) return;
+    container.innerHTML = "";
+
+    const CODONS_PER_ROW = 12;
+    let firstSelectedEl = null;
+
+    for (let start = 0; start < codons.length; start += CODONS_PER_ROW) {
+      const slice = codons.slice(start, start + CODONS_PER_ROW);
+      const chunk = document.createElement("div");
+      chunk.className = "rna-track-chunk";
+
+      const labels = document.createElement("div");
+      labels.className = "rna-track-labels";
+      labels.innerHTML = `
+        <span style="height:14px; font-size:9px; color:#64748b;">Codon #</span>
+        <span>DNA (5'→3')</span>
+        <span style="color:#0369a1;">mRNA (5'→3')</span>
+        <span style="color:#15803d;">Protein</span>
+      `;
+      chunk.appendChild(labels);
+
+      const row = document.createElement("div");
+      row.className = "rna-codon-row";
+
+      slice.forEach((c) => {
+        const col = document.createElement("div");
+        col.className = "rna-codon-col";
+        if (c.is_start) col.classList.add("is-start");
+        if (c.is_stop) col.classList.add("is-stop");
+        if (c.is_ambiguous) col.classList.add("is-ambiguous");
+        if (c.beyond_stop) col.classList.add("beyond-stop");
+
+        col.setAttribute("role", "button");
+        col.setAttribute("tabindex", "0");
+        col.setAttribute(
+          "aria-label",
+          `Codon ${c.codon_index} (${c.nt_start}-${c.nt_end}): DNA ${c.dna_codon}, mRNA ${c.rna_codon}, ${c.amino_acid_name}`
+        );
+
+        col.innerHTML = `
+          <span class="rc-idx">${c.codon_index}</span>
+          <span class="rc-dna">${c.dna_codon}</span>
+          <span class="rc-rna">${c.rna_codon}</span>
+          <span class="rc-aa">${c.amino_acid_code3}</span>
+        `;
+
+        const activate = () => {
+          container.querySelectorAll(".rna-codon-col.selected").forEach((el) => el.classList.remove("selected"));
+          col.classList.add("selected");
+          inspectRnaCodon(c);
+        };
+
+        col.addEventListener("click", activate);
+        col.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            activate();
+          }
+        });
+
+        if (!firstSelectedEl) firstSelectedEl = { el: col, codon: c };
+        row.appendChild(col);
+      });
+
+      chunk.appendChild(row);
+      container.appendChild(chunk);
+    }
+
+    if (firstSelectedEl) {
+      firstSelectedEl.el.classList.add("selected");
+      inspectRnaCodon(firstSelectedEl.codon);
+    }
+  }
+
+  function inspectRnaCodon(c) {
+    selectedRnaCodon = c;
+    const panel = document.getElementById("rnaCodonInspector");
+    if (panel) panel.style.display = "block";
+
+    const inspDna = document.getElementById("rnaInspDna");
+    const inspRna = document.getElementById("rnaInspRna");
+    const inspAa = document.getElementById("rnaInspAa");
+    const inspBadge = document.getElementById("rnaInspBadge");
+    const inspMeta = document.getElementById("rnaInspMeta");
+
+    if (inspDna) inspDna.textContent = c.dna_codon;
+    if (inspRna) inspRna.textContent = c.rna_codon;
+    if (inspAa) inspAa.textContent = `${c.amino_acid_name} (${c.amino_acid_code3} / ${c.amino_acid_code})`;
+
+    if (inspBadge) {
+      if (c.is_start) {
+        inspBadge.style.display = "inline-block";
+        inspBadge.className = "codon-badge-start";
+        inspBadge.textContent = "START";
+      } else if (c.is_stop) {
+        inspBadge.style.display = "inline-block";
+        inspBadge.className = "codon-badge-stop";
+        inspBadge.textContent = `STOP (${c.stop_name || "Termination"})`;
+      } else if (c.is_ambiguous) {
+        inspBadge.style.display = "inline-block";
+        inspBadge.className = "codon-badge-stop";
+        inspBadge.style.background = "#d97706";
+        inspBadge.textContent = "AMBIGUOUS";
+      } else {
+        inspBadge.style.display = "none";
+      }
+    }
+
+    if (inspMeta) {
+      const beyondNote = c.beyond_stop ? " • <em>After first stop codon (not translated under stop-at-first-stop policy)</em>" : "";
+      inspMeta.innerHTML = `<strong>Codon #${c.codon_index}</strong> &nbsp;|&nbsp; mRNA positions <strong>${c.nt_start}–${c.nt_end}</strong> (1-based inclusive) &nbsp;|&nbsp; Group: ${c.chemical_group_label} &nbsp;|&nbsp; Degeneracy: ${c.degeneracy ? `${c.degeneracy}-fold` : "N/A"}${beyondNote}`;
+    }
+
+    if (rnaOpenInExplorerBtn) {
+      rnaOpenInExplorerBtn.disabled = !!c.is_ambiguous;
+    }
+  }
+
+  if (rnaOpenInExplorerBtn) {
+    rnaOpenInExplorerBtn.addEventListener("click", () => {
+      if (!selectedRnaCodon || selectedRnaCodon.is_ambiguous) return;
+      switchView("codons");
+      selectCodon(selectedRnaCodon.dna_codon);
+    });
+  }
+
+  function formatRnaReportText(data) {
+    const prov = data.provenance || {};
+    const stats = data.rna_stats || {};
+    const trans = data.translation || {};
+    const reg = data.region || {};
+    const lines = [
+      "======================================================================",
+      "SUTRA RNA & CENTRAL DOGMA REPORT",
+      "======================================================================",
+      `Generated: ${prov.generated_at || new Date().toISOString()}`,
+      `SUTRA version: ${prov.sutra_version || ""}`,
+      `Origin tag: ${prov.origin_tag || "computed-by-SUTRA"}`,
+      `Source: ${prov.source || "unknown"}`,
+      `Sequence ID: ${data.sequence_id}`,
+      `Strand policy: ${data.strand_description}`,
+      `Region (1-based inclusive, input DNA): ${reg.start}-${reg.end} (${reg.length} bp of ${data.full_input_length} bp)`,
+      `Reading frame: ${data.reading_frame}`,
+      `Genetic code: ${prov.genetic_code || ""}`,
+      "",
+      "-- RNA COMPOSITION (unambiguous denominator) --",
+      `Length: ${stats.length} nt`,
+      `Base counts: ${JSON.stringify(stats.base_counts || {})}`,
+      `GC%: ${(stats.gc_percent || 0).toFixed(4)}%`,
+      `AU%: ${(stats.au_percent || 0).toFixed(4)}%`,
+      `Ambiguous bases: ${stats.ambiguous_base_count || 0}`,
+      "",
+      "-- TRANSLATION SUMMARY --",
+      `Complete codons: ${trans.total_complete_codons}`,
+      `Partial codon excluded: ${trans.partial_codon || "None"}`,
+      `Terminated at stop: ${trans.terminated_at_stop} (${trans.stop_codon || "N/A"})`,
+      `Protein length: ${trans.amino_acid_length} aa`,
+      "",
+      "-- SEQUENCES --",
+      `Coding DNA (5'->3'): ${data.coding_dna_sequence}`,
+      `mRNA (5'->3'): ${data.mrna_sequence}`,
+      `Protein: ${data.protein_sequence}`,
+      "",
+      "-- ASSUMPTIONS --",
+      ...(prov.assumptions || []).map((a) => `  - ${a}`),
+      "",
+      "-- LIMITATIONS --",
+      `  ${prov.limitations || ""}`,
+      "======================================================================",
+    ];
+    return lines.join("\n");
+  }
+
+  if (exportRnaJsonBtn) {
+    exportRnaJsonBtn.addEventListener("click", () => {
+      if (!lastRnaResult) return;
+      const safeId = (lastRnaResult.sequence_id || "rna").replace(/[^a-zA-Z0-9_.-]/g, "_");
+      const blob = new Blob([JSON.stringify(lastRnaResult, null, 2)], { type: "application/json" });
+      downloadBlob(blob, `sutra_${safeId}_central_dogma.json`);
+    });
+  }
+
+  if (exportRnaTxtBtn) {
+    exportRnaTxtBtn.addEventListener("click", () => {
+      if (!lastRnaResult) return;
+      const safeId = (lastRnaResult.sequence_id || "rna").replace(/[^a-zA-Z0-9_.-]/g, "_");
+      const blob = new Blob([formatRnaReportText(lastRnaResult)], { type: "text/plain;charset=utf-8" });
+      downloadBlob(blob, `sutra_${safeId}_central_dogma.txt`);
+    });
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -1805,7 +2319,7 @@
 
     // 3. Resolve initial view from URL hash
     const initialHash = (window.location.hash || "").replace("#", "");
-    if (initialHash === "compare" || initialHash === "codons" || initialHash === "analysis") {
+    if (initialHash === "compare" || initialHash === "codons" || initialHash === "analysis" || initialHash === "rna") {
       switchView(initialHash, false);
     } else {
       switchView("analysis", false);

@@ -489,6 +489,104 @@ def export_analysis_zip_endpoint(payload: dict = Body(...)) -> Response:
     )
 
 
+# =========================================================================
+# M-RNA: RNA Transcription & Central Dogma Endpoint
+# =========================================================================
+
+
+@app.post("/api/v1/rna/transcribe")
+async def transcribe_rna_endpoint(
+    file: UploadFile = File(None),
+    sequence: str = Form(default=None),
+    sequence_id: str = Form(default=None),
+    strand: str = Form(default="coding"),
+    reading_frame: int = Form(default=1),
+    region_start: str = Form(default=None),
+    region_end: str = Form(default=None),
+    include_stop: bool = Form(default=False),
+    stop_at_first_stop: bool = Form(default=True),
+) -> dict:
+    """Transcribe DNA to RNA and translate to protein (Central Dogma).
+
+    Accepts either a FASTA upload (`file`, optional `sequence_id`) or a
+    raw DNA string (`sequence`). Delegates 100% of biological computation
+    to `rna.pipeline.central_dogma_analysis`.
+    """
+    from rna.pipeline import central_dogma_analysis
+
+    def _parse_optional_int(raw: str | None, field_name: str) -> int | None:
+        if raw is None or raw.strip() == "":
+            return None
+        try:
+            return int(raw.strip())
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"{field_name} must be an integer (1-based inclusive).",
+            ) from exc
+
+    parsed_start = _parse_optional_int(region_start, "region_start")
+    parsed_end = _parse_optional_int(region_end, "region_end")
+
+    tmp_path = None
+    try:
+        if file is not None and file.filename:
+            contents = await file.read()
+            with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
+                tmp.write(contents)
+                tmp_path = Path(tmp.name)
+
+            try:
+                sequences = read_fasta(tmp_path)
+            except FastaParseError as exc:
+                raise HTTPException(status_code=400, detail=f"FASTA parse error: {exc}")
+
+            if sequence_id:
+                matching = [s for s in sequences if s.id == sequence_id]
+                if not matching:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Sequence '{sequence_id}' not found in file.",
+                    )
+                seq_obj = matching[0]
+            else:
+                seq_obj = sequences[0]
+
+            dna_input = seq_obj.seq
+            seq_id = seq_obj.id
+            desc = seq_obj.description
+            source_label = file.filename
+        elif sequence is not None and sequence.strip():
+            dna_input = sequence
+            seq_id = (sequence_id or "INPUT").strip() or "INPUT"
+            desc = "Direct DNA input"
+            source_label = "direct-input"
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Provide either a FASTA 'file' upload or a raw DNA 'sequence' string.",
+            )
+
+        try:
+            return central_dogma_analysis(
+                dna_sequence=dna_input,
+                strand=strand,
+                sequence_id=seq_id,
+                description=desc,
+                source=source_label,
+                reading_frame=reading_frame,
+                region_start=parsed_start,
+                region_end=parsed_end,
+                include_stop=include_stop,
+                stop_at_first_stop=stop_at_first_stop,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

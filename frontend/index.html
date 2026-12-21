@@ -833,6 +833,203 @@
   .tab-btn:hover { background: #f5f7f9; }
   .tab-panel { display: none; padding-top: 14px; }
   .tab-panel.active { display: block; }
+
+  /* M-RNA Central Dogma Styles */
+  .rna-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .rna-input-textarea {
+    width: 100%;
+    min-height: 110px;
+    padding: 10px 12px;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 13px;
+    border: 1px solid #ccd1d9;
+    border-radius: 6px;
+    resize: vertical;
+    color: #1a2634;
+    background: #fafbfc;
+  }
+  .rna-input-textarea:focus {
+    outline: none;
+    border-color: #2980b9;
+    box-shadow: 0 0 0 2px rgba(41, 128, 185, 0.2);
+    background: #ffffff;
+  }
+  .rna-input-num {
+    padding: 8px 10px;
+    font-size: 13px;
+    border: 1px solid #ccd1d9;
+    border-radius: 6px;
+    color: #1a2634;
+    width: 100%;
+    font-family: "SF Mono", Consolas, monospace;
+  }
+  .rna-checkbox-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: center;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #334155;
+  }
+  .rna-checkbox-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .provenance-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #0369a1;
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-family: "SF Mono", Consolas, monospace;
+  }
+  .rna-track-wrapper {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    max-height: 540px;
+    overflow: auto;
+  }
+  .rna-track-chunk {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .rna-track-chunk:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+  .rna-track-labels {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 116px;
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #475569;
+    padding: 4px 0;
+  }
+  .rna-track-labels span {
+    height: 22px;
+    display: flex;
+    align-items: center;
+  }
+  .rna-codon-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .rna-codon-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 48px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    background: #ffffff;
+    cursor: pointer;
+    padding: 2px 3px;
+    font-family: "SF Mono", Consolas, monospace;
+    transition: transform 0.08s, border-color 0.1s, box-shadow 0.1s;
+  }
+  .rna-codon-col:hover {
+    border-color: #2980b9;
+    transform: translateY(-1px);
+  }
+  .rna-codon-col:focus-visible {
+    outline: 2px solid #2980b9;
+    outline-offset: 2px;
+  }
+  .rna-codon-col.selected {
+    border-color: #0369a1;
+    box-shadow: 0 0 0 2px #38bdf8;
+    background: #e0f2fe;
+  }
+  .rna-codon-col.is-start {
+    background: #dcfce7;
+    border-color: #86efac;
+  }
+  .rna-codon-col.is-stop {
+    background: #fee2e2;
+    border-color: #fca5a5;
+  }
+  .rna-codon-col.is-ambiguous {
+    background: #fef3c7;
+    border-color: #fcd34d;
+  }
+  .rna-codon-col.beyond-stop {
+    opacity: 0.45;
+  }
+  .rna-codon-col .rc-idx {
+    font-size: 9px;
+    color: #64748b;
+    line-height: 1.2;
+    margin-bottom: 1px;
+  }
+  .rna-codon-col .rc-dna {
+    font-size: 11px;
+    color: #334155;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+  }
+  .rna-codon-col .rc-rna {
+    font-size: 11px;
+    color: #0369a1;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+  }
+  .rna-codon-col .rc-aa {
+    font-size: 11px;
+    color: #15803d;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+  }
+  .rna-codon-col.is-stop .rc-aa { color: #b91c1c; }
+  .rna-codon-col.is-ambiguous .rc-aa { color: #b45309; }
+  .rna-assumptions-list {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.55;
+  }
+  .rna-base-bar {
+    display: flex;
+    height: 16px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #e2e8f0;
+    margin-top: 8px;
+  }
+  .rna-base-seg-A { background: #27ae60; height: 100%; }
+  .rna-base-seg-U { background: #8e44ad; height: 100%; }
+  .rna-base-seg-G { background: #2980b9; height: 100%; }
+  .rna-base-seg-C { background: #f39c12; height: 100%; }
+  .rna-base-seg-AMB { background: #94a3b8; height: 100%; }
 </style>
 </head>
 <body>
@@ -853,6 +1050,7 @@
     <button class="nav-btn active" id="navAnalysisBtn" role="tab" aria-selected="true" aria-controls="viewAnalysis" data-view="analysis" tabindex="0">Sequence Analysis</button>
     <button class="nav-btn" id="navCompareBtn" role="tab" aria-selected="false" aria-controls="viewCompare" data-view="compare" tabindex="-1">Sequence Comparison</button>
     <button class="nav-btn" id="navCodonBtn" role="tab" aria-selected="false" aria-controls="viewCodons" data-view="codons" tabindex="-1">Codon Explorer</button>
+    <button class="nav-btn" id="navRnaBtn" role="tab" aria-selected="false" aria-controls="viewRna" data-view="rna" tabindex="-1">Central Dogma / RNA</button>
   </nav>
 
   <!-- Sequence Analysis View -->
@@ -1256,6 +1454,184 @@
             <!-- Populated by app.js -->
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Central Dogma / RNA View -->
+  <div class="view-panel" id="viewRna" role="region" aria-label="Central Dogma and RNA View" style="display:none;">
+    <div class="card">
+      <div class="mode-switcher-header">
+        <div>
+          <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Central Dogma Pipeline</span>
+          <p style="margin: 4px 0 0; font-size: 12px; color: #64748b;">
+            DNA &rarr; mRNA transcription, RNA composition &amp; validation, and standard genetic code translation (NCBI Table 1).
+          </p>
+        </div>
+        <div class="sub-mode-pills" role="tablist" aria-label="RNA Input Mode">
+          <button class="mode-pill-btn active" id="rnaModePasteBtn" role="tab" aria-selected="true" data-mode="paste">Paste DNA</button>
+          <button class="mode-pill-btn" id="rnaModeFastaBtn" role="tab" aria-selected="false" data-mode="fasta">Upload FASTA</button>
+        </div>
+      </div>
+
+      <!-- Mode: Paste DNA -->
+      <div id="rnaPanelPaste">
+        <label for="rnaDnaInput" class="form-label">DNA Sequence (5&prime;&rarr;3&prime; FASTA orientation)</label>
+        <textarea id="rnaDnaInput" class="rna-input-textarea" placeholder="Paste DNA sequence (A, T, G, C, or IUPAC codes; case-insensitive). Example: ATGGCCCTGTGGATGTAG"></textarea>
+        <div class="form-group" style="max-width: 280px; margin-top: 10px;">
+          <label for="rnaPasteSeqId" class="form-label">Sequence Label (optional)</label>
+          <input type="text" id="rnaPasteSeqId" class="rna-input-num" style="font-family: inherit;" placeholder="e.g. MY_GENE_CDS">
+        </div>
+      </div>
+
+      <!-- Mode: Upload FASTA -->
+      <div id="rnaPanelFasta" style="display:none;">
+        <div class="upload-dropzone full-width" id="rnaDropZone">
+          <div class="dropzone-label">DNA FASTA File</div>
+          <p class="dropzone-text">Drag &amp; drop a FASTA file or select from disk:</p>
+          <input type="file" id="rnaFileInput" accept=".fasta,.fa,.txt">
+          <div class="file-summary-badge" id="rnaFileBadge">No file selected</div>
+        </div>
+        <div class="form-group" id="rnaFastaSeqSelectGroup" style="display:none; max-width: 480px; margin-bottom: 10px;">
+          <label for="rnaFastaSeqSelect" class="form-label">Select Sequence</label>
+          <select id="rnaFastaSeqSelect" class="form-select"></select>
+        </div>
+      </div>
+
+      <!-- Transcription & Translation Controls -->
+      <div class="rna-controls-grid">
+        <div class="form-group">
+          <label for="rnaStrandSelect" class="form-label">Input DNA Strand (5&prime;&rarr;3&prime;)</label>
+          <select id="rnaStrandSelect" class="form-select">
+            <option value="coding">Coding / Sense (5&prime;&rarr;3&prime;, T&rarr;U)</option>
+            <option value="template">Template / Antisense (5&prime;&rarr;3&prime;, revcomp + T&rarr;U)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rnaFrameSelect" class="form-label">Reading Frame</label>
+          <select id="rnaFrameSelect" class="form-select">
+            <option value="1">Frame 1 (offset 0)</option>
+            <option value="2">Frame 2 (offset 1)</option>
+            <option value="3">Frame 3 (offset 2)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rnaRegionStart" class="form-label">Region Start (1-based inclusive)</label>
+          <input type="number" id="rnaRegionStart" class="rna-input-num" min="1" placeholder="Optional (e.g. 60)">
+        </div>
+        <div class="form-group">
+          <label for="rnaRegionEnd" class="form-label">Region End (1-based inclusive)</label>
+          <input type="number" id="rnaRegionEnd" class="rna-input-num" min="1" placeholder="Optional (e.g. 392)">
+        </div>
+      </div>
+
+      <p style="font-size: 11px; color: #64748b; margin: 8px 0 0;">
+        <strong>Orientation &amp; coordinates:</strong> Both <em>coding</em> and <em>template</em> inputs use standard FASTA 5&prime;&rarr;3&prime; orientation. Region start/end coordinates are <strong>1-based inclusive</strong> relative to the input DNA sequence (e.g. human insulin <em>NM_000207.3</em> CDS is <strong>60–392</strong>).
+      </p>
+
+      <div class="rna-checkbox-row">
+        <label><input type="checkbox" id="rnaStopAtFirstStop" checked> Stop at first stop codon</label>
+        <label><input type="checkbox" id="rnaIncludeStop"> Include stop symbol (<code>*</code>) in protein</label>
+      </div>
+
+      <div class="action-bar" style="gap: 8px;">
+        <button type="button" class="export-btn" id="rnaLoadSampleBtn">Load Short Example</button>
+        <button type="button" id="rnaRunBtn">Transcribe &amp; Translate</button>
+      </div>
+    </div>
+
+    <div id="rnaStatus" style="margin: 12px 0; font-style: italic; color: #555; font-size: 13px;"></div>
+    <div id="rnaError" style="color: #c0392b; font-weight: bold; margin: 12px 0; font-size: 13px;"></div>
+    <div id="rnaWarnings" class="warnings"></div>
+
+    <!-- Central Dogma Results -->
+    <div id="rnaResultsCard" class="card" style="display:none;">
+      <div class="results-header">
+        <div>
+          <div class="results-kicker">Central Dogma &amp; RNA Analysis</div>
+          <h2 id="rnaResultTitle" style="margin: 4px 0 0; border: none; padding: 0;"></h2>
+          <p id="rnaResultSubtitle" style="margin: 4px 0 0; font-size: 12px; color: #64748b;"></p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span class="provenance-badge" id="rnaProvenanceBadge">computed-by-SUTRA</span>
+          <div class="export-btn-group">
+            <button type="button" class="export-btn" id="exportRnaJsonBtn" title="Download full Central Dogma result with provenance metadata as JSON">Export JSON</button>
+            <button type="button" class="export-btn" id="exportRnaTxtBtn" title="Download human-readable Central Dogma report as TXT">Export Report (TXT)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="scientific-disclaimer">
+        <strong>Computational sequence transformation only:</strong> Does not simulate RNA splicing, intron/exon boundaries, 5&prime; capping, polyadenylation, UTR regulation, alternative start codons, non-standard genetic codes, or experimental gene expression.
+      </div>
+
+      <div class="overview-grid" id="rnaStatsGrid" style="margin-top: 16px;"></div>
+
+      <!-- RNA Base Composition -->
+      <div class="identity-meter-section" style="margin-top: 18px;">
+        <div class="meter-header">
+          <span>RNA Base Composition (unambiguous denominator for GC% / AU%)</span>
+          <span class="mono" id="rnaCompSummaryText" style="font-size: 12px;"></span>
+        </div>
+        <div class="rna-base-bar" id="rnaBaseBar"></div>
+        <div class="meter-legend" id="rnaBaseLegend"></div>
+      </div>
+
+      <!-- Aligned DNA -> mRNA -> Protein Tracks -->
+      <div style="margin-top: 22px;">
+        <div class="section-header-bar">
+          <h3 style="margin: 0; font-size: 15px; color: #1a2634;">Aligned DNA &rarr; mRNA &rarr; Protein Tracks</h3>
+          <div class="track-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#86efac; border:1px solid #22c55e;"></span> Start (AUG)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#fca5a5; border:1px solid #ef4444;"></span> Stop</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#fcd34d; border:1px solid #f59e0b;"></span> Ambiguous (X)</span>
+          </div>
+        </div>
+        <p id="rnaTrackNote" style="font-size: 12px; color: #64748b; margin: 6px 0 10px;"></p>
+
+        <div id="rnaTrackFallbackMsg" class="info-callout" style="display:none; margin-bottom: 12px;"></div>
+
+        <!-- Clickable Codon Inspector -->
+        <div id="rnaCodonInspector" class="codon-inspector-panel" style="display:none; margin-bottom: 14px; padding: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+              <span class="mono" style="font-size: 18px; font-weight: 800; color: #334155;" id="rnaInspDna">ATG</span>
+              <span style="color: #94a3b8;">&rarr;</span>
+              <span class="mono" style="font-size: 18px; font-weight: 800; color: #0369a1;" id="rnaInspRna">AUG</span>
+              <span style="color: #94a3b8;">&rarr;</span>
+              <span style="font-size: 17px; font-weight: 700; color: #15803d;" id="rnaInspAa">Met (M)</span>
+              <span id="rnaInspBadge" class="codon-badge-start" style="display:none;">START</span>
+            </div>
+            <button type="button" class="export-btn" id="rnaOpenInExplorerBtn">Inspect in Codon Explorer</button>
+          </div>
+          <div id="rnaInspMeta" style="margin-top: 8px; font-size: 12px; color: #475569;"></div>
+        </div>
+
+        <div id="rnaAlignedTrack" class="rna-track-wrapper"></div>
+      </div>
+
+      <!-- Full Sequence Outputs -->
+      <div style="margin-top: 20px; display: grid; gap: 12px;">
+        <div>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">5&prime;&rarr;3&prime; Coding DNA Sequence</h3>
+          <div class="seq-block mono" id="rnaCodingDnaBlock" style="max-height: 110px; overflow-y: auto;"></div>
+        </div>
+        <div>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">5&prime;&rarr;3&prime; mRNA Sequence</h3>
+          <div class="seq-block mono" id="rnaMrnaBlock" style="max-height: 110px; overflow-y: auto;"></div>
+        </div>
+        <div>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">Translated Protein Sequence</h3>
+          <div class="seq-block mono" id="rnaProteinBlock" style="max-height: 110px; overflow-y: auto;"></div>
+        </div>
+      </div>
+
+      <!-- Provenance & Biological Assumptions -->
+      <div style="margin-top: 20px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+        <h3 style="margin: 0 0 6px; font-size: 14px; color: #1a2634;">Provenance &amp; Documented Biological Assumptions</h3>
+        <div id="rnaProvenanceMeta" style="font-size: 12px; color: #334155; margin-bottom: 6px;"></div>
+        <ul class="rna-assumptions-list" id="rnaAssumptionsList"></ul>
+        <p id="rnaLimitationsText" style="font-size: 11px; color: #64748b; margin: 10px 0 0;"></p>
       </div>
     </div>
   </div>

@@ -511,13 +511,76 @@
   function showOrfSelectedInfo(orf) {
     const info = document.getElementById("orfSelectedInfo");
     if (!info) return;
+    const seqId = (currentSequenceDetail && currentSequenceDetail.sequence_id) || "DNA";
+    const strandLabel = orf.strand === "-" ? "reverse" : "forward";
     info.innerHTML = `
       <div class="card" style="padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; margin-top: 10px;">
         <strong>Selected ORF:</strong> Frame ${orf.frame > 0 ? "+" + orf.frame : orf.frame},
-        strand ${orf.strand}, position ${orf.start}-${orf.end}, length ${orf.length} nt
-        <div class="mono" style="margin-top: 8px; font-size: 12px; color: #1e293b;">${orf.translation}</div>
+        strand ${orf.strand} (${strandLabel}), position ${orf.start}-${orf.end}, length ${orf.length} nt
+        <div class="mono" style="margin-top: 8px; font-size: 12px; color: #1e293b; word-break: break-all;">${escHtml(orf.translation || "")}</div>
+        <div class="trace-handoff-row">
+          <button type="button" class="trace-handoff-btn" id="orfToRnaBtn">Transcribe in RNA Tab</button>
+          <button type="button" class="trace-handoff-btn" id="orfToMutBtn">Mutate in Mutation Lab</button>
+          <button type="button" class="trace-handoff-btn" id="orfToProtBtn">Inspect Protein</button>
+        </div>
       </div>
     `;
+
+    const orfToRnaBtn = document.getElementById("orfToRnaBtn");
+    const orfToMutBtn = document.getElementById("orfToMutBtn");
+    const orfToProtBtn = document.getElementById("orfToProtBtn");
+
+    if (orfToRnaBtn) {
+      orfToRnaBtn.addEventListener("click", () => {
+        setRnaInputMode("paste");
+        if (rnaDnaInput) rnaDnaInput.value = orf.nt_sequence || "";
+        if (rnaPasteSeqId) rnaPasteSeqId.value = `${seqId}_ORF_${orf.start}_${orf.end}`;
+        // orf.nt_sequence is already 5'->3' coding; record original genomic strand & coords in trace
+        if (rnaStrandSelect) rnaStrandSelect.value = "coding";
+        if (rnaRegionStart) rnaRegionStart.value = "1";
+        if (rnaRegionEnd) rnaRegionEnd.value = String((orf.nt_sequence || "").length);
+        setActiveTrace([
+          { label: `${seqId} (DNA)`, view: "analysis" },
+          { label: `ORF ${orf.start}..${orf.end} (${orf.strand}, RNA)`, view: "rna" },
+        ]);
+        switchView("rna");
+      });
+    }
+
+    if (orfToMutBtn) {
+      orfToMutBtn.addEventListener("click", () => {
+        setMutSrcMode("paste");
+        setMutMode("edit");
+        if (mutWtInput) mutWtInput.value = orf.nt_sequence || "";
+        if (mutWtSeqId) mutWtSeqId.value = `${seqId}_ORF_${orf.start}_${orf.end}`;
+        if (mutStrandSelect) mutStrandSelect.value = "coding";
+        if (mutRegionStart) mutRegionStart.value = "";
+        if (mutRegionEnd) mutRegionEnd.value = "";
+        setActiveTrace([
+          { label: `${seqId} (DNA)`, view: "analysis" },
+          { label: `ORF ${orf.start}..${orf.end} (${orf.strand})`, view: "analysis" },
+          { label: "Mutation Lab", view: "mutation" },
+        ]);
+        switchView("mutation");
+      });
+    }
+
+    if (orfToProtBtn) {
+      orfToProtBtn.addEventListener("click", () => {
+        const prot = (orf.translation || "").replace(/\*+$/, "");
+        if (!prot) return;
+        setProtSrcMode("paste");
+        if (protSeqInput) protSeqInput.value = prot;
+        if (protSeqIdInput) protSeqIdInput.value = `${seqId}_ORF_${orf.start}_${orf.end}`;
+        setActiveTrace([
+          { label: `${seqId} (DNA)`, view: "analysis" },
+          { label: `ORF ${orf.start}..${orf.end} (${orf.strand})`, view: "analysis" },
+          { label: `${prot.length} aa (Protein)`, view: "protein" },
+        ]);
+        switchView("protein");
+        runProteinAnalysis(true);
+      });
+    }
   }
 
   function renderCodonStrip(orf) {
@@ -3294,6 +3357,152 @@
         <div class="prot-inspector-item"><div class="prot-inspector-label">Side-Chain pKa</div><div class="prot-inspector-val">${escHtml(pkaSide)}</div></div>
       `;
     }
+  }
+
+  // =========================================================================
+  // 8c. M-TRACE: Active Trace Breadcrumb & Cross-Module Handoffs
+  // =========================================================================
+
+  let activeTraceChain = [];
+  const activeTraceBar = document.getElementById("activeTraceBar");
+  const activeTraceSteps = document.getElementById("activeTraceSteps");
+  const activeTraceClearBtn = document.getElementById("activeTraceClearBtn");
+
+  function setActiveTrace(steps) {
+    activeTraceChain = Array.isArray(steps) ? steps.slice() : [];
+    renderActiveTrace();
+  }
+
+  function renderActiveTrace() {
+    if (!activeTraceBar || !activeTraceSteps) return;
+    if (!activeTraceChain.length) {
+      activeTraceBar.style.display = "none";
+      activeTraceSteps.innerHTML = "";
+      return;
+    }
+    activeTraceBar.style.display = "flex";
+    activeTraceSteps.innerHTML = "";
+    activeTraceChain.forEach((step, idx) => {
+      if (idx > 0) {
+        const arrow = document.createElement("span");
+        arrow.className = "trace-arrow";
+        arrow.textContent = "→";
+        activeTraceSteps.appendChild(arrow);
+      }
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "trace-step-btn";
+      btn.textContent = step.label;
+      btn.addEventListener("click", () => {
+        if (step.view) switchView(step.view);
+      });
+      activeTraceSteps.appendChild(btn);
+    });
+  }
+
+  if (activeTraceClearBtn) {
+    activeTraceClearBtn.addEventListener("click", () => setActiveTrace([]));
+  }
+
+  // RNA Tab -> Mutation Lab & Protein Explorer handoffs
+  const rnaToMutationBtn = document.getElementById("rnaToMutationBtn");
+  const rnaToProteinBtn = document.getElementById("rnaToProteinBtn");
+
+  if (rnaToMutationBtn) {
+    rnaToMutationBtn.addEventListener("click", () => {
+      if (!lastRnaResult) return;
+      const codingDna = lastRnaResult.coding_dna_sequence || "";
+      if (!codingDna) return;
+      const sid = lastRnaResult.sequence_id || "RNA_SRC";
+      const reg = lastRnaResult.region || {};
+      const regLabel = reg.start && reg.end ? `CDS ${reg.start}..${reg.end}` : sid;
+      setMutSrcMode("paste");
+      setMutMode("edit");
+      if (mutWtInput) mutWtInput.value = codingDna;
+      if (mutWtSeqId) mutWtSeqId.value = sid;
+      if (mutStrandSelect) mutStrandSelect.value = "coding";
+      if (mutRegionStart) mutRegionStart.value = "";
+      if (mutRegionEnd) mutRegionEnd.value = "";
+      setActiveTrace([
+        { label: `${sid} (DNA)`, view: "analysis" },
+        { label: `${regLabel} (RNA)`, view: "rna" },
+        { label: "Mutation Lab", view: "mutation" },
+      ]);
+      switchView("mutation");
+    });
+  }
+
+  if (rnaToProteinBtn) {
+    rnaToProteinBtn.addEventListener("click", () => {
+      if (!lastRnaResult) return;
+      const prot = (lastRnaResult.protein_sequence || "").replace(/\*+$/, "");
+      if (!prot) return;
+      const sid = lastRnaResult.sequence_id || "RNA_SRC";
+      const reg = lastRnaResult.region || {};
+      const regLabel = reg.start && reg.end ? `CDS ${reg.start}..${reg.end}` : sid;
+      setProtSrcMode("paste");
+      if (protSeqInput) protSeqInput.value = prot;
+      if (protSeqIdInput) protSeqIdInput.value = `${sid}_PROT`;
+      setActiveTrace([
+        { label: `${sid} (DNA)`, view: "analysis" },
+        { label: `${regLabel} (RNA)`, view: "rna" },
+        { label: `${sid}_PROT (${prot.length} aa)`, view: "protein" },
+      ]);
+      switchView("protein");
+      runProteinAnalysis(true);
+    });
+  }
+
+  // Mutation Lab -> Compare WT vs. Mutant Protein & Protein Explorer handoffs
+  const mutCompareProtBtn = document.getElementById("mutCompareProtBtn");
+  const mutToProteinBtn = document.getElementById("mutToProteinBtn");
+
+  if (mutCompareProtBtn) {
+    mutCompareProtBtn.addEventListener("click", () => {
+      if (!lastMutResult) return;
+      const wtProt = ((lastMutResult.wildtype && lastMutResult.wildtype.protein) || "").replace(/\*+$/, "");
+      const mutProt = ((lastMutResult.mutant && lastMutResult.mutant.protein) || "").replace(/\*+$/, "");
+      if (!wtProt || !mutProt) return;
+      const wtId = (lastMutResult.wildtype && lastMutResult.wildtype.id) || "WT";
+      const mutId = (lastMutResult.mutant && lastMutResult.mutant.id) || "MUT";
+
+      setComparisonAlgo("global");
+      setComparisonMode("raw-pair");
+      const rawA = document.getElementById("rawSeqAInput");
+      const rawB = document.getElementById("rawSeqBInput");
+      const idA = document.getElementById("rawSeqAId");
+      const idB = document.getElementById("rawSeqBId");
+      if (rawA) rawA.value = wtProt;
+      if (rawB) rawB.value = mutProt;
+      if (idA) idA.value = `${wtId}_WT_PROT`;
+      if (idB) idB.value = `${mutId}_MUT_PROT`;
+
+      setActiveTrace([
+        { label: `${wtId} (Mutation Lab)`, view: "mutation" },
+        { label: `${lastMutResult.protein_notation || "WT vs MUT"} (Global Align)`, view: "compare" },
+      ]);
+      switchView("compare");
+      executeComparison();
+    });
+  }
+
+  if (mutToProteinBtn) {
+    mutToProteinBtn.addEventListener("click", () => {
+      if (!lastMutResult) return;
+      const mutProt = ((lastMutResult.mutant && lastMutResult.mutant.protein) || "").replace(/\*+$/, "");
+      if (!mutProt) return;
+      const wtId = (lastMutResult.wildtype && lastMutResult.wildtype.id) || "WT";
+      const mutId = (lastMutResult.mutant && lastMutResult.mutant.id) || "MUT";
+      setProtSrcMode("paste");
+      if (protSeqInput) protSeqInput.value = mutProt;
+      if (protSeqIdInput) protSeqIdInput.value = `${mutId}_${lastMutResult.protein_notation || "PROT"}`;
+      setActiveTrace([
+        { label: `${wtId} (Mutation Lab)`, view: "mutation" },
+        { label: `${mutId} (${lastMutResult.protein_notation || mutProt.length + " aa"})`, view: "protein" },
+      ]);
+      switchView("protein");
+      runProteinAnalysis(true);
+    });
   }
 
   // =========================================================================

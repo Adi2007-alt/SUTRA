@@ -1302,6 +1302,69 @@
     border-radius: 5px;
     font-size: 13px;
   }
+
+  /* Active Trace Breadcrumb Bar (M-TRACE) */
+  .trace-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 7px 12px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: #1e3a8a;
+  }
+  .trace-bar-label {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 11px;
+    color: #1d4ed8;
+    margin-right: 2px;
+  }
+  .trace-step-btn {
+    background: #ffffff;
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .trace-step-btn:hover { background: #dbeafe; }
+  .trace-arrow { color: #60a5fa; font-weight: 700; }
+  .trace-clear-btn {
+    margin-left: auto;
+    background: transparent;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .trace-clear-btn:hover { background: #e2e8f0; }
+  .trace-handoff-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .trace-handoff-btn {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #93c5fd;
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .trace-handoff-btn:hover { background: #dbeafe; }
 </style>
 </head>
 <body>
@@ -1326,6 +1389,13 @@
     <button class="nav-btn" id="navMutationBtn" role="tab" aria-selected="false" aria-controls="viewMutation" data-view="mutation" tabindex="-1">Mutation Lab</button>
     <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" tabindex="-1">Protein Explorer</button>
   </nav>
+
+  <!-- Active Trace Breadcrumb Bar (M-TRACE) -->
+  <div id="activeTraceBar" class="trace-bar" style="display:none;" role="region" aria-label="Active Biological Trace">
+    <span class="trace-bar-label">Active Trace:</span>
+    <span id="activeTraceSteps" style="display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px;"></span>
+    <button type="button" id="activeTraceClearBtn" class="trace-clear-btn" title="Clear active trace chain">Clear</button>
+  </div>
 
   <!-- Sequence Analysis View -->
   <div class="view-panel active" id="viewAnalysis" role="region" aria-label="Sequence Analysis View">
@@ -1915,6 +1985,8 @@
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
           <span class="provenance-badge" id="rnaProvenanceBadge">computed-by-SUTRA</span>
           <div class="export-btn-group">
+            <button type="button" class="trace-handoff-btn" id="rnaToMutationBtn" title="Send transcribed coding DNA to Mutation Lab">Send to Mutation Lab</button>
+            <button type="button" class="trace-handoff-btn" id="rnaToProteinBtn" title="Inspect translated protein properties in Protein Explorer">Inspect Protein</button>
             <button type="button" class="export-btn" id="exportRnaJsonBtn" title="Download full Central Dogma result with provenance metadata as JSON">Export JSON</button>
             <button type="button" class="export-btn" id="exportRnaTxtBtn" title="Download human-readable Central Dogma report as TXT">Export Report (TXT)</button>
           </div>
@@ -2132,6 +2204,8 @@
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="provenance-badge" id="mutProvenanceBadge">computed-by-SUTRA</span>
+          <button type="button" class="trace-handoff-btn" id="mutCompareProtBtn" title="Align wildtype vs mutant protein in Compare tab">Compare WT vs. Mutant Protein</button>
+          <button type="button" class="trace-handoff-btn" id="mutToProteinBtn" title="Inspect mutant protein properties in Protein Explorer">Inspect Mutant Protein</button>
           <button type="button" class="export-btn" id="exportMutJsonBtn">Export JSON</button>
           <button type="button" class="export-btn" id="exportMutTxtBtn">Export Report (TXT)</button>
         </div>

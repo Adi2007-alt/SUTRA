@@ -26,12 +26,15 @@ that vision into ordered, dependency-aware, testable milestones.
   verified against real NCBI data (human + mouse insulin).
 - Platform Foundation: Dataset, Workspace, provenance auditing, and ZIP export foundation.
 - API: FastAPI versioned routes (/api/v1/health, /analyze, /analyze/detail, /compare,
+  /align, /rna/transcribe, /mutation/analyze, /protein/analyze,
   /codons, /amino-acids, /export/analysis/json, /export/analysis/text, /export/batch/csv,
   /export/compare/json, /export/compare/text, /export/analysis/zip).
 - Frontend: full interactive dashboard with keyboard accessibility, ARIA roles,
-  instant Codon Explorer with embedded reference dataset, multi-mode comparison,
-  and ZIP bundle export. App shell PWA service worker v5.
-- Tests: 238 total, all passing (0 errors, 1 known Starlette deprecation warning deferred).
+  instant Codon Explorer with embedded reference dataset, multi-mode comparison
+  with Needleman-Wunsch/Smith-Waterman gapped alignment, Central Dogma / RNA,
+  Mutation Lab, Protein Explorer, Active Trace cross-module handoffs,
+  and ZIP bundle export. App shell PWA service worker v10.
+- Tests: 267 total, all passing (0 errors, 1 known Starlette deprecation warning deferred).
 - Git: clean history, one commit per verified unit of work.
 
 ## Architecture decisions locked in now
@@ -126,6 +129,11 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   (267 passing). Confirmed global alignment of full human vs. mouse insulin
   mRNAs achieves 69.90% aligned (79.33% ungapped) identity vs. 26.24% naive
   positional overlap.
+- [DONE] M-TRACE: Cross-module SŪTRA Trace workflow (SW v10). Added compact
+  Active Trace breadcrumb bar with clickable jump-back steps and Clear button,
+  plus seamless handoffs: ORF Explorer -> RNA Tab / Mutation Lab / Protein Explorer,
+  Central Dogma / RNA Tab -> Mutation Lab / Protein Explorer, and Mutation Lab ->
+  Compare WT vs. Mutant Protein (global alignment) / Inspect Mutant Protein.
 - [DONE] M-MUTATION-LAB: Mutation consequence pipeline (Wildtype vs. Mutant
   DNA -> mRNA -> Protein). Added independent `mutation/` package supporting
   single-edit mode (1-based substitution, insertion, deletion) and WT/MUT pair
@@ -185,9 +193,9 @@ Every new engine module needs, before merge:
 
 ## Recommended next milestone
 
-**M-PROTEIN-ANALYSIS: Molecular weight, amino acid composition, and motif search.**
+**M-DATABASE-NCBI / M-CHEMISTRY-VIZ / M-BATCH-SCALE.**
 
-With M-RNA (216 tests) and M-MUTATION-LAB (238 tests) complete on their
-verified engines and interactive dashboard tabs, the next Tier 2 expansion
-builds physicochemical protein analysis and motif search directly on the
-existing translation output.
+SŪTRA v0.6 is complete with M-PROTEIN-CHEMISTRY, M-ALIGNMENT, and M-TRACE
+verified on `main` (267 passing tests, SW v10). Next logical expansions are
+NCBI accession retrieval (with explicit "retrieved from NCBI" provenance),
+static 2D chemical structure SVG diagrams, or chunked batch progress reporting.

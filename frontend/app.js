@@ -9263,6 +9263,8 @@
       workflows: document.getElementById("repSubWorkflows"),
       jobs: document.getElementById("repSubJobs"),
       msa: document.getElementById("repSubMsa"),
+      assistant: document.getElementById("repSubAssistant"),
+      benchmark: document.getElementById("repSubBenchmark"),
     };
     const bundleEl = document.getElementById("repBundleJson");
     const statusEl = document.getElementById("repStatus");
@@ -9689,6 +9691,98 @@
       const msaIn = document.getElementById("msaFastaInput"); if (msaIn) msaIn.value = "";
       const ioOut = document.getElementById("ioOutput"); if (ioOut) ioOut.innerHTML = "";
       const ioRaw = document.getElementById("ioRawInput"); if (ioRaw) ioRaw.value = "";
+      const asOut = document.getElementById("asstOutput"); if (asOut) asOut.innerHTML = "";
+      const bOut = document.getElementById("benchOutput"); if (bOut) bOut.innerHTML = "";
+    });
+
+    // =========================================================================
+    // M-ASSISTANT-R-CLI-SCALE (v0.22.0): Grounded Assistant, R Bridge & Bench
+    // =========================================================================
+    async function runAskSutra() {
+      const qEl = document.getElementById("asstQuestionInput");
+      const out = document.getElementById("asstOutput");
+      const question = (qEl?.value || "").trim();
+      if (!question || !out) return;
+      const ctx = currentSequenceDetail ? { active_sequence: currentSequenceDetail.sequence, sequence_id: currentSequenceDetail.sequence_id } : {};
+      try {
+        const res = await fetch("/api/v1/assistant/ask", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, session_context: ctx }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        const factHtml = (data.facts || []).map((f) => `<li style="margin-bottom:4px;">${escHtml(f.statement)} <span class="prov-badge prov-computed">${escHtml(f.provenance_tag)}</span> <code style="font-size:10px;color:#64748b;">${escHtml(f.source)}</code></li>`).join("");
+        const jumpHtml = (data.suggested_tabs || []).map((t) => `<button type="button" class="export-btn asst-jump-btn" data-jump="${escHtml(t)}" style="margin-right:6px;margin-top:4px;">Open ${escHtml(t)}</button>`).join("");
+        out.innerHTML = `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;">
+          <div style="margin-bottom:6px;"><span class="prov-badge ${data.grounded ? "prov-computed" : "prov-inferred"}">${data.grounded ? "GROUNDED" : "NOT FOUND IN DATA"}</span> <span style="font-size:11px;color:#475569;">mode: <code>${escHtml(data.mode)}</code></span></div>
+          ${factHtml ? `<ul style="margin:4px 0 6px 18px;padding:0;">${factHtml}</ul>` : `<p style="margin:4px 0;">${escHtml(data.answer)}</p>`}
+          <div>${jumpHtml}</div>
+          <div style="font-size:10.5px;color:#64748b;margin-top:6px;">${escHtml(data.honesty_note || "")}</div>
+        </div>`;
+        out.querySelectorAll(".asst-jump-btn").forEach((b) => b.addEventListener("click", () => switchView(b.getAttribute("data-jump"))));
+      } catch (e) {
+        out.innerHTML = `<div class="error-msg">${escHtml(e.message || String(e))}</div>`;
+      }
+    }
+    document.getElementById("asstAskBtn")?.addEventListener("click", runAskSutra);
+    document.getElementById("asstQuestionInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") runAskSutra(); });
+    document.querySelectorAll(".asst-sample-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const qEl = document.getElementById("asstQuestionInput");
+        if (qEl) qEl.value = b.getAttribute("data-q") || "";
+        runAskSutra();
+      });
+    });
+    document.getElementById("clearAssistantBtn")?.addEventListener("click", () => {
+      const qEl = document.getElementById("asstQuestionInput"); if (qEl) qEl.value = "";
+      const out = document.getElementById("asstOutput"); if (out) out.innerHTML = "";
+    });
+
+    document.getElementById("benchRunBtn")?.addEventListener("click", async () => {
+      const out = document.getElementById("benchOutput");
+      const preset = document.getElementById("benchPresetSelect")?.value || "small";
+      if (out) out.textContent = "Running benchmark…";
+      try {
+        const res = await fetch("/api/v1/system/benchmark", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ preset }),
+        });
+        const data = await res.json();
+        const rows = (data.results || []).map((r) => `<tr><td>${r.length_bp} bp</td><td>×${r.batch_size}</td><td>${r.elapsed_ms} ms</td><td>${r.peak_memory_kb} KB</td></tr>`).join("");
+        if (out) out.innerHTML = `<table class="data-table" style="width:100%;font-size:11px;"><thead><tr><th>Length</th><th>Batch</th><th>Time</th><th>Peak Heap</th></tr></thead><tbody>${rows}</tbody></table><div style="font-size:10px;color:#64748b;margin-top:4px;">Python ${escHtml(data.python_version)} &middot; ${escHtml(data.caveat || "")}</div>`;
+      } catch (e) {
+        if (out) out.textContent = "Benchmark error: " + (e.message || e);
+      }
+    });
+
+    document.getElementById("rCheckBtn")?.addEventListener("click", async () => {
+      const box = document.getElementById("rStatusBox");
+      try {
+        const res = await fetch("/api/v1/r/status");
+        const data = await res.json();
+        if (box) box.innerHTML = `<strong>Rscript:</strong> ${data.available ? "Detected" : "NOT installed"} &middot; ${escHtml(data.note || "")}`;
+      } catch (e) {
+        if (box) box.textContent = "Error: " + (e.message || e);
+      }
+    });
+    document.getElementById("rGenScriptBtn")?.addEventListener("click", async () => {
+      const pre = document.getElementById("rScriptOutput");
+      const template_id = document.getElementById("rTemplateSelect")?.value || "sequence_stats";
+      try {
+        const res = await fetch("/api/v1/r/script", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ template_id }),
+        });
+        const data = await res.json();
+        if (pre) { pre.style.display = "block"; pre.textContent = data.script || ""; }
+      } catch (e) {
+        if (pre) { pre.style.display = "block"; pre.textContent = "Error: " + (e.message || e); }
+      }
+    });
+    document.getElementById("clearBenchBtn")?.addEventListener("click", () => {
+      const b = document.getElementById("benchOutput"); if (b) b.innerHTML = "Cleared.";
+      const p = document.getElementById("rScriptOutput"); if (p) { p.style.display = "none"; p.textContent = ""; }
+      const rs = document.getElementById("rStatusBox"); if (rs) rs.textContent = "Status not checked yet.";
     });
   }
 

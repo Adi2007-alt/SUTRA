@@ -3,6 +3,18 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.22.0] — 2026-12-22 (M-ASSISTANT-R-CLI-SCALE)
+
+### Added & Changed
+- **M-ASSISTANT-R-CLI-SCALE**:
+  - Added pure-Python `assistant/` package (`engine.py`, `provider.py`, `__init__.py`): 100% deterministic, zero-network retrieval-grounded biology assistant citing sources & provenance tags across active session state, codons, damage/repair pathways, organisms/cells, restriction enzymes, pathways, and knowledge graph; explicitly refuses ungrounded queries. Pluggable BYO-LLM provider interface is disabled by default (`mode: "local_grounded_retrieval"`).
+  - Added pure-Python `core/r_bridge.py`: detects `Rscript` and tracked R/Bioconductor packages honestly (`ggplot2`, `dplyr`, `readr`, `Biostrings`, `ShortRead`, `DESeq2`) and generates downloadable `.R` templates (`sequence_stats`, `fastq_qc`, `mutation_damage`, `conservation`).
+  - Added pure-Python `core/cli.py` and updated `main.py`: preserved `--input`/`--output` backward compatibility, added subcommands `analyze`, `validate`, `stats`, `translate`, `orf`, `compare`, `fastq-qc`, `restriction`, `report`, `benchmark`, `serve` (via `subprocess` — zero `uvicorn` import in `core/`), piped stdin (`-`), directory batch, `.gz`, `--json`, and documented exit codes (`0/1/2/3/4`).
+  - Added pure-Python `core/benchmark.py`: bounded wall-clock & `tracemalloc` peak Python memory benchmark engine with hardware/Python caveats.
+  - Added FastAPI routes `POST /api/v1/assistant/ask`, `GET /api/v1/r/status`, `POST /api/v1/r/script`, and `POST /api/v1/system/benchmark`.
+  - Added **Ask SŪTRA** (`LOCAL RETRIEVAL — NO LLM`) and **Benchmark & R** sub-tabs inside `Reports & Workflows` with Clear controls.
+  - Bumped `SUTRA_VERSION` to `0.22.0` and Service Worker to `sutra-app-shell-v28` (493 tests passing).
+
 ## [0.21.0] — 2026-12-22 (M-UNIFIED-UX-SYNC)
 
 ### Added & Changed

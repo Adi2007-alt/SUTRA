@@ -4725,6 +4725,8 @@
         <button type="button" class="sub-nav-btn" data-rep-sub="workflows">Workflow Builder</button>
         <button type="button" class="sub-nav-btn" data-rep-sub="jobs">Jobs &amp; ETA</button>
         <button type="button" class="sub-nav-btn" data-rep-sub="msa">Multi-Seq Conservation</button>
+        <button type="button" class="sub-nav-btn" data-rep-sub="assistant">Ask SŪTRA</button>
+        <button type="button" class="sub-nav-btn" data-rep-sub="benchmark">Benchmark &amp; R</button>
       </div>
 
       <div id="repSubCenter">
@@ -4839,6 +4841,63 @@
           <button type="button" id="phyloDownloadBtn" class="export-btn" style="display:none;">Download Newick (.nwk)</button>
         </div>
         <div id="phyloOutput" style="margin-top:8px;"></div>
+      </div>
+
+      <div id="repSubAssistant" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <div>
+            <strong style="font-size:14px;">Ask SŪTRA (Retrieval-Grounded)</strong>
+            <span class="prov-badge prov-computed" style="margin-left:6px;">LOCAL RETRIEVAL — NO LLM</span>
+          </div>
+          <button type="button" id="clearAssistantBtn" class="btn-clear-soft">Clear Chat</button>
+        </div>
+        <p style="font-size:11.5px;color:#475569;margin:0 0 8px;">Answers strictly from SŪTRA's curated modules &amp; your active sequence session with cited sources. Zero external API calls.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+          <button type="button" class="export-btn asst-sample-btn" data-q="Which repair pathway handles UV dimers?">UV dimers repair?</button>
+          <button type="button" class="export-btn asst-sample-btn" data-q="What does codon ATG encode?">Codon ATG?</button>
+          <button type="button" class="export-btn asst-sample-btn" data-q="Trace insulin from organism to pathway">Trace insulin</button>
+          <button type="button" class="export-btn asst-sample-btn" data-q="What is the GC content of my active sequence?">Active GC%?</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input id="asstQuestionInput" type="text" placeholder="Ask a grounded biology question..." style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+          <button type="button" id="asstAskBtn" class="btn-primary">Ask</button>
+        </div>
+        <div id="asstOutput" style="margin-top:10px;font-size:12px;"></div>
+      </div>
+
+      <div id="repSubBenchmark" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <strong style="font-size:14px;">Runtime/Memory Benchmark &amp; Optional R Bridge</strong>
+          <button type="button" id="clearBenchBtn" class="btn-clear-soft">Clear</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#f8fafc;">
+            <strong style="font-size:13px;">Scientific Benchmark (tracemalloc)</strong>
+            <div style="display:flex;gap:6px;margin:8px 0;align-items:center;">
+              <select id="benchPresetSelect" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+                <option value="small">Small (500 bp, 2 kb)</option>
+                <option value="standard">Standard (500 bp–25 kb)</option>
+              </select>
+              <button type="button" id="benchRunBtn" class="btn-primary">Run Benchmark</button>
+            </div>
+            <div id="benchOutput" style="font-size:11.5px;">Click Run Benchmark to measure real runtime &amp; peak Python heap.</div>
+          </div>
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#f8fafc;">
+            <strong style="font-size:13px;">External R / Bioconductor Bridge</strong>
+            <div id="rStatusBox" style="font-size:11.5px;color:#475569;margin:6px 0;">Status not checked yet.</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+              <select id="rTemplateSelect" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+                <option value="sequence_stats">Sequence Stats (.R)</option>
+                <option value="fastq_qc">FASTQ QC (.R)</option>
+                <option value="mutation_damage">Mutation/Damage (.R)</option>
+                <option value="conservation">Conservation Profile (.R)</option>
+              </select>
+              <button type="button" id="rCheckBtn" class="export-btn">Check R Status</button>
+              <button type="button" id="rGenScriptBtn" class="btn-primary">Generate .R Template</button>
+            </div>
+            <pre id="rScriptOutput" class="mono" style="display:none;max-height:200px;overflow:auto;font-size:11px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:8px;"></pre>
+          </div>
+        </div>
       </div>
     </div>
   </div>

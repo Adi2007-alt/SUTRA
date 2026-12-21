@@ -329,7 +329,15 @@ Every new engine module needs, before merge:
 - [DONE] **Bidirectional `Sequence ↔ Structure` Residue Sync** (preserves active 3D representation).
 - [DONE] SW `v27`, `SUTRA_VERSION` `0.21.0` (488 tests passing).
 
-## Recommended next milestone (v0.22+)
+## Completed in v0.22.0 (M-ASSISTANT-R-CLI-SCALE)
+
+- [DONE] **Retrieval-Grounded Biology Assistant** (`assistant/`): Deterministic zero-network Q&A citing real module/session provenance; BYO-LLM adapter disabled by default.
+- [DONE] **Optional R Bridge** (`core/r_bridge.py`): Honest `Rscript`/package detection and runnable `.R` script templates.
+- [DONE] **Full `sutra` CLI** (`core/cli.py`, `main.py`): 11 subcommands, legacy compatibility, stdin (`-`), `.gz`, directory batch, exit codes `0/1/2/3/4`.
+- [DONE] **Benchmark Engine** (`core/benchmark.py`): Bounded runtime & `tracemalloc` peak heap measurements.
+- [DONE] SW `v28`, `SUTRA_VERSION` `0.22.0` (493 tests passing).
+
+## Recommended next milestone (v1.0.0)
 
 **M-CHEMISTRY-VIZ / M-BATCH-SCALE / M-KNOWLEDGE-GRAPH.**
 

@@ -3168,6 +3168,62 @@ def export_project_endpoint(project_id: str, format: str = "sutra_zip"):
     )
 
 
+# =========================================================================
+# M-ASSISTANT-R-CLI-SCALE (v0.22.0): Grounded Assistant, R Bridge & Bench
+# =========================================================================
+
+@app.post("/api/v1/assistant/ask")
+def assistant_ask_endpoint(payload: dict[str, Any] = Body(...)):
+    """Deterministic retrieval-grounded biology assistant (no LLM / no network)."""
+    from assistant.engine import ask_sutra
+
+    question = str(payload.get("question") or "").strip()
+    ctx = payload.get("session_context") if isinstance(payload.get("session_context"), dict) else {}
+    try:
+        return ask_sutra(question, session_context=ctx)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/r/status")
+def r_bridge_status_endpoint():
+    """Detect whether external Rscript and optional R/Bioconductor packages are installed."""
+    from core.r_bridge import get_r_status
+
+    return get_r_status()
+
+
+@app.post("/api/v1/r/script")
+def r_bridge_script_endpoint(payload: dict[str, Any] = Body(...)):
+    """Generate a runnable external .R script template without claiming R ran in Python."""
+    from core.r_bridge import generate_r_script
+
+    tpl_id = str(payload.get("template_id") or "sequence_stats")
+    title = payload.get("title")
+    try:
+        return generate_r_script(tpl_id, title=str(title) if title else None)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/system/benchmark")
+def system_benchmark_endpoint(payload: dict[str, Any] = Body(default={})):
+    """Run bounded wall-clock & tracemalloc memory benchmarks on synthetic DNA."""
+    from core.benchmark import run_benchmark
+
+    preset = str((payload or {}).get("preset") or "small")
+    lengths = (payload or {}).get("lengths")
+    batches = (payload or {}).get("batch_sizes")
+    try:
+        return run_benchmark(
+            preset=preset,
+            lengths=lengths if isinstance(lengths, list) else None,
+            batch_sizes=batches if isinstance(batches, list) else None,
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

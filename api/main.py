@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from file_io.fasta import read_fasta, FastaParseError
 from file_io.validation import validate_sequences
 from core.batch import analyze_batch
+from core.version import SUTRA_VERSION
 
 # Configurable upload size guard (default 10 MB) to prevent unbounded memory use.
 MAX_UPLOAD_BYTES = int(os.environ.get("SUTRA_MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
@@ -69,7 +70,7 @@ def _safe_json_dumps(obj: Any, indent: int = 2) -> str:
         ) from exc
 
 
-app = FastAPI(title="SUTRA API", version="0.1.0")
+app = FastAPI(title="SUTRA API", version=SUTRA_VERSION)
 
 # Allow requests from a local frontend dev server during development.
 # Configurable via SUTRA_CORS_ORIGINS (comma-separated).

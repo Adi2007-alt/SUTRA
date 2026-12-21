@@ -22,19 +22,24 @@ that vision into ordered, dependency-aware, testable milestones.
 
 ## Current verified state (baseline for this roadmap)
 
-- Engine: complete Phase 1 DNA toolkit, 109 engine/CLI tests passing,
-  verified against real NCBI data (human + mouse insulin).
+- Engine: complete pure-Python scientific packages (`core/`, `file_io/`, `dna/`,
+  `rna/`, `mutation/`, `protein/` incl. NCBI genetic codes 1/2/11, `comparison/`,
+  `structure/` PDB & mmCIF parser/mapper, `databases/` NCBI/UniProt/RCSB clients
+  with lazy SQLite TTL cache, `visualization/`, `reporting/`).
 - Platform Foundation: Dataset, Workspace, provenance auditing, and ZIP export foundation.
-- API: FastAPI versioned routes (/api/v1/health, /analyze, /analyze/detail, /compare,
-  /align, /rna/transcribe, /mutation/analyze, /protein/analyze,
-  /codons, /amino-acids, /export/analysis/json, /export/analysis/text, /export/batch/csv,
-  /export/compare/json, /export/compare/text, /export/analysis/zip).
-- Frontend: full interactive dashboard with keyboard accessibility, ARIA roles,
-  instant Codon Explorer with embedded reference dataset, multi-mode comparison
-  with Needleman-Wunsch/Smith-Waterman gapped alignment, Central Dogma / RNA,
-  Mutation Lab, Protein Explorer, Active Trace cross-module handoffs,
-  and ZIP bundle export. App shell PWA service worker v10.
-- Tests: 267 total, all passing (0 errors, 1 known Starlette deprecation warning deferred).
+- API: FastAPI versioned routes (`/api/v1/health`, `/analyze`, `/analyze/detail`,
+  `/compare`, `/align`, `/rna/transcribe`, `/mutation/analyze`, `/protein/analyze`,
+  `/genetic-codes`, `/codons`, `/amino-acids`, `/structure/sample`, `/structure/parse`,
+  `/structure/map-sequence`, `/db/ncbi/{acc}`, `/db/uniprot/{acc}`, `/db/pdb/{id}`,
+  `/db/cache/stats`, `/db/cache`, and all `/export/*` routes).
+- Frontend: responsive vanilla JS PWA (service worker v14) covering Sequence Analysis,
+  Comparison & Gapped Alignment, Codon Explorer, Central Dogma / RNA, Mutation Lab,
+  Protein Explorer, Structure 3D (lazy 3Dmol.js with offline fallback), Databases,
+  Active Trace handoffs, collapsible Trace History & Provenance Inspector, and
+  universal reproducible JSON exports.
+- Quality & CI: AST architecture boundary tests, full insulin end-to-end smoke test,
+  and `.github/workflows/ci.yml` (Python 3.12–3.14 + Node JS check).
+- Tests: 305 total, all passing (0 errors, 1 known Starlette httpx deprecation warning).
 - Git: clean history, one commit per verified unit of work.
 
 ## Architecture decisions locked in now
@@ -129,6 +134,9 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   (267 passing). Confirmed global alignment of full human vs. mouse insulin
   mRNAs achieves 69.90% aligned (79.33% ungapped) identity vs. 26.24% naive
   positional overlap.
+- [DONE] M-QUALITY-V08: Quality, CI, architecture boundary tests, E2E smoke
+  test, `SUTRA_VERSION = "0.8.0"`, and complete README/CHANGELOG/ROADMAP
+  overhaul. 305 tests passing.
 - [DONE] M-BIOLOGY-DEPTH: Multi-genetic-code support, universal JSON exports,
   and Trace History Inspector. Added `protein/genetic_codes.py` (NCBI Tables
   `1` Standard, `2` Vertebrate Mitochondrial, `11` Bacterial/Archaeal/Plant
@@ -196,15 +204,12 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 3 - depends on Tier 2 and/or external data
 
-- M-DATABASE-NCBI: Fetch-by-accession from NCBI directly in the app
-  (reusing the same eutils approach we used manually for insulin).
-  Every fetched result tagged "retrieved from NCBI", never mixed
-  with computed results without that label.
-- M-DATABASE-UNIPROT-PDB: Same pattern for UniProt/PDB, needed before
-  any 3D visualization is possible.
-- M-3D-VIEWER: Integrate an existing molecular viewer (e.g. Mol*) for
-  PDB-derived structures. Explicitly generated vs experimental
-  structures are visually distinguished, never conflated.
+- [DONE] M-DATABASE-NCBI: Fetch-by-accession from NCBI directly in the app
+  (completed in `M-DATABASES` via `databases/clients.py` and `/api/v1/db/ncbi/{accession}`).
+- [DONE] M-DATABASE-UNIPROT-PDB: Same pattern for UniProt/PDB
+  (completed in `M-DATABASES` via `/api/v1/db/uniprot/{accession}` and `/api/v1/db/pdb/{pdb_id}`).
+- [DONE] M-3D-VIEWER: Integrate an existing molecular viewer (`3Dmol.js`
+  with lazy CDN and honest offline fallback — completed in `M-STRUCTURE-3D`).
 - M-KNOWLEDGE-GRAPH / M-TRACE / M-INSPECTOR: Once Gene/Protein/
   Structure objects exist with the shared id/source/provenance
   convention, build the click-to-trace feature connecting them.
@@ -235,11 +240,12 @@ Every new engine module needs, before merge:
 - A manual browser verification step with a screenshot or explicit
   confirmation before the milestone is marked complete.
 
-## Recommended next milestone
+## Recommended next milestone (v0.9+)
 
-**M-DATABASE-NCBI / M-CHEMISTRY-VIZ / M-BATCH-SCALE.**
+**M-CHEMISTRY-VIZ / M-BATCH-SCALE / M-EDU-MODE.**
 
-SŪTRA v0.6 is complete with M-PROTEIN-CHEMISTRY, M-ALIGNMENT, and M-TRACE
-verified on `main` (267 passing tests, SW v10). Next logical expansions are
-NCBI accession retrieval (with explicit "retrieved from NCBI" provenance),
-static 2D chemical structure SVG diagrams, or chunked batch progress reporting.
+SŪTRA v0.8.0 is complete and verified on `main` (305 passing tests, SW v14,
+CI workflow, AST architecture checks). Future v0.9+ scope includes static 2D
+chemical structure SVGs, chunked large-file batch job queue with real progress
+(no fake ETA), pathways/knowledge graph, cell/organism models, optional R
+integration, and retrieval-grounded AI explanations.

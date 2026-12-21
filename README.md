@@ -1,147 +1,149 @@
-# SUTRA — DNA Sequence Analysis Toolkit (Phase 1)
+# SŪTRA v0.8.0 — Computational Biology & Sequence Analysis Workbench
 
-A command-line Python toolkit for analyzing DNA sequences: FASTA parsing,
-composition and GC content, six-frame ORF detection, DNA-to-protein
-translation, codon usage analysis, basic sequence comparison, batch
-processing, visualization, and report generation.
+**SŪTRA** is a modular, provenance-first computational biology toolkit and
+interactive web dashboard spanning **DNA -> RNA -> Mutation -> Protein ->
+3D Structure -> External Biological Databases**.
 
-This is Phase 1 of a longer-term project (see `docs/VISION.md` for the
-full long-term roadmap). Phase 1 is a complete, working, independently
-tested tool on its own — it does not depend on anything from later phases.
+Every biological computation lives in pure-Python scientific packages with
+zero FastAPI or UI dependency. FastAPI (`api/main.py`) exposes thin,
+versioned `/api/v1/*` routes and serves the vanilla JS/HTML/CSS Progressive
+Web App (`frontend/`) directly.
 
-## Features
+---
 
-- **FASTA parsing** — handles multi-line sequences, multiple sequences
-  per file, lowercase-masked regions, and IUPAC ambiguous bases
-  (N, R, Y, S, W, K, M, B, D, H, V).
-- **Validation** — reports duplicate IDs, invalid characters, empty
-  sequences, and other issues clearly, distinguishing errors from warnings.
-- **Composition & statistics** — nucleotide counts, GC%/AT%/GC-AT ratio,
-  a Wallace-rule melting temperature estimate, reverse complement
-  (IUPAC-aware).
-- **ORF detection** — full six-frame scan (+1/+2/+3/-1/-2/-3), with
-  correct biological coordinate conventions, ranking, and longest-ORF
-  identification.
-- **Translation** — DNA to protein using the standard genetic code,
-  implemented directly (not via a third-party codon table).
-- **Codon usage** — frequency analysis per codon, with amino acid mapping.
-- **Sequence comparison** — basic position-by-position percent identity
-  between two sequences.
-- **Batch processing** — analyze every sequence in a multi-FASTA file in
-  one run, with a combined summary table.
-- **Visualization** — GC content, nucleotide composition, ORF length
-  distribution, and codon usage plots (matplotlib).
-- **Reports** — a complete text report per sequence, including every
-  assumption and parameter used, explicitly source-tagged.
+## Key Features (v0.8.0)
 
-## Installation
+- **DNA Sequence Analysis (`core/`, `file_io/`, `dna/`)**: Strict UTF-8 FASTA parsing (null-byte & malformed checks), IUPAC validation, GC%/AT% composition (unambiguous denominator), Wallace Tm estimate, IUPAC-aware reverse complement, six-frame ORF scanning & ranking, codon usage, batch summary, matplotlib plots, and reproducible JSON/TXT/CSV/ZIP bundle exports with SHA-256 manifest.
+- **Central Dogma / RNA (`rna/`)**: Explicit `coding` / `template` strand transcription (standard FASTA 5'->3'), RNA validation & composition, reading-frame translation, aligned codon track, and **NCBI Translation Tables 1, 2, and 11** (`protein/genetic_codes.py`).
+- **Mutation Lab (`mutation/`)**: Deterministic molecular consequence pipeline (single-edit substitution/insertion/deletion & WT/MUT pair mode) classifying `no_change`, `synonymous`, `missense` (with side-chain property transition), `nonsense`, `start_loss`, `stop_loss`, `in_frame_insertion`, `in_frame_deletion`, `frameshift`, and `ambiguous_or_indeterminate`. Supports genetic codes `1`, `2`, and `11`.
+- **Protein Explorer (`protein/`)**: Physicochemical property engine (EMBOSS pKa theoretical pI & net charge at configurable pH, dehydrated IUPAC average & monoisotopic MW, Kyte-Doolittle GRAVY & sliding-window hydropathy profile, aromaticity, Pace et al. 1995 280 nm extinction coefficient, amino acid composition, and interactive residue inspector).
+- **Comparison & Alignment (`comparison/`)**: Naive positional overlap comparison (`/api/v1/compare`) **plus** true gapped affine pairwise alignment (`Needleman-Wunsch` global & `Smith-Waterman` local via `Bio.Align.PairwiseAligner` with pure-Python Gotoh fallback, `/api/v1/align`).
+- **Structure & 3D Synchronization (`structure/`)**: Pure-Python PDB and mmCIF parser (metadata, chains, CA coords, missing-residue numbering gap detection, HETATM ligands/ions vs water summary, `SSBOND_record` vs `geometry_inferred` disulfide tagging at <= 2.3 Å), global-alignment sequence-to-structure residue mapper (handles signal-peptide offsets!), and **3Dmol.js** web viewer via lazy CDN with honest offline fallback.
+- **Biological Database Integration (`databases/`)**: Provenance-first `httpx` clients for **NCBI E-utilities**, **UniProtKB REST**, and **RCSB PDB** with strict regex accession validation (SSRF/path-injection protection), 10 s timeouts, 10 MB byte caps, and lazy thread-safe SQLite TTL caching (`data/sutra_cache.sqlite3`).
+- **Active Trace, History Inspector & Universal Exports**: Cross-module one-click handoffs across DNA -> RNA -> Mutation -> Protein -> Structure 3D -> Databases, collapsible **Trace History & Provenance Inspector** drawer, and uniform reproducible JSON exports on every tab.
+
+---
+
+## Quickstart
+
+### Install
 
 ```bash
-git clone <your-repo-url>
-cd sutra
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Requires Python 3.9+ (developed and tested on Python 3.14).
-
-## Usage
-
-Single sequence:
+### Run the Web Dashboard + API (Recommended)
 
 ```bash
-python main.py --input sample_data/insulin_NM_000207.fasta --output report.txt
+./venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Batch mode (multiple sequences in one FASTA file):
+Open **http://127.0.0.1:8000/** in your browser. FastAPI serves both the
+`/api/v1/*` API and the frontend static app shell (`manifest.json`, `sw.js` v14).
+
+### Run the Phase 1 CLI
 
 ```bash
-python main.py --input sample_data/batch_insulin_human_mouse.fasta --output report.txt
+./venv/bin/python main.py sample_data/insulin_NM_000207.fasta
+./venv/bin/python main.py sample_data/batch_insulin_human_mouse.fasta --batch --output-dir sample_data/report_output
 ```
 
-This produces one report file per sequence and prints a summary table
-to the console.
+---
 
-Optional flag:
+## Architecture
 
-```bash
---min-orf-length N   # minimum ORF length in nt, including stop codon (default: 1)
+```mermaid
+flowchart LR
+  UI["Vanilla JS PWA (frontend/, SW v14)"] --> API["FastAPI Thin Layer (api/main.py, /api/v1/*)"]
+  API --> CORE["core/ & file_io/"]
+  API --> DNA["dna/"]
+  API --> RNA["rna/"]
+  API --> MUT["mutation/"]
+  API --> PROT["protein/ (incl. genetic_codes.py)"]
+  API --> CMP["comparison/"]
+  API --> STR["structure/ (PDB & mmCIF)"]
+  API --> DB["databases/ (httpx + SQLite TTL cache)"]
+  API --> REP["reporting/ & visualization/"]
 ```
 
-## Project structure
+Architectural boundary rules are enforced by `tests/test_architecture.py` (AST
+check ensuring zero `fastapi`, `starlette`, or `uvicorn` imports inside any
+scientific engine package, and all `/api/v1/` routes registered ahead of the
+static mount).
 
-```
-sutra/
-    main.py                  (CLI entry point)
-    core/
-        sequence.py          (Sequence data model)
-        batch.py             (Batch processing orchestration)
-        version.py           (Version/environment metadata)
-    file_io/
-        fasta.py             (FASTA parsing)
-        validation.py        (Content validation)
-    dna/
-        composition.py       (GC%/AT%/nucleotide counts)
-        statistics.py        (Basic stats, Tm estimate)
-        reverse_complement.py (IUPAC-aware reverse complement)
-        orf.py               (Six-frame ORF detection)
-    protein/
-        translator.py        (DNA -> protein translation)
-        codon_usage.py       (Codon frequency analysis)
-    comparison/
-        sequence_compare.py  (Basic two-sequence comparison)
-    visualization/
-        plots.py             (GC/composition/ORF/codon plots)
-    reporting/
-        report.py            (Report assembly)
-    tests/                   (Full test suite, pytest)
-    sample_data/             (Reference FASTA/GenBank files used in tests)
-    docs/
-        VISION.md            (Long-term project vision, not Phase 1 scope)
-```
+---
+
+## API Endpoint Inventory (`/api/v1/*`)
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/health` | Service health check |
+| `POST` | `/api/v1/analyze` | Batch FASTA upload analysis |
+| `POST` | `/api/v1/analyze/detail` | Full single-sequence DNA detail (ORFs, codon usage, Tm, revcomp) |
+| `POST` | `/api/v1/compare` | Positional overlap comparison (2 files or multi-FASTA + IDs) |
+| `POST` | `/api/v1/align` | True gapped Needleman-Wunsch / Smith-Waterman alignment |
+| `GET` | `/api/v1/codons`, `/api/v1/codons/{codon}` | Standard genetic code reference & lookup |
+| `GET` | `/api/v1/amino-acids`, `/api/v1/amino-acids/{id}` | Amino acid biochemical reference |
+| `GET` | `/api/v1/genetic-codes` | Supported NCBI translation tables (1, 2, 11) |
+| `POST` | `/api/v1/rna/transcribe` | Central Dogma DNA -> mRNA -> Protein (`genetic_code` optional) |
+| `POST` | `/api/v1/mutation/analyze` | Mutation consequence lab (`edit`/`pair`, `genetic_code` optional) |
+| `POST` | `/api/v1/protein/analyze` | Protein physicochemical analysis (`genetic_code` optional for DNA) |
+| `GET` | `/api/v1/structure/sample` | Bundled synthetic offline PDB fixture |
+| `POST` | `/api/v1/structure/parse` | Parse PDB/mmCIF structure upload or raw text |
+| `POST` | `/api/v1/structure/map-sequence` | Align protein sequence to structure chain residues |
+| `GET` | `/api/v1/db/ncbi/{accession}` | Retrieve NCBI E-utilities FASTA (cached) |
+| `GET` | `/api/v1/db/uniprot/{accession}` | Retrieve UniProtKB JSON summary (cached) |
+| `GET` | `/api/v1/db/pdb/{pdb_id}` | Retrieve RCSB PDB metadata & optional coordinates (cached) |
+| `GET` | `/api/v1/db/cache/stats` | SQLite lookup cache statistics |
+| `DELETE` | `/api/v1/db/cache` | Clear SQLite lookup cache |
+| `POST` | `/api/v1/export/analysis/{json,text,zip}` | Reproducible DNA analysis exports |
+| `POST` | `/api/v1/export/batch/csv` | Batch summary CSV export |
+| `POST` | `/api/v1/export/compare/{json,text}` | Comparison report exports |
+
+---
+
+## Provenance Labeling Policy
+
+Every SŪTRA output explicitly labels the origin of its data and never mixes
+computed, parsed, inferred, and retrieved values silently:
+
+| Provenance Tag | Meaning |
+|---|---|
+| `computed-by-SUTRA` | Deterministic calculation performed by SŪTRA's local engine |
+| `parsed_from_file` | Extracted directly from a user-provided PDB/mmCIF/FASTA file |
+| `SSBOND_record` | Disulfide bond explicitly declared in file metadata |
+| `geometry_inferred` | CYS–CYS SG–SG distance <= 2.3 Å inferred from coordinates |
+| `database_retrieved` | Fetched from NCBI / UniProt / RCSB PDB (with URL, UTC timestamp, `cache_hit`) |
+
+---
+
+## Security & Operational Limits
+
+- **Bounded Uploads**: All upload endpoints stream via `_read_upload_bounded` (default **10 MB**, configurable with `SUTRA_MAX_UPLOAD_BYTES`, returning HTTP `413`).
+- **Input & Filename Safety**: Strict UTF-8 decoding, null-byte rejection, filename path-traversal/CRLF sanitization, strict regex whitelists on external database accessions (SSRF prevention), finite-number checks (`allow_nan=False`), and consistent HTML escaping (`escHtml`) in `frontend/app.js`.
+- **CORS**: Configurable via comma-separated `SUTRA_CORS_ORIGINS` (defaults to `*` for local development without credentials).
+- **SQLite Cache**: Stored at `SUTRA_DB_CACHE_PATH` (default `data/sutra_cache.sqlite3`), created lazily and ignored by Git.
+
+---
 
 ## Testing
 
 ```bash
-python -m pytest tests/ -v
+./venv/bin/python -m pytest tests/ -v
+node --check frontend/app.js
 ```
 
-All 109 tests are run against both synthetic edge cases and real,
-independently-verified biological reference data (human insulin,
-NCBI RefSeq NM_000207.3, and mouse insulin, NM_008387.5), including
-cross-checks against NCBI's own published annotations and protein
-translations.
+Current verified status: **305 passed, 0 failed** (1 known Starlette `httpx`
+deprecation warning), zero network access required for pytest (`httpx.MockTransport`
+used for database tests and a synthetic offline PDB fixture for structure tests).
 
-## Documented assumptions
+---
 
-- GC%/AT% exclude ambiguous IUPAC bases from the denominator.
-- Melting temperature uses the Wallace rule (short-sequence estimate only).
-- ORF detection uses an ATG-only start-codon policy.
-- Only the standard genetic code (NCBI translation table 1) is supported.
-- Trailing 1-2 leftover bases that don't form a complete codon are excluded
-  from ORF scanning, translation, and codon usage.
-- Frame labeling: +1/+2/+3 forward, -1/-2/-3 reverse; coordinates are
-  1-based, relative to the original input sequence.
-- Sequence comparison is a basic position-by-position match, not a true
-  alignment (no insertion/deletion handling).
+## Honest Limitations & Non-Goals
 
-## Current limitations
-
-This is a focused DNA/ORF/translation toolkit, not a full bioinformatics
-platform. It does **not** currently support:
-
-- Multiple/alternative genetic codes (only the standard code)
-- True sequence alignment (only basic percent identity)
-- Protein structure prediction or 3D visualization
-- RNA-specific analysis (splicing, secondary structure, etc.)
-- Mutation analysis or consequence prediction
-- Database integration (NCBI/UniProt/PDB/etc. lookups)
-- A graphical interface (command-line only)
-
-These are intentionally out of scope for this phase. See `docs/VISION.md`
-for the longer-term direction.
-
-## License
-
-TBD.
+- **Not a clinical tool**: Mutation Lab computes deterministic molecular consequences only — never clinical pathogenicity, ACMG classification, or disease predictions.
+- **Sample structure fixture is synthetic**: `sample_data/sample_insulin_b_chain_mini.pdb` (`pdb_id: SYNT`) contains minimal synthetic test coordinates for offline verification and is explicitly marked non-experimental.
+- **3Dmol.js requires internet on first load**: When offline or blocked by CSP/firewall, the Structure 3D tab honestly degrades to showing parsed chains, ligands, disulfides, gaps, and residue mapping without fabricating 3D rendering.
+- **No fabricated progress/ETAs or fake AI**: Database lookups require live internet when uncached. Future large-batch queues, pathways, cell/organism models, R integration, and retrieval-grounded AI explanations remain roadmap items (v0.9+).

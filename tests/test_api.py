@@ -433,7 +433,8 @@ def test_api_export_analysis_json():
     assert 'filename="sutra_NM_000207.3_analysis.json"' in res.headers["content-disposition"]
 
     data = res.json()
-    assert data["sutra_version"] == "0.1.0"
+    from core.version import SUTRA_VERSION
+    assert data["sutra_version"] == SUTRA_VERSION
     assert data["analysis_type"] == "sequence_analysis_detail"
     assert data["data"]["sequence_id"] == "NM_000207.3"
     assert data["data"]["length"] == 465

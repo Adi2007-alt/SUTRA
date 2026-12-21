@@ -1,38 +1,40 @@
 # Changelog
 
-All notable changes to this project are documented here.
+All notable changes to **SŪTRA** are documented here, derived chronologically
+from Git commit history on `main`.
 
-## v0.1.0 — Phase 1 Complete
-
-Initial working release of the DNA Sequence Analysis Toolkit.
+## [0.8.0] — 2026-12-21 (M-AUDIT-HARDENING, M-STRUCTURE-3D, M-DATABASES, M-BIOLOGY-DEPTH, M-QUALITY-V08)
 
 ### Added
-- `Sequence` data model with IUPAC-aware validation helpers
-- FASTA parser supporting multi-line and multi-sequence files
-- Content validation (duplicate IDs, invalid characters, empty
-  sequences, ambiguous-base warnings)
-- Nucleotide composition, GC%/AT%/ratio calculations
-- Basic sequence statistics and Wallace-rule Tm estimate
-- IUPAC-aware reverse complement
-- Six-frame ORF detection with explicit start-codon and
-  partial-codon policies, ranking, and longest-ORF lookup
-- DNA-to-protein translation using a self-implemented standard
-  codon table
-- Codon usage frequency analysis
-- Basic two-sequence comparison (percent identity)
-- Batch processing across multiple sequences in one file
-- Visualization: GC content, nucleotide composition, ORF length
-  distribution, and codon usage plots
-- Text report generator with documented assumptions, limitations,
-  source tags, and version metadata
-- CLI (`main.py`) with single and batch mode, proper error handling
-  and exit codes
-- Full test suite (109 tests) verified against real reference data:
-  human insulin (NCBI NM_000207.3) and mouse insulin (NM_008387.5),
-  cross-checked against NCBI's own annotated CDS coordinates and
-  published protein translations
+- **M-QUALITY-V08**: AST architecture-boundary tests (`tests/test_architecture.py`), full multi-module insulin e2e smoke test (`tests/test_smoke_e2e.py`), GitHub Actions CI workflow (`.github/workflows/ci.yml`), `SUTRA_VERSION` bump to `0.8.0`, and full README/CHANGELOG/ROADMAP overhaul (305 tests passing).
+- **M-BIOLOGY-DEPTH** (`4a19c08`): `protein/genetic_codes.py` adding NCBI Translation Tables `1` (Standard), `2` (Vertebrate Mitochondrial), and `11` (Bacterial, Archaeal & Plant Plastid); `GET /api/v1/genetic-codes`; optional `genetic_code` parameter across RNA, Mutation Lab, and Protein auto-translate; unified `exportReproducibleJson` exports on Alignment & Protein Explorer; collapsible **Trace History & Provenance Inspector** drawer (SW v14).
+- **M-DATABASES** (`a53796b`): Pure-Python `databases/` package (`cache.py` lazy SQLite TTL cache; `clients.py` `httpx` clients for NCBI E-utilities, UniProtKB REST, and RCSB PDB with regex accession whitelisting, timeouts, byte caps, and `"database_retrieved"` provenance wrapper), `/api/v1/db/*` routes, and **Databases** UI tab with one-click Trace handoffs (SW v13).
+- **M-STRUCTURE-3D** (`5e24440`): Pure-Python `structure/` package (`parser.py` PDB/mmCIF parser with gap detection, HETATM/water separation, `SSBOND_record` vs `geometry_inferred` disulfides; `mapping.py` alignment-based residue mapper handling signal-peptide offsets), explicitly synthetic offline fixture `sample_data/sample_insulin_b_chain_mini.pdb`, `/api/v1/structure/*` routes, and **Structure 3D** tab with lazy `3Dmol.js` CDN + honest offline fallback (SW v12).
 
-### Known limitations (see README for full list)
-- Standard genetic code only
-- Basic (non-alignment) sequence comparison only
-- No RNA, protein-structure, mutation, or database-integration features
+### Fixed & Hardened
+- **M-AUDIT-HARDENING** (`6a98b4f`): Bounded streaming uploads (default 10 MB, HTTP `413`), upload filename sanitization (path traversal/null-byte/CRLF), strict UTF-8 and null-byte rejection in `file_io/fasta.py`, duplicate-empty-ID validation, `/api/v1/analyze/detail` validation guard against invalid/empty sequences, finite-number checks in `comparison/alignment.py` and `protein/properties.py`, strict JSON dumps (`allow_nan=False`), configurable `SUTRA_CORS_ORIGINS`, pinned `httpx==0.28.1` in `requirements.txt`, hoisted `escHtml` and `safeParseJson` across `frontend/app.js` fixing unescaped `innerHTML` insertions and non-JSON HTTP error handling (SW v11).
+
+## [0.6.0] — Protein Chemistry, Gapped Alignment & Active Trace (`41371f9`–`8943ac0`)
+- **M-TRACE** (`8943ac0`): Active Trace breadcrumb bar and cross-module DNA -> RNA -> Mutation -> Protein handoffs (SW v10).
+- **M-ALIGNMENT** (`e134496`): Needleman-Wunsch (global) and Smith-Waterman (local) gapped pairwise alignment via `Bio.Align.PairwiseAligner` + pure-Python Gotoh fallback, `/api/v1/align`, and wrapped alignment viewer (SW v9).
+- **M-PROTEIN-CHEMISTRY** (`41371f9`): Pure-Python `protein/chemistry.py` and `protein/properties.py` (MW, EMBOSS pI/charge, GRAVY, hydropathy profile, aromaticity, Pace et al. extinction coefficient), `/api/v1/protein/analyze`, and Protein Explorer UI (SW v8).
+
+## [0.5.0] — Mutation Lab (`2bd5e78`, merged `66b79bf`)
+- **M-MUTATION-LAB**: Deterministic WT vs. MUT consequence engine (`mutation/`), `/api/v1/mutation/analyze`, and Mutation Lab UI (238 tests passing, SW v7).
+
+## [0.4.0] — RNA & Central Dogma (`0a3b804`, merged `8627c06`)
+- **M-RNA**: Independent `rna/` transcription/validation/composition/translation pipeline, `/api/v1/rna/transcribe`, and Central Dogma UI (216 tests passing, SW v6).
+
+## [0.3.0] — Platform Foundation, Exports, Codon Explorer & Compare UI
+- **M-FOUNDATION-UX** (`ca3d19f`): `core/dataset.py`, `core/workspace.py`, reproducible ZIP bundle export (`POST /api/v1/export/analysis/zip`), keyboard/ARIA accessibility, native FastAPI static serving (188 tests passing, SW v5).
+- **M-EXPORT** (`c80f5c3`): Reproducible JSON/TXT/CSV result exports.
+- **M-CODON-EXPLORER** (`b6d244f`): Standard genetic code 64-codon matrix and amino acid reference platform.
+- **M-COMPARE-UI** (`1998545`, `4648168`, `350abc7`): Interactive two-file and multi-FASTA positional comparison UI and `/api/v1/compare`.
+
+## [0.2.0] — FastAPI Backend v1, PWA & Interactive Dashboard
+- **M-PWA** (`b027b47`): `manifest.json`, `icon.svg`, and app-shell-only `sw.js`.
+- **M-API-V1** (`8eadfa6`): Versioned all API routes under `/api/v1/` (117 tests passing).
+- Initial FastAPI backend (`c997e7a`, `3f5cafd`) and responsive v0.2 dashboard (`8deed74`).
+
+## [0.1.0] — Phase 1 CLI DNA Analysis Toolkit (`627363c`–`23ca2e1`)
+- Foundational `core/`, `file_io/`, `dna/`, `protein/`, `comparison/`, `visualization/`, and `reporting/` modules verified against real human (`NM_000207.3`) and mouse (`NM_008387.5`) insulin sequences (109 tests passing).

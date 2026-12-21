@@ -26,7 +26,7 @@ that vision into ordered, dependency-aware, testable milestones.
   `rna/`, `mutation/`, `damage/`, `biology/`, `knowledge/`, `protein/` incl. NCBI genetic codes 1/2/11, `comparison/`,
   `structure/` PDB & mmCIF parser/mapper, `databases/` NCBI/UniProt/RCSB clients
   with lazy SQLite TTL cache, `visualization/`, `reporting/`).
-- Latest completed milestone: `v0.17.0` (`M-PATHWAYS-KG`, 445 tests passing, SW `v23`).
+- Latest completed milestone: `v0.18.0` (`M-REPORTS-WORKFLOWS-SCALE`, 464 tests passing, SW `v24`).
 - Platform Foundation: Dataset, Workspace, provenance auditing, and ZIP export foundation.
 - API: FastAPI versioned routes (`/api/v1/health`, `/analyze`, `/analyze/detail`,
   `/compare`, `/compare/universal`, `/compare/samples/{entity_type}`, `/align`, `/rna/transcribe`, `/mutation/analyze`, `/protein/analyze`,

@@ -1,17 +1,31 @@
-# SŪTRA v0.13.0 — Computational Biology & Sequence Analysis Workbench
+# SŪTRA v0.18.0 — Computational Biology & Sequence Analysis Workbench
 
 **SŪTRA** is a modular, provenance-first computational biology toolkit and
-interactive web dashboard spanning **DNA -> RNA -> Mutation -> Protein ->
-3D Structure -> External Biological Databases**.
+interactive web dashboard spanning **Organism -> Cell -> Organelle -> DNA ->
+Replication/Splicing/ncRNA -> Damage & Repair -> Mutation -> Protein ->
+3D Structure -> Pathways & Knowledge Graph -> Reports & Workflows -> External Databases**.
 
 Every biological computation lives in pure-Python scientific packages with
-zero FastAPI or UI dependency. FastAPI (`api/main.py`) exposes thin,
-versioned `/api/v1/*` routes and serves the vanilla JS/HTML/CSS Progressive
-Web App (`frontend/`) directly.
+zero FastAPI or UI dependency (enforced by AST tests in `tests/test_architecture.py`).
+FastAPI (`api/main.py`) exposes thin, versioned `/api/v1/*` routes and serves the
+vanilla JS/HTML/CSS Progressive Web App (`frontend/`) directly.
 
 ---
 
-## Key Features (v0.13.0)
+## Key Features (v0.14.0 – v0.18.0)
+
+- **DNA Damage & Repair Lab (`damage/`, v0.14.0)**: 10 sequence-level physical, chemical, and replication-error lesion models (UV dimers, IR break/deletion, SSB, DSB, alkylation `O6-meG`, oxidation `8-oxoG`, deamination `C→T`/`CpG`/`A→G`, interstrand crosslink, mismatch, homopolymer slippage) with deterministic seeding, SHA-256 provenance, conceptual repair pathways (**BER, NER, MMR, HR, NHEJ**), offline inline-SVG step animation, and before/after mRNA/protein consequence diffs (all tagged `educational_simulation`).
+- **Replication Fork, Splicing & ncRNAs (`dna/replication.py`, `rna/splicing.py`, `rna/ncrna.py`, v0.15.0)**: Antiparallel strand synthesis with Okazaki fragment tracking and MMR handoff; canonical `GT..AG` heuristic splice motif scanning, poly-A detection (`AATAAA`/`ATTAAA`), exon-skipping Isoform A vs B protein comparison, and splice-site disruption warnings; 7-class ncRNA reference library, Watson-Crick + `G-U` wobble heuristic hairpin scan (explicitly NOT MFE folding), and tRNA anticodon lookup across NCBI genetic codes 1/2/11.
+- **Cell & Organism Explorer (`biology/`, v0.16.0)**: Interactive clickable inline-SVG maps for prokaryotic, eukaryotic animal, and eukaryotic plant cells with organelle roles, genetic-code links (Tables 1/2/11), disruption notes, 5 curated model organisms (*E. coli*, *S. cerevisiae*, *A. thaliana*, *M. musculus*, *H. sapiens*), and the top **Biological Thread** navigation bar.
+- **Pathways, Knowledge Graph & Biological Story (`knowledge/`, v0.17.0)**: 4 curated starter pathways (`central_dogma`, `dna_damage_response`, `glycolysis`, `insulin_synthesis_signaling`), typed Biological Knowledge Graph (`KnowledgeNode`/`KnowledgeEdge`) with BFS shortest-path Trace, neighborhood expansion, deterministic keyword search, dynamic session ingestion, and grounded **Biological Story** dossiers with honest missing-link markers.
+- **Universal Report Center, MSA, Jobs & Workflows (`reporting/center.py`, `comparison/msa.py`, `core/jobs.py`, `core/workflows.py`, v0.18.0)**: Exports `TXT`, `MD`, `HTML` (escaped + inline SVG), `JSON`, `CSV`/`TSV` (formula-injection safe), multi-page vector `PDF` (`matplotlib.backends.backend_pdf.PdfPages`), external `R` template script (honestly checks `Rscript` availability), and reproducible `.sutra.zip` bundles with SHA-256 manifest + Zip-Slip/bomb-guarded import. Includes bounded lightweight star MSA (2–20 sequences), SQLite-backed background job queue with measured-rate ETA (`"Calculating..."` before first step), and 3 preset declarative workflow templates.
+
+### Current Verification & Honest Limitations
+- **Automated suite:** 464 tests passing, 1 pre-existing Starlette `httpx` deprecation warning; `node --check frontend/app.js` exit 0.
+- **Optional external tools NOT installed:** `reportlab`, `fpdf`, `pyyaml`, `rdkit`, `playwright`, `Rscript` (PDF uses `matplotlib` `PdfPages`; R scripts are emitted as external templates; Tanimoto similarity is not computed without RDKit; splicing & hairpins use honest heuristics rather than SpliceAI/ViennaRNA).
+- **Scientific honesty:** Computational and educational simulations never claim clinical diagnosis, real chemical reaction kinetics, molecular dynamics, or proven disease causation.
+
+## Earlier Key Features (v0.13.0 and prior)
 
 - **3D Selection-Shape Fix & Base Highlighting (`frontend/app.js`, `frontend/index.html`)**: Clicking any atom, residue, helix, chain, ion, water, or DNA/RNA base preserves its active 3D representation (`Cartoon`, `Cylinder / Tube`, `Ball & Stick`, `Stick`, `Sphere`) instead of forcing `{ sphere }`, adding high-contrast color highlight, floating label, and optional subtle VDW surface glow. Includes opt-in **`Override selection as sphere`** (unchecked by default) and a color-coded **Nucleotide Base Picker** (`All A`, `All T`, `All G`, `All C`, `All U`) showing Watson–Crick pairing partner & H-bond count.
 - **3D Viewer Motion & Bounded Video/GIF Export (`structure/gif_export.py`, `POST /api/v1/structure/export-gif`)**: Adds smooth turntable **Play / Pause Rotation**, **Focus Tour** (disulfides/ions/ligands/base pairs with captions), speed selector (`1×`/`2×`/`4×`), explicit static-coordinates badge, client-side **Export Video (WebM)** via `canvas.captureStream()` + `MediaRecorder` (with honest browser-support fallback), and server-side **Export GIF** (Pillow-powered with strict caps: max 36 frames, max 800×800 px, max 8 MB payload, HTTP 400/413/501 guards).

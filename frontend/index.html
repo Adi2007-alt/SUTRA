@@ -2293,6 +2293,7 @@
     <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" tabindex="-1">Protein Explorer</button>
     <button class="nav-btn" id="navStructureBtn" role="tab" aria-selected="false" aria-controls="viewStructure" data-view="structure" tabindex="-1">Structure 3D</button>
     <button class="nav-btn" id="navPathwaysBtn" role="tab" aria-selected="false" aria-controls="viewPathways" data-view="pathways" tabindex="-1">Pathways &amp; Graph</button>
+    <button class="nav-btn" id="navReportsBtn" role="tab" aria-selected="false" aria-controls="viewReports" data-view="reports" tabindex="-1">Reports &amp; Workflows</button>
     <button class="nav-btn" id="navDatabasesBtn" role="tab" aria-selected="false" aria-controls="viewDatabases" data-view="databases" tabindex="-1">Databases</button>
     <button class="nav-btn" id="navHistoryBtn" role="tab" aria-selected="false" aria-controls="viewHistory" data-view="history" tabindex="-1">History</button>
     <button class="nav-btn" id="navLibraryBtn" role="tab" aria-selected="false" aria-controls="viewLibrary" data-view="library" tabindex="-1">Data Library</button>
@@ -4543,6 +4544,73 @@
           <button type="button" id="kgSearchBtn" class="btn-primary">Search Graph</button>
         </div>
         <div id="kgSearchResults" style="font-size:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reports, Workflows, Jobs & MSA Conservation View (v0.18.0 M-REPORTS-WORKFLOWS-SCALE) -->
+  <div id="viewReports" class="view-panel" role="tabpanel" aria-labelledby="navReportsBtn" style="display:none;">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Reports and Workflows Reset Controls">
+      <span class="tab-clear-hint">Multi-format Report Center (TXT/MD/HTML/JSON/CSV/TSV/PDF/R/.sutra.zip), reproducible workflows, background jobs with real ETA, and lightweight star MSA.</span>
+      <button type="button" class="btn-clear-soft" id="clearReportsBtn">Clear Tab</button>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:18px;">Reports, Workflows &amp; Conservation</h2>
+        <span class="prov-badge prov-computed">REPRODUCIBLE EXPORT</span>
+      </div>
+      <div class="sub-nav-bar" id="repSubNavBar" role="tablist">
+        <button type="button" class="sub-nav-btn active" data-rep-sub="center">Report Center</button>
+        <button type="button" class="sub-nav-btn" data-rep-sub="workflows">Workflow Builder</button>
+        <button type="button" class="sub-nav-btn" data-rep-sub="jobs">Jobs &amp; ETA</button>
+        <button type="button" class="sub-nav-btn" data-rep-sub="msa">Multi-Seq Conservation</button>
+      </div>
+
+      <div id="repSubCenter">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-bottom:10px;">
+          <label style="font-size:12px;">Report Title<input id="repTitleInput" type="text" value="SŪTRA Insulin Study Report" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+          <label style="font-size:12px;">Format<select id="repFormatSelect" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px;">
+            <option value="md">Markdown (.md)</option>
+            <option value="html">Self-Contained HTML (.html)</option>
+            <option value="pdf">Multi-page PDF (.pdf)</option>
+            <option value="txt">Plain Text (.txt)</option>
+            <option value="json">Reproducible JSON (.json)</option>
+            <option value="csv">Spreadsheet CSV (.csv, safe)</option>
+            <option value="tsv">TSV (.tsv, safe)</option>
+            <option value="r_script">R Template (.R — external)</option>
+            <option value="sutra_zip">Full Project Package (.sutra.zip)</option>
+          </select></label>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
+          <button type="button" id="repLoadBundleBtn" class="export-btn">Build Starter Insulin Bundle</button>
+          <button type="button" id="repPreviewBtn" class="export-btn">Preview MD/TXT</button>
+          <button type="button" id="repDownloadBtn" class="btn-primary">Generate &amp; Download Report</button>
+          <span id="repStatus" style="font-size:12px; color:#475569;"></span>
+        </div>
+        <textarea id="repBundleJson" rows="6" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px;" placeholder='{"dna_stats":{"length_nt":465,"gc_percent":62.1,"base_counts":{"A":80,"T":76,"G":152,"C":157}}}'></textarea>
+        <pre id="repPreviewBox" class="mono" style="display:none; margin-top:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px; max-height:280px; overflow:auto; font-size:11.5px;"></pre>
+      </div>
+
+      <div id="repSubWorkflows" style="display:none;">
+        <div id="wfTemplateGrid" class="damage-pathway-grid" style="margin-bottom:10px;"></div>
+        <div id="wfRunOutput" style="font-size:12px;"></div>
+      </div>
+
+      <div id="repSubJobs" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <button type="button" id="jobQueueInsBtn" class="btn-primary">Queue Insulin Full Thread Job</button>
+          <button type="button" id="jobRefreshBtn" class="export-btn">Refresh Jobs</button>
+        </div>
+        <div id="jobListBox" style="font-size:12px;">No jobs loaded yet.</div>
+      </div>
+
+      <div id="repSubMsa" style="display:none;">
+        <p class="learn-hint" style="margin:0 0 8px; font-size:12px; color:#475569;">Paste 2–20 sequences in FASTA format for a bounded <strong>lightweight star alignment</strong> (not ClustalW/MAFFT/MUSCLE).</p>
+        <button type="button" id="msaLoadSampleBtn" class="export-btn" style="margin-bottom:6px;">Load Synthetic 3-Seq Example</button>
+        <textarea id="msaFastaInput" rows="5" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder=">SEQ1&#10;ATGGCCCTGTGGATG&#10;>SEQ2&#10;ATGGCCCTATGGATG&#10;>SEQ3&#10;ATGGCGCTGTGGATG"></textarea>
+        <button type="button" id="msaRunBtn" class="btn-primary" style="margin-top:8px;">Compute Conservation &amp; Consensus</button>
+        <div id="msaError" class="error-msg" style="display:none; margin-top:8px;"></div>
+        <div id="msaOutput" style="margin-top:10px;"></div>
       </div>
     </div>
   </div>

@@ -222,6 +222,7 @@
   const navProteinBtn = document.getElementById("navProteinBtn");
   const navStructureBtn = document.getElementById("navStructureBtn");
   const navPathwaysBtn = document.getElementById("navPathwaysBtn");
+  const navReportsBtn = document.getElementById("navReportsBtn");
   const navDatabasesBtn = document.getElementById("navDatabasesBtn");
   const navHistoryBtn = document.getElementById("navHistoryBtn");
   const navLibraryBtn = document.getElementById("navLibraryBtn");
@@ -236,6 +237,7 @@
   const viewProtein = document.getElementById("viewProtein");
   const viewStructure = document.getElementById("viewStructure");
   const viewPathways = document.getElementById("viewPathways");
+  const viewReports = document.getElementById("viewReports");
   const viewDatabases = document.getElementById("viewDatabases");
   const viewHistory = document.getElementById("viewHistory");
   const viewLibrary = document.getElementById("viewLibrary");
@@ -251,6 +253,7 @@
     { name: "protein", btn: navProteinBtn, panel: viewProtein },
     { name: "structure", btn: navStructureBtn, panel: viewStructure },
     { name: "pathways", btn: navPathwaysBtn, panel: viewPathways },
+    { name: "reports", btn: navReportsBtn, panel: viewReports },
     { name: "databases", btn: navDatabasesBtn, panel: viewDatabases },
     { name: "history", btn: navHistoryBtn, panel: viewHistory },
     { name: "library", btn: navLibraryBtn, panel: viewLibrary },
@@ -335,7 +338,7 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (["compare", "codons", "analysis", "biology", "rna", "mutation", "damage", "protein", "structure", "pathways", "databases", "history", "library"].includes(hash)) {
+    if (["compare", "codons", "analysis", "biology", "rna", "mutation", "damage", "protein", "structure", "pathways", "reports", "databases", "history", "library"].includes(hash)) {
       switchView(hash, false);
     }
   });
@@ -9208,6 +9211,215 @@
   }
 
   // =========================================================================
+  // 8f. Reports, Workflows, Jobs/ETA & MSA Conservation (v0.18.0)
+  // =========================================================================
+
+  function initReportsWorkflows() {
+    const subBtns = document.querySelectorAll("[data-rep-sub]");
+    const panels = {
+      center: document.getElementById("repSubCenter"),
+      workflows: document.getElementById("repSubWorkflows"),
+      jobs: document.getElementById("repSubJobs"),
+      msa: document.getElementById("repSubMsa"),
+    };
+    const bundleEl = document.getElementById("repBundleJson");
+    const statusEl = document.getElementById("repStatus");
+    const prevBox = document.getElementById("repPreviewBox");
+    if (!bundleEl) return;
+
+    function parseBundle() {
+      const txt = bundleEl.value.trim();
+      if (!txt) throw new Error("Bundle JSON is empty. Click 'Build Starter Insulin Bundle' or paste a result object.");
+      return JSON.parse(txt);
+    }
+
+    document.getElementById("repLoadBundleBtn")?.addEventListener("click", async () => {
+      if (statusEl) statusEl.textContent = "Running starter insulin workflow…";
+      try {
+        const res = await fetch("/api/v1/workflows/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ template_id: "insulin_full_thread" }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        bundleEl.value = JSON.stringify(data.outputs, null, 2);
+        if (statusEl) statusEl.textContent = "Loaded real insulin workflow bundle.";
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Error: " + (e.message || e);
+      }
+    });
+
+    document.getElementById("repPreviewBtn")?.addEventListener("click", async () => {
+      try {
+        const bundle = parseBundle();
+        const title = document.getElementById("repTitleInput")?.value || "SŪTRA Analysis Report";
+        const res = await fetch("/api/v1/reports/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ format: "md", title, bundle }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const md = await res.text();
+        if (prevBox) { prevBox.style.display = "block"; prevBox.textContent = md; }
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Error: " + (e.message || e);
+      }
+    });
+
+    document.getElementById("repDownloadBtn")?.addEventListener("click", async () => {
+      try {
+        const bundle = parseBundle();
+        const fmt = document.getElementById("repFormatSelect")?.value || "md";
+        const title = document.getElementById("repTitleInput")?.value || "SŪTRA Analysis Report";
+        if (statusEl) statusEl.textContent = `Generating ${fmt}…`;
+        const res = await fetch("/api/v1/reports/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ format: fmt, title, bundle }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `HTTP ${res.status}`);
+        }
+        const blob = await res.blob();
+        const cd = res.headers.get("Content-Disposition") || "";
+        const m = cd.match(/filename="([^"]+)"/);
+        const filename = m ? m[1] : `sutra_report.${fmt === "sutra_zip" ? "sutra.zip" : fmt === "r_script" ? "R" : fmt}`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = filename; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (statusEl) statusEl.textContent = `Downloaded ${filename} (${blob.size} bytes).`;
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Error: " + (e.message || e);
+      }
+    });
+
+    // Workflows
+    async function loadWorkflowTemplates() {
+      const grid = document.getElementById("wfTemplateGrid");
+      const out = document.getElementById("wfRunOutput");
+      if (!grid) return;
+      const res = await fetch("/api/v1/workflows/templates");
+      const data = await res.json();
+      grid.innerHTML = (data.templates || []).map((t) => `<div style="padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">
+        <strong style="font-size:13px;">${escHtml(t.name)}</strong>
+        <div style="font-size:11.5px; color:#475569; margin:4px 0 8px;">${escHtml(t.description)}</div>
+        <button type="button" class="btn-primary" data-wf-run="${escHtml(t.id)}" style="font-size:11.5px; padding:4px 10px;">Run Workflow</button>
+      </div>`).join("");
+      grid.querySelectorAll("[data-wf-run]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const tid = btn.getAttribute("data-wf-run");
+          if (out) out.textContent = `Running ${tid}…`;
+          const r = await fetch("/api/v1/workflows/run", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ template_id: tid }),
+          });
+          const d = await r.json();
+          if (out) {
+            out.innerHTML = r.ok
+              ? `<div class="prov-badge prov-parsed" style="margin-bottom:6px;">${escHtml(d.workflow_name)} — ${escHtml(d.status.toUpperCase())} (${d.completed_steps}/${d.total_steps})</div>
+                 <pre class="mono" style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px; border-radius:6px; max-height:260px; overflow:auto; font-size:11px;">${escHtml(JSON.stringify(d.outputs, null, 2))}</pre>`
+              : `<span style="color:#b91c1c;">${escHtml(d.detail || "Workflow failed")}</span>`;
+          }
+          if (r.ok && bundleEl) bundleEl.value = JSON.stringify(d.outputs, null, 2);
+        });
+      });
+    }
+
+    // Jobs & ETA
+    async function refreshJobs() {
+      const box = document.getElementById("jobListBox");
+      if (!box) return;
+      const res = await fetch("/api/v1/jobs");
+      const data = await res.json();
+      const jobs = data.jobs || [];
+      if (!jobs.length) { box.textContent = "No background jobs queued yet."; return; }
+      box.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#f1f5f9;"><th>ID</th><th>Name</th><th>Status</th><th>Progress</th><th>ETA</th><th>Action</th></tr></thead><tbody>${jobs.map((j) => `<tr>
+        <td class="mono">${escHtml(j.job_id)}</td>
+        <td>${escHtml(j.name)}</td>
+        <td><span class="prov-badge ${j.status === "completed" ? "prov-parsed" : j.status === "failed" ? "prov-error" : "prov-computed"}">${escHtml(j.status)}</span></td>
+        <td>${j.completed_steps}/${j.total_steps} (${j.progress_percent}%)</td>
+        <td>${escHtml(j.eta_display)}</td>
+        <td>${j.status === "queued" || j.status === "running" ? `<button type="button" class="export-btn" data-job-cancel="${escHtml(j.job_id)}" style="padding:2px 6px; font-size:10.5px;">Cancel</button>` : "—"}</td>
+      </tr>`).join("")}</tbody></table>`;
+      box.querySelectorAll("[data-job-cancel]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch(`/api/v1/jobs/${encodeURIComponent(b.getAttribute("data-job-cancel"))}/cancel`, { method: "POST" });
+          refreshJobs();
+        });
+      });
+    }
+
+    document.getElementById("jobQueueInsBtn")?.addEventListener("click", async () => {
+      await fetch("/api/v1/jobs", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ template_id: "insulin_full_thread" }),
+      });
+      setTimeout(refreshJobs, 250);
+    });
+    document.getElementById("jobRefreshBtn")?.addEventListener("click", refreshJobs);
+
+    // Lightweight Star MSA
+    document.getElementById("msaLoadSampleBtn")?.addEventListener("click", () => {
+      const el = document.getElementById("msaFastaInput");
+      if (el) el.value = ">SEQ_A\nATGGCCCTGTGGATGCGCCTCCTG\n>SEQ_B\nATGGCCCTATGGATGCGCCTCCTG\n>SEQ_C\nATGGCGCTGTGGATGCGCCTACTG";
+    });
+    document.getElementById("msaRunBtn")?.addEventListener("click", async () => {
+      const err = document.getElementById("msaError"); if (err) err.style.display = "none";
+      const out = document.getElementById("msaOutput");
+      const raw = (document.getElementById("msaFastaInput")?.value || "").trim();
+      const seqs = [];
+      let curId = null, curBuf = [];
+      raw.split(/\r?\n/).forEach((ln) => {
+        const t = ln.trim();
+        if (!t) return;
+        if (t.startsWith(">")) {
+          if (curId !== null) seqs.push({ id: curId, sequence: curBuf.join("") });
+          curId = t.slice(1).trim().split(/\s+/)[0] || `SEQ_${seqs.length + 1}`;
+          curBuf = [];
+        } else {
+          curBuf.push(t);
+        }
+      });
+      if (curId !== null) seqs.push({ id: curId, sequence: curBuf.join("") });
+      try {
+        const res = await fetch("/api/v1/compare/msa", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sequences: seqs }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        if (out) {
+          const rows = (data.aligned_sequences || []).map((a) => `<div><strong>${escHtml(a.id.padEnd(10))}</strong> ${escHtml(a.aligned)}</div>`).join("");
+          out.innerHTML = `<div style="font-size:12px; margin-bottom:6px;"><strong>Method:</strong> <span class="prov-badge prov-inferred">${escHtml(data.method)}</span> &middot; <strong>Mean Conservation:</strong> ${(data.mean_conservation * 100).toFixed(1)}% &middot; <strong>Conserved Regions:</strong> ${(data.conserved_regions || []).length}</div>
+            <pre class="mono" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px; overflow-x:auto; font-size:11.5px;">${rows}\n<strong>CONSENSUS </strong> ${escHtml(data.consensus)}</pre>
+            <div style="font-size:11px; color:#64748b;">${escHtml(data.disclaimer)}</div>`;
+        }
+      } catch (e) {
+        if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
+      }
+    });
+
+    subBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-rep-sub");
+        subBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        Object.keys(panels).forEach((k) => { if (panels[k]) panels[k].style.display = k === key ? "block" : "none"; });
+        if (key === "workflows") loadWorkflowTemplates();
+        if (key === "jobs") refreshJobs();
+      });
+    });
+
+    document.getElementById("clearReportsBtn")?.addEventListener("click", () => {
+      bundleEl.value = "";
+      if (prevBox) { prevBox.style.display = "none"; prevBox.textContent = ""; }
+      if (statusEl) statusEl.textContent = "";
+      const wfOut = document.getElementById("wfRunOutput"); if (wfOut) wfOut.innerHTML = "";
+      const msaOut = document.getElementById("msaOutput"); if (msaOut) msaOut.innerHTML = "";
+      const msaIn = document.getElementById("msaFastaInput"); if (msaIn) msaIn.value = "";
+    });
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -9221,6 +9433,7 @@
     initDogmaSimNcrna();
     initCellOrganismExplorer();
     initPathwaysKnowledgeGraph();
+    initReportsWorkflows();
 
     // 2. Synchronize reference data with backend asynchronously
     syncCodonReferenceDataFromBackend();

@@ -2717,6 +2717,161 @@ def build_biological_story_endpoint(payload: dict[str, Any] = Body(...)):
     return generate_biological_story(query, session_context=session_ctx if isinstance(session_ctx, dict) else None)
 
 
+# =========================================================================
+# M-REPORTS-WORKFLOWS-SCALE (v0.18.0): Report Center, MSA, Jobs & Workflows
+# =========================================================================
+
+@app.post("/api/v1/reports/generate")
+def generate_report_endpoint(payload: dict[str, Any] = Body(...)):
+    """Generate a downloadable report in TXT/MD/HTML/JSON/CSV/TSV/PDF/R/sutra_zip."""
+    from reporting.center import generate_report
+
+    fmt = str(payload.get("format") or "md")
+    title = str(payload.get("title") or "SŪTRA Analysis Report")
+    bundle = payload.get("bundle")
+    if not isinstance(bundle, dict):
+        raise HTTPException(status_code=400, detail="bundle must be a JSON object.")
+
+    try:
+        data, content_type, filename = generate_report(bundle, fmt=fmt, title=title)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    safe_name = _sanitize_upload_filename(filename, fallback="sutra_report.txt")
+    return Response(
+        content=data,
+        media_type=content_type,
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
+
+
+@app.post("/api/v1/reports/import-zip")
+async def import_report_zip_endpoint(file: UploadFile = File(...)):
+    """Safely validate and restore a .sutra.zip reproducible project bundle."""
+    from reporting.center import import_sutra_zip
+
+    raw = await _read_upload_bounded(file, max_bytes=20 * 1024 * 1024)
+    try:
+        return import_sutra_zip(raw)
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/compare/msa")
+def compare_msa_endpoint(payload: dict[str, Any] = Body(...)):
+    """Run bounded lightweight star alignment (2-20 sequences) and conservation metrics."""
+    from comparison.msa import compute_star_msa
+
+    sequences = payload.get("sequences")
+    ref_id = payload.get("reference_id")
+    if not isinstance(sequences, list):
+        raise HTTPException(status_code=400, detail="sequences must be a list of {id, sequence} objects.")
+    try:
+        return compute_star_msa(sequences, reference_id=str(ref_id) if ref_id else None)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/workflows/templates")
+def get_workflow_templates():
+    """Return preset reproducible workflow templates."""
+    from core.workflows import list_workflow_templates
+
+    return {"schema_version": "1.0", "templates": list_workflow_templates()}
+
+
+@app.post("/api/v1/workflows/run")
+def run_workflow_endpoint(payload: dict[str, Any] = Body(...)):
+    """Execute a declarative workflow template or custom step list."""
+    from core.workflows import WORKFLOW_TEMPLATES, run_workflow
+
+    tpl_id = payload.get("template_id")
+    steps = payload.get("steps")
+    wf_name = str(payload.get("name") or "Custom Workflow")
+    if tpl_id:
+        tpl = WORKFLOW_TEMPLATES.get(str(tpl_id))
+        if not tpl:
+            raise HTTPException(status_code=404, detail=f"Unknown workflow template_id: {tpl_id}")
+        steps = tpl["steps"]
+        wf_name = tpl["name"]
+    if not isinstance(steps, list) or not steps:
+        raise HTTPException(status_code=400, detail="Provide template_id or a non-empty steps list.")
+
+    try:
+        return run_workflow(
+            steps=steps,
+            initial_sequence=payload.get("initial_sequence"),
+            initial_id=str(payload.get("initial_id") or "WORKFLOW_SEQ"),
+            workflow_name=wf_name,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/jobs")
+def create_background_job(payload: dict[str, Any] = Body(...)):
+    """Queue and run a workflow or MSA job asynchronously with measured-rate ETA."""
+    from core.jobs import get_default_job_manager
+    from core.workflows import WORKFLOW_TEMPLATES, run_workflow
+
+    mgr = get_default_job_manager()
+    name = str(payload.get("name") or "SŪTRA Workflow Job")
+    job_type = str(payload.get("job_type") or "workflow")
+    tpl_id = payload.get("template_id") or "insulin_full_thread"
+    steps = payload.get("steps")
+    if not steps:
+        tpl = WORKFLOW_TEMPLATES.get(str(tpl_id))
+        if not tpl:
+            raise HTTPException(status_code=404, detail=f"Unknown workflow template_id: {tpl_id}")
+        steps = tpl["steps"]
+        name = payload.get("name") or tpl["name"]
+
+    job = mgr.create_job(name=name, job_type=job_type, total_steps=len(steps))
+
+    def _worker(progress_cb, is_cancelled_cb):
+        return run_workflow(
+            steps=steps,
+            initial_sequence=payload.get("initial_sequence"),
+            initial_id=str(payload.get("initial_id") or "JOB_SEQ"),
+            workflow_name=name,
+            progress_cb=progress_cb,
+            is_cancelled_cb=is_cancelled_cb,
+        )
+
+    mgr.run_in_background(job["job_id"], _worker)
+    return job
+
+
+@app.get("/api/v1/jobs")
+def list_background_jobs(limit: int = 50):
+    """List recent background jobs with progress and measured-rate ETA."""
+    from core.jobs import get_default_job_manager
+
+    return {"jobs": get_default_job_manager().list_jobs(limit=limit)}
+
+
+@app.get("/api/v1/jobs/{job_id}")
+def get_background_job(job_id: str):
+    """Inspect status, checkpoints, progress, ETA, and result of a background job."""
+    from core.jobs import get_default_job_manager
+
+    job = get_default_job_manager().get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
+    return job
+
+
+@app.post("/api/v1/jobs/{job_id}/cancel")
+def cancel_background_job(job_id: str):
+    """Request cancellation of a queued or running background job."""
+    from core.jobs import get_default_job_manager
+
+    try:
+        return get_default_job_manager().request_cancel(job_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

@@ -3,6 +3,18 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.18.0] — 2026-12-21 (M-REPORTS-WORKFLOWS-SCALE)
+
+### Added & Changed
+- **M-REPORTS-WORKFLOWS-SCALE**:
+  - Added pure-Python `reporting/center.py` emitting `txt`, `md`, `html` (escaped + inline SVG chart), `json`, `csv`/`tsv` (formula-injection safe), multi-page vector `pdf` (`matplotlib.backends.backend_pdf.PdfPages`), external `r_script` template (checks `Rscript` honestly), and `.sutra.zip` reproducible packages with SHA-256 `manifest.json` + safe `import_sutra_zip()` (Zip-Slip & size-bomb guards).
+  - Added pure-Python `comparison/msa.py` (bounded 2–20 sequence lightweight star alignment, consensus, conservation scores, conserved regions; honestly labeled `"lightweight_star_alignment"`).
+  - Added pure-Python `core/jobs.py` (thread-safe SQLite-backed job queue with checkpoints, cancellation, and real measured-rate ETA showing `"Calculating..."` before first step).
+  - Added pure-Python `core/workflows.py` (declarative workflow runner with 3 presets: `insulin_full_thread`, `mutation_damage_audit`, `human_mouse_comparative`).
+  - Added FastAPI endpoints `POST /api/v1/reports/generate`, `POST /api/v1/reports/import-zip`, `POST /api/v1/compare/msa`, `GET /api/v1/workflows/templates`, `POST /api/v1/workflows/run`, `POST /api/v1/jobs`, `GET /api/v1/jobs`, `GET /api/v1/jobs/{job_id}`, and `POST /api/v1/jobs/{job_id}/cancel`.
+  - Added **Reports & Workflows** tab (`Report Center` | `Workflow Builder` | `Jobs & ETA` | `Multi-Seq Conservation`) with Clear Tab button and inline MD/TXT preview.
+  - Updated `README.md`, `docs/ROADMAP.md`, and `CHANGELOG.md`. Bumped `SUTRA_VERSION` to `0.18.0` and Service Worker to `sutra-app-shell-v24` (464 tests passing).
+
 ## [0.17.0] — 2026-12-21 (M-PATHWAYS-KG)
 
 ### Added & Changed

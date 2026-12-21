@@ -1765,17 +1765,80 @@
     cursor: pointer;
   }
   .trace-handoff-btn:hover { background: #dbeafe; }
+
+  /* Consistent Clear / Reset Bar (M-CLEAR-ALL-TABS) */
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  .btn-reset-workspace {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .btn-reset-workspace:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.6);
+  }
+  .tab-clear-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 7px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #64748b;
+  }
+  .tab-clear-bar .tab-clear-hint {
+    font-size: 11.5px;
+    color: #64748b;
+  }
+  .btn-clear-soft {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .btn-clear-soft:hover {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-inner">
+  <div class="header-inner" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
     <div class="brand-group">
       <h1>SŪTRA</h1>
       <span class="brand-sub">A ZORO Project</span>
     </div>
-    <p class="tagline">Biotechnology &amp; Sequence Analysis Platform</p>
+    <p class="tagline" style="margin:0;">Biotechnology &amp; Sequence Analysis Platform</p>
+    <div class="header-actions">
+      <button type="button" id="resetWorkspaceBtn" class="btn-reset-workspace" title="Clear Active Trace, in-memory Trace History, and active tab outputs/errors without deleting saved SQLite History or Data Library records.">Reset Workspace</button>
+    </div>
   </div>
 </header>
 
@@ -1816,6 +1879,10 @@
 
   <!-- Sequence Analysis View -->
   <div class="view-panel active" id="viewAnalysis" role="region" aria-label="Sequence Analysis View">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Sequence Analysis Reset Controls">
+      <span class="tab-clear-hint">Upload a FASTA file to inspect composition, ORFs, translation, codon usage, and reverse complement.</span>
+      <button type="button" class="btn-clear-soft" id="clearAnalysisBtn">Clear Analysis</button>
+    </div>
     <div class="upload-box" id="dropZone">
       <p>Drag and drop a FASTA file here, or:</p>
       <input type="file" id="fileInput" accept=".fasta,.fa,.txt">
@@ -1904,6 +1971,10 @@
 
   <!-- Sequence Comparison View -->
   <div class="view-panel" id="viewCompare" role="region" aria-label="Sequence Comparison View" style="display:none;">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Comparison Reset Controls">
+      <span class="tab-clear-hint">Compare sequences, molecules, or 3D structures side by side.</span>
+      <button type="button" class="btn-clear-soft" id="clearCompareBtn">Clear Comparison</button>
+    </div>
     <div class="card">
       <div class="mode-switcher-header">
         <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Algorithm</span>
@@ -2167,6 +2238,10 @@
 
   <!-- Codon Explorer View -->
   <div class="view-panel" id="viewCodons" role="region" aria-label="Codon Explorer View" style="display:none;">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Codon Explorer Reset Controls">
+      <span class="tab-clear-hint">Resets search, filter, and active selection while keeping the 64-codon table loaded.</span>
+      <button type="button" class="btn-clear-soft" id="clearCodonsBtn">Reset Filters &amp; Selection</button>
+    </div>
     <div class="card" style="margin-bottom: 18px;">
       <div class="results-header" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
         <div>
@@ -2315,6 +2390,10 @@
 
   <!-- Central Dogma / RNA View -->
   <div class="view-panel" id="viewRna" role="region" aria-label="Central Dogma and RNA View" style="display:none;">
+    <div class="tab-clear-bar" role="toolbar" aria-label="RNA Reset Controls">
+      <span class="tab-clear-hint">Clears input DNA/FASTA, region/frame overrides, outputs, codon inspector, and errors.</span>
+      <button type="button" class="btn-clear-soft" id="clearRnaBtn">Clear RNA Lab</button>
+    </div>
     <div class="card">
       <div class="mode-switcher-header">
         <div>
@@ -2504,6 +2583,10 @@
 
   <!-- Mutation Lab View -->
   <div class="view-panel" id="viewMutation" role="region" aria-label="Mutation Lab View" style="display:none;">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Mutation Lab Reset Controls">
+      <span class="tab-clear-hint">Clears WT/mutant sequences, edit fields, consequence outputs, alignment diffs, and errors.</span>
+      <button type="button" class="btn-clear-soft" id="clearMutationBtn">Clear Mutation Lab</button>
+    </div>
     <div class="card">
       <div class="mode-switcher-header">
         <div>
@@ -2705,6 +2788,10 @@
 
   <!-- Protein Explorer View (M-PROTEIN-CHEMISTRY) -->
   <div class="view-panel" id="viewProtein" role="region" aria-label="Protein Explorer View" style="display:none;">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Protein Explorer Reset Controls">
+      <span class="tab-clear-hint">Clears sequence/file input, summary metrics, charts, residue strip, and inspector.</span>
+      <button type="button" class="btn-clear-soft" id="clearProteinBtn">Clear Protein Explorer</button>
+    </div>
     <div class="card">
       <h2 style="margin-top:0;">Protein Explorer</h2>
       <p style="font-size:13px; color:#52606d; margin-top:4px;">
@@ -2851,6 +2938,10 @@
   <!-- VIEW 7: Structure 3D (M-UX-RESET-V11 Viewer-First + Click-Explain) -->
   <!-- ================================================================== -->
   <div id="viewStructure" class="view-panel" role="tabpanel" aria-labelledby="navStructureBtn">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Structure 3D Reset Controls">
+      <span class="tab-clear-hint">Clears loaded structure, 3D viewer, paste box, local edits, measure ruler, and part inspector.</span>
+      <button type="button" class="btn-clear-soft" id="clearStructureBtn">Clear Structure 3D</button>
+    </div>
     <!-- Compact Top Loader Bar -->
     <div class="card struct-compact-loader">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
@@ -3108,6 +3199,10 @@
   <!-- VIEW 8: Databases — Strictly 4 Boxes + Auto-Routing (M-UX-RESET)   -->
   <!-- ================================================================== -->
   <div id="viewDatabases" class="view-panel" role="tabpanel" aria-labelledby="navDatabasesBtn">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Databases Reset Controls">
+      <span class="tab-clear-hint">Clears search inputs, Universal Search results, and errors. Local SQLite cache stays intact unless you click Clear Cache.</span>
+      <button type="button" class="btn-clear-soft" id="clearDatabasesBtn">Clear Inputs &amp; Results</button>
+    </div>
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
       <div>
         <h2 style="margin:0; font-size:18px; color:#0f172a;">Fetch Biological Data</h2>
@@ -3278,8 +3373,9 @@
           <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Persistent SQLite log of all external database lookups, requested facets, cache hits, and errors.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-clear-soft" id="histClearFiltersBtn" title="Reset search and dropdown filters without deleting records">Clear Filters</button>
           <button type="button" class="export-btn" id="histRefreshBtn">Refresh</button>
-          <button type="button" class="export-btn" id="histClearAllBtn" style="color:#b91c1c; border-color:#fca5a5;">Clear History</button>
+          <button type="button" class="export-btn" id="histClearAllBtn" style="color:#b91c1c; border-color:#fca5a5;">Clear All History</button>
         </div>
       </div>
 
@@ -3338,8 +3434,10 @@
           <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Central staging registry for all uploaded and database-retrieved datasets with SHA-256 checksums, auto-classification, smart tab routing, and bulk ZIP export.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-clear-soft" id="libClearFiltersBtn" title="Reset search, tag, type filters, and checkboxes without deleting datasets">Clear Filters &amp; Selection</button>
           <button type="button" class="export-btn" id="libRefreshBtn">Refresh</button>
           <button type="button" class="export-btn export-btn-primary" id="libExportZipBtn">Bulk Export ZIP (0)</button>
+          <button type="button" class="export-btn" id="libDeleteSelectedBtn" style="color:#b91c1c; border-color:#fca5a5;">Delete Selected (0)</button>
         </div>
       </div>
 

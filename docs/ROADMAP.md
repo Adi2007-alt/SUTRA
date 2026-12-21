@@ -72,6 +72,8 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 1 - independent, foundational
 
+- [DONE] M-TEST-AUDIT-V12: Audited v0.11 features, fixed stale `rnaSeqInput` handoff ID, escaped 3 `innerHTML` interpolations, fixed `bio_explain.py` ligand-braces `.format()` edge case, added live smoke & DOM-ID regression tests (`tests/test_v12_audit.py`). 380 tests passing.
+- [DONE] M-CLEAR-ALL-TABS: Added consistent Clear/Reset bars across all 10 tabs, non-destructive filter resets + confirmed destructive actions on History/Data Library/SQLite cache, Delete Selected (with confirm), and header `Reset Workspace` action.
 - [DONE] M-API-V1: Moved all routes under /api/v1/. 117 tests
   passing. Frontend updated to match.
 - [DONE] M-PWA: Added manifest.json, icon.svg, sw.js. Service

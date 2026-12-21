@@ -5321,6 +5321,7 @@
 
   if (dbClearCacheBtn) {
     dbClearCacheBtn.addEventListener("click", async () => {
+      if (!confirm("Clear the local SQLite database lookup cache? Saved Data Library records and Fetch History will NOT be deleted.")) return;
       try {
         const resp = await fetch(`${API_URL}/api/v1/db/cache`, { method: "DELETE" });
         const data = await safeParseJson(resp);
@@ -5803,6 +5804,10 @@
     if (libExportZipBtn) {
       libExportZipBtn.textContent = `Bulk Export ZIP (${libSelectedIds.size})`;
     }
+    const delSelBtn = document.getElementById("libDeleteSelectedBtn");
+    if (delSelBtn) {
+      delSelBtn.textContent = `Delete Selected (${libSelectedIds.size})`;
+    }
   }
 
   function showLibPreviewModal(ds) {
@@ -6194,6 +6199,333 @@
         { entry_count: traceHistory.length },
         "sutra_trace_history"
       );
+    });
+  }
+
+  // =========================================================================
+  // 8i. Consistent Clear / Reset Controls Across All Tabs (M-CLEAR-ALL-TABS)
+  // =========================================================================
+
+  function _clearCanvas(canvasId) {
+    const c = document.getElementById(canvasId);
+    if (c && c.getContext) {
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+    }
+  }
+
+  function _setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+
+  function _setHtml(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = val;
+  }
+
+  function _hide(id) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  }
+
+  function _setVal(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  }
+
+  function clearAnalysisView() {
+    selectedFile = null;
+    lastResults = null;
+    currentSequenceDetail = null;
+    _setVal("fileInput", "");
+    const btn = document.getElementById("analyzeBtn");
+    if (btn) btn.disabled = true;
+    _setText("status", "");
+    _setText("error", "");
+    _setHtml("warnings", "");
+    _hide("overviewCard");
+    _hide("chartCard");
+    _hide("detailCard");
+    _setHtml("overviewTable", "");
+    _setHtml("detailStats", "");
+    _setHtml("orfTrack", "");
+    _setHtml("orfSelectedInfo", "");
+    _setHtml("codonStrip", "");
+    _setHtml("codonUsageTable", "");
+    _setText("revCompBlock", "");
+    _clearCanvas("gcChart");
+    _clearCanvas("compositionChart");
+  }
+
+  function clearCompareView() {
+    compareFileA = null;
+    compareFileB = null;
+    parsedSeqA = null;
+    parsedSeqB = null;
+    compareMultiFile = null;
+    multiParsedSeqs = [];
+    lastCompareResult = null;
+    lastAlignResult = null;
+    isComparing = false;
+    ["fileInputA", "fileInputB", "fileInputMulti", "rawSeqAId", "rawSeqAInput", "rawSeqBId", "rawSeqBInput"].forEach((id) => _setVal(id, ""));
+    _setText("fileBadgeA", "No file selected");
+    _setText("fileBadgeB", "No file selected");
+    _setText("fileBadgeMulti", "No file selected");
+    ["fileBadgeA", "fileBadgeB", "fileBadgeMulti"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("ready");
+    });
+    _hide("multiSelectGrid");
+    _setHtml("seqSelectA", "");
+    _setHtml("seqSelectB", "");
+    _setText("compareStatus", "");
+    _setText("compareError", "");
+    _setHtml("compareWarnings", "");
+    _hide("compareResultsCard");
+    _hide("alignResultsCard");
+    _setHtml("positionalTrackContainer", "");
+    _setHtml("alignBlocksContainer", "");
+    _setHtml("alignStatsGrid", "");
+    if (typeof window.__sutraClearUniversalCompare === "function") {
+      window.__sutraClearUniversalCompare();
+    }
+    if (typeof updateCompareButtons === "function") updateCompareButtons();
+  }
+
+  function clearCodonsView() {
+    currentCodonFilter = "all";
+    codonSearchTerm = "";
+    selectedCodonKey = "ATG";
+    _setVal("codonSearchInput", "");
+    const pillsWrap = document.getElementById("codonFilterPills");
+    if (pillsWrap) {
+      pillsWrap.querySelectorAll(".filter-pill").forEach((p) => {
+        p.classList.toggle("active", p.dataset.filter === "all");
+      });
+    }
+    renderGeneticCodeGrid();
+    inspectCodon("ATG");
+  }
+
+  function clearRnaView() {
+    lastRnaResult = null;
+    ["rnaDnaInput", "rnaPasteSeqId", "rnaFileInput", "rnaRegionStart", "rnaRegionEnd"].forEach((id) => _setVal(id, ""));
+    _setVal("rnaStrandSelect", "coding");
+    _setVal("rnaFrameSelect", "1");
+    _setVal("rnaGeneticCodeSelect", "1");
+    const stopFirst = document.getElementById("rnaStopAtFirstStop");
+    if (stopFirst) stopFirst.checked = true;
+    const incStop = document.getElementById("rnaIncludeStop");
+    if (incStop) incStop.checked = false;
+    const badge = document.getElementById("rnaFileBadge");
+    if (badge) { badge.textContent = "No file selected"; badge.classList.remove("ready"); }
+    _hide("rnaFastaSeqSelectGroup");
+    _setHtml("rnaFastaSeqSelect", "");
+    _hide("rnaGeneticCodeNotice");
+    _setText("rnaStatus", "");
+    _setText("rnaError", "");
+    _setHtml("rnaWarnings", "");
+    _hide("rnaResultsCard");
+    _hide("rnaCodonInspector");
+    _setHtml("rnaStatsGrid", "");
+    _setHtml("rnaBaseBar", "");
+    _setHtml("rnaBaseLegend", "");
+    _setHtml("rnaAlignedTrack", "");
+    _setText("rnaCodingDnaBlock", "");
+    _setText("rnaMrnaBlock", "");
+    _setText("rnaProteinBlock", "");
+  }
+
+  function clearMutationView() {
+    lastMutResult = null;
+    ["mutWtInput", "mutWtSeqId", "mutWtFileInput", "mutRegionStart", "mutRegionEnd", "mutEditPosition", "mutAltBases", "mutRefBases", "mutMutInput", "mutMutFileInput"].forEach((id) => _setVal(id, ""));
+    _setVal("mutDeleteLength", "1");
+    _setVal("mutStrandSelect", "coding");
+    _setVal("mutFrameSelect", "1");
+    _setVal("mutGeneticCodeSelect", "1");
+    const wtBadge = document.getElementById("mutWtFileBadge");
+    if (wtBadge) { wtBadge.textContent = "No file selected"; wtBadge.classList.remove("ready"); }
+    const mutBadge = document.getElementById("mutMutFileBadge");
+    if (mutBadge) { mutBadge.textContent = "No file selected"; mutBadge.classList.remove("ready"); }
+    _hide("mutWtSeqSelectGroup");
+    _setHtml("mutWtSeqSelect", "");
+    _hide("mutGeneticCodeNotice");
+    _setText("mutStatus", "");
+    _setText("mutError", "");
+    _setHtml("mutWarnings", "");
+    _hide("mutResultsCard");
+    _setHtml("mutStatsGrid", "");
+    _setHtml("mutAlignedTrack", "");
+    _setText("mutWtProteinBlock", "");
+    _setText("mutMutProteinBlock", "");
+  }
+
+  function clearProteinView() {
+    lastProtResult = null;
+    ["protSeqInput", "protFastaInput", "protDnaInput", "protSeqIdInput"].forEach((id) => _setVal(id, ""));
+    _setVal("protWindowInput", "9");
+    _setVal("protPhInput", "7.4");
+    _setVal("protGeneticCodeSelect", "1");
+    _setText("protStatus", "");
+    _setText("protError", "");
+    _hide("protResultsCard");
+    _hide("protResidueInspector");
+    _setHtml("protStatsGrid", "");
+    _setHtml("protClassPills", "");
+    _setHtml("protCompGrid", "");
+    _setHtml("protResidueStrip", "");
+    _clearCanvas("protHydroCanvas");
+  }
+
+  function clearStructureView() {
+    lastStructData = null;
+    lastStructText = "";
+    lastStructFormat = "pdb";
+    lastStructMap = null;
+    structOriginalText = "";
+    structOriginalFormat = "pdb";
+    structMeasureMode = false;
+    structMeasurePicked = [];
+    structHiddenChains = new Set();
+    if (structViewer) {
+      try { structViewer.clear(); } catch (_) {}
+      structViewer = null;
+    }
+    if (structViewerBox) {
+      structViewerBox.innerHTML = `<div id="structViewerFallback" class="struct-viewer-fallback">Click any live PDB example above (<strong>4INS</strong>, <strong>1BNA</strong>, <strong>1EHZ</strong>, <strong>1TUP</strong>), load an offline sample, or upload a file to explore in 3D.</div>`;
+    }
+    ["structFileInput", "structRawInput", "structEditRemoveLigand", "structEditKeepChains", "structEditNote", "structMapSeqInput"].forEach((id) => _setVal(id, ""));
+    _setVal("structMapSeqIdInput", "QUERY");
+    _setVal("structFormatSelect", "auto");
+    const rmW = document.getElementById("structEditRemoveWaters");
+    if (rmW) rmW.checked = false;
+    const badge = document.getElementById("structFileStatus");
+    if (badge) { badge.textContent = "No structure file loaded yet — click a live PDB example or offline sample above."; badge.classList.remove("ready"); }
+    _setText("structStatus", "");
+    _setText("structError", "");
+    _setText("structEditStatus", "");
+    _setText("structMapSummary", "");
+    _setText("structSelectedResInfo", "");
+    _setText("structWaterSummary", "0 waters");
+    _hide("structEditedBadge");
+    _hide("structViewerNotice");
+    _hide("structAtomInspectorBar");
+    _hide("structResultsCard");
+    _hide("structInspectorContent");
+    _hide("structInspectorUndoBtn");
+    _hide("structInspectorEditNote");
+    const emptyInsp = document.getElementById("structInspectorEmpty");
+    if (emptyInsp) emptyInsp.style.display = "block";
+    _setHtml("structStatsGrid", "");
+    _setHtml("structResidueStrip", "");
+    _setHtml("structAtomTable", "");
+    _setHtml("structDisulfideTable", "");
+    _setHtml("structLigandTable", "");
+    _setHtml("structGapsBox", "");
+    _setHtml("structChainVisContainer", "");
+    _setText("structProvenanceMeta", "");
+    _setHtml("structAssumptionsList", "");
+    if (structMeasureToggleBtn) {
+      structMeasureToggleBtn.textContent = "Measure Distance";
+      structMeasureToggleBtn.classList.remove("active");
+    }
+  }
+
+  function clearDatabasesView() {
+    ["dbNcbiInput", "dbUniprotInput", "dbRcsbInput", "univSearchInput"].forEach((id) => _setVal(id, ""));
+    _setVal("univTargetSelect", "all");
+    _setText("dbStatus", "");
+    _setText("dbError", "");
+    _setText("univSearchStatus", "");
+    _setText("univSearchError", "");
+    _setHtml("univResultsList", "");
+    _setHtml("univProviderStatusList", "");
+    _setText("univProviderStatusSummary", "Provider Status Breakdown");
+    _hide("univResultsContainer");
+  }
+
+  function clearHistoryFilters() {
+    _setVal("histSearchInput", "");
+    _setVal("histProviderFilter", "");
+    _setVal("histStatusFilter", "");
+    loadFetchHistory();
+  }
+
+  function clearLibraryFiltersAndSelection() {
+    libActiveType = "";
+    libSelectedIds.clear();
+    _setVal("libSearchInput", "");
+    _setVal("libTagFilterInput", "");
+    const selAll = document.getElementById("libSelectAllChk");
+    if (selAll) selAll.checked = false;
+    if (libTypeChips) {
+      libTypeChips.querySelectorAll(".lib-type-chip").forEach((b) => {
+        const active = (b.dataset.type || "") === "";
+        b.classList.toggle("active", active);
+        b.style.background = active ? "#0284c7" : "";
+        b.style.color = active ? "#fff" : "";
+        b.style.borderColor = active ? "#0284c7" : "";
+      });
+    }
+    updateLibExportCount();
+    loadDataLibrary();
+  }
+
+  const clearBindings = [
+    ["clearAnalysisBtn", clearAnalysisView],
+    ["clearCompareBtn", clearCompareView],
+    ["clearCodonsBtn", clearCodonsView],
+    ["clearRnaBtn", clearRnaView],
+    ["clearMutationBtn", clearMutationView],
+    ["clearProteinBtn", clearProteinView],
+    ["clearStructureBtn", clearStructureView],
+    ["clearDatabasesBtn", clearDatabasesView],
+    ["histClearFiltersBtn", clearHistoryFilters],
+    ["libClearFiltersBtn", clearLibraryFiltersAndSelection],
+  ];
+  clearBindings.forEach(([id, fn]) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", fn);
+  });
+
+  const libDeleteSelectedBtn = document.getElementById("libDeleteSelectedBtn");
+  if (libDeleteSelectedBtn) {
+    libDeleteSelectedBtn.addEventListener("click", async () => {
+      if (!libSelectedIds.size) {
+        alert("Select one or more datasets using row checkboxes first.");
+        return;
+      }
+      if (!confirm(`Permanently delete ${libSelectedIds.size} selected dataset(s) from the Data Library?`)) return;
+      for (const id of Array.from(libSelectedIds)) {
+        try {
+          await fetch(`${API_URL}/api/v1/library/${encodeURIComponent(id)}`, { method: "DELETE" });
+        } catch (_) {}
+      }
+      libSelectedIds.clear();
+      const selAll = document.getElementById("libSelectAllChk");
+      if (selAll) selAll.checked = false;
+      updateLibExportCount();
+      loadDataLibrary();
+    });
+  }
+
+  const resetWorkspaceBtn = document.getElementById("resetWorkspaceBtn");
+  if (resetWorkspaceBtn) {
+    resetWorkspaceBtn.addEventListener("click", () => {
+      if (!confirm("Reset the active workspace (clears Active Trace, in-memory Trace History, and active tab outputs/errors)?\n\nPersistent SQLite History and Data Library records will NOT be deleted.")) return;
+      setActiveTrace([]);
+      traceHistory = [];
+      renderTraceHistoryDrawer();
+      clearAnalysisView();
+      clearCompareView();
+      clearCodonsView();
+      clearRnaView();
+      clearMutationView();
+      clearProteinView();
+      clearStructureView();
+      clearDatabasesView();
+      showToast("Workspace reset (persistent SQLite History & Data Library preserved).", [], 4500);
     });
   }
 

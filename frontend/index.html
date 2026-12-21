@@ -1667,23 +1667,28 @@
       </div>
 
       <div id="alignScoringBar" class="align-scoring-bar" style="display:none;">
-        <div>
-          <label for="alignMatchInput">Match</label>
-          <input type="number" id="alignMatchInput" value="2" step="0.5">
-        </div>
-        <div>
-          <label for="alignMismatchInput">Mismatch</label>
-          <input type="number" id="alignMismatchInput" value="-1" step="0.5">
-        </div>
-        <div>
-          <label for="alignGapOpenInput">Gap Open (&le;0)</label>
-          <input type="number" id="alignGapOpenInput" value="-5" max="0" step="0.5">
-        </div>
-        <div>
-          <label for="alignGapExtendInput">Gap Extend (&le;0)</label>
-          <input type="number" id="alignGapExtendInput" value="-1" max="0" step="0.5">
-        </div>
-        <span style="font-size:11px; color:#64748b; padding-bottom:6px;">Affine gap model (max 5,000 bp/aa guard)</span>
+        <details style="width:100%;">
+          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:#475569;">Advanced Options (Alignment Scoring &amp; Gap Penalties)</summary>
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-top:8px;">
+            <div>
+              <label for="alignMatchInput">Match</label>
+              <input type="number" id="alignMatchInput" value="2" step="0.5">
+            </div>
+            <div>
+              <label for="alignMismatchInput">Mismatch</label>
+              <input type="number" id="alignMismatchInput" value="-1" step="0.5">
+            </div>
+            <div>
+              <label for="alignGapOpenInput">Gap Open (&le;0)</label>
+              <input type="number" id="alignGapOpenInput" value="-5" max="0" step="0.5">
+            </div>
+            <div>
+              <label for="alignGapExtendInput">Gap Extend (&le;0)</label>
+              <input type="number" id="alignGapExtendInput" value="-1" max="0" step="0.5">
+            </div>
+            <span style="font-size:11px; color:#64748b; padding-bottom:6px;">Affine gap model (max 5,000 bp/aa guard)</span>
+          </div>
+        </details>
       </div>
 
       <div class="mode-switcher-header" style="margin-top: 12px;">
@@ -2491,25 +2496,30 @@
           <label for="protSeqIdInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Sequence ID</label>
           <input type="text" id="protSeqIdInput" placeholder="e.g. NP_000198.1" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:180px;">
         </div>
-        <div>
-          <label for="protWindowInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Hydropathy Window</label>
-          <input type="number" id="protWindowInput" value="9" min="1" max="51" step="2" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:90px;">
-        </div>
-        <div>
-          <label for="protPhInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Target pH</label>
-          <input type="number" id="protPhInput" value="7.4" min="0" max="14" step="0.1" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:90px;">
-        </div>
         <button type="button" id="protAnalyzeBtn" style="padding:8px 18px; font-weight:600;">Analyze Protein</button>
-        <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#334155;">
-          <span>Code:</span>
-          <select id="protGeneticCodeSelect" class="form-select" style="padding:4px 8px; font-size:12px;">
-            <option value="1" selected>1 — Standard</option>
-            <option value="2">2 — Vertebrate Mito</option>
-            <option value="11">11 — Bacterial/Plastid</option>
-          </select>
-        </label>
         <button type="button" id="protLoadSampleBtn" class="export-btn" style="padding:8px 14px;">Load Preproinsulin Sample</button>
       </div>
+      <details style="margin-top:8px;">
+        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:#475569;">Advanced Options (Hydropathy Window, Target pH &amp; Genetic Code)</summary>
+        <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; align-items:flex-end;">
+          <div>
+            <label for="protWindowInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Hydropathy Window</label>
+            <input type="number" id="protWindowInput" value="9" min="1" max="51" step="2" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:90px;">
+          </div>
+          <div>
+            <label for="protPhInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Target pH</label>
+            <input type="number" id="protPhInput" value="7.4" min="0" max="14" step="0.1" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:90px;">
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#334155;">
+            <span>Code:</span>
+            <select id="protGeneticCodeSelect" class="form-select" style="padding:4px 8px; font-size:12px;">
+              <option value="1" selected>1 — Standard</option>
+              <option value="2">2 — Vertebrate Mito</option>
+              <option value="11">11 — Bacterial/Plastid</option>
+            </select>
+          </label>
+        </div>
+      </details>
 
       <div id="protStatus" style="margin-top:10px; font-size:13px; color:#475569;"></div>
       <div id="protError" style="margin-top:8px; font-size:13px; color:#b91c1c;"></div>
@@ -2813,6 +2823,64 @@
   <!-- VIEW 8: Databases DataHub (M-DATAHUB-UI)                           -->
   <!-- ================================================================== -->
   <div id="viewDatabases" class="view-panel" role="tabpanel" aria-labelledby="navDatabasesBtn">
+    <!-- 4th Box: Universal Search (All Websites) — added alongside intact provider cards -->
+    <div class="card" id="universalSearchBox" style="border-left:4px solid #0284c7; background:linear-gradient(135deg,#f0f9ff 0%,#ffffff 65%);">
+      <div class="mode-switcher-header">
+        <div>
+          <h2 style="margin:0; border:none; padding:0; color:#0c4a6e;">Universal Search (All Websites)</h2>
+          <p style="margin:4px 0 0; font-size:12px; color:#475569;">Type any <strong>ID</strong> (e.g. <code>P13073</code>, <code>4INS</code>, <code>NM_000207.3</code>) or <strong>name/keyword</strong> (e.g. <code>insulin</code>, <code>aspirin</code>) to search compatible biological databases concurrently.</p>
+        </div>
+        <span class="prov-badge prov-retrieved">Parallel Search</span>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:10px;">
+        <div class="form-group" style="flex:1; min-width:240px;">
+          <label class="form-label" for="univSearchInput">Gene, Protein, Structure, Compound, Pathway, or ID</label>
+          <input type="text" id="univSearchInput" class="form-select" style="width:100%;" placeholder="e.g. insulin, P13073, 4INS, 1BNA, aspirin...">
+        </div>
+        <div class="form-group" style="width:210px;">
+          <label class="form-label" for="univTargetSelect">Search Target</label>
+          <select id="univTargetSelect" class="form-select" style="width:100%;">
+            <option value="all" selected>All Websites (Parallel)</option>
+            <option value="ncbi">NCBI E-utilities</option>
+            <option value="uniprot">UniProtKB</option>
+            <option value="rcsb">RCSB PDB</option>
+            <option value="ena">ENA</option>
+            <option value="alphafold">AlphaFold DB (ID only)</option>
+            <option value="ensembl">Ensembl</option>
+            <option value="reactome">Reactome</option>
+            <option value="rhea">Rhea</option>
+            <option value="chebi">ChEBI 2.0</option>
+            <option value="pubchem">PubChem</option>
+            <option value="interpro">InterPro</option>
+            <option value="europepmc">Europe PMC</option>
+          </select>
+        </div>
+        <button type="button" id="univSearchBtn" style="padding:9px 20px;">Search All</button>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; font-size:11px; color:#64748b;">
+        <span>Try:</span>
+        <button type="button" class="export-btn univ-example-chip" data-q="insulin">insulin</button>
+        <button type="button" class="export-btn univ-example-chip" data-q="P13073">P13073</button>
+        <button type="button" class="export-btn univ-example-chip" data-q="4INS">4INS</button>
+        <button type="button" class="export-btn univ-example-chip" data-q="1BNA">1BNA</button>
+        <button type="button" class="export-btn univ-example-chip" data-q="1EHZ">1EHZ</button>
+        <button type="button" class="export-btn univ-example-chip" data-q="aspirin">aspirin</button>
+      </div>
+
+      <div id="univSearchStatus" style="margin-top:10px; font-size:12px; color:#0369a1; font-style:italic;"></div>
+      <div id="univSearchError" style="margin-top:6px; font-size:12px; color:#b91c1c; font-weight:600;"></div>
+
+      <div id="univResultsContainer" style="margin-top:12px; display:none;">
+        <div id="univResultsList" style="display:grid; gap:8px;"></div>
+        <details id="univProviderStatusDetails" style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px;">
+          <summary id="univProviderStatusSummary" style="cursor:pointer; font-size:12px; font-weight:600; color:#334155;">Provider Status Breakdown</summary>
+          <div id="univProviderStatusList" style="margin-top:8px; font-size:11px; display:grid; gap:4px;"></div>
+        </details>
+      </div>
+    </div>
+
     <div class="card">
       <div class="mode-switcher-header">
         <div>
@@ -2847,26 +2915,27 @@
           <div id="dbSelExamples" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"></div>
         </div>
 
-        <div style="margin-top:12px;">
-          <label class="form-label" style="margin-bottom:4px;">Select Data Facets to Retrieve</label>
-          <div id="dbFacetCheckboxes" class="facet-grid"></div>
-        </div>
-
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:#475569;">Advanced Options (Select Data Facets &amp; Cache)</summary>
+          <div style="margin-top:8px;">
+            <label class="form-label" style="margin-bottom:4px;">Select Data Facets to Retrieve</label>
+            <div id="dbFacetCheckboxes" class="facet-grid"></div>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:18px; flex-wrap:wrap; font-size:12px; color:#334155;">
+            <label style="display:inline-flex; align-items:center; gap:6px;">
+              <input type="checkbox" id="dbSaveToLibraryChk" checked> Auto-save to Data Library
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:6px;">
+              <input type="checkbox" id="dbForceRefreshChk"> Bypass cache (force refresh)
+            </label>
+          </div>
+        </details>
         <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
           <div class="form-group" style="flex:1; min-width:240px;">
             <label class="form-label" for="dbQueryInput">Accession or Query</label>
             <input type="text" id="dbQueryInput" class="form-select mono" style="width:100%;" placeholder="Select an example or enter accession...">
           </div>
           <button type="button" id="dbFetchBtn" style="padding:9px 20px;">Fetch Selected Facets</button>
-        </div>
-
-        <div style="margin-top:10px; display:flex; gap:18px; flex-wrap:wrap; font-size:12px; color:#334155;">
-          <label style="display:inline-flex; align-items:center; gap:6px;">
-            <input type="checkbox" id="dbSaveToLibraryChk" checked> Auto-save to Data Library
-          </label>
-          <label style="display:inline-flex; align-items:center; gap:6px;">
-            <input type="checkbox" id="dbForceRefreshChk"> Bypass cache (force refresh)
-          </label>
         </div>
         <div id="dbSelNotes" style="margin-top:8px; font-size:11px; color:#64748b;"></div>
       </div>
@@ -2977,15 +3046,16 @@
 
       <!-- Multi-file drag & drop import -->
       <div id="libDropzone" class="lib-dropzone" tabindex="0" role="button" aria-label="Upload or drop multiple files into Data Library">
-        <div style="font-size:14px; font-weight:700; color:#0f172a;">Drop files here or click to bulk-import</div>
-        <div style="font-size:12px; color:#64748b; margin-top:4px;">Supports FASTA, GenBank, PDB, mmCIF, SDF, JSON, CSV/TSV, TXT (auto-classified by format &amp; data type, max 10 MB/file)</div>
-        <input type="file" id="libFileInput" multiple accept=".fasta,.fa,.fna,.ffn,.faa,.gb,.gbk,.pdb,.ent,.cif,.mmcif,.sdf,.mol,.json,.csv,.tsv,.txt" style="display:none;">
+        <div style="font-size:14px; font-weight:700; color:#0f172a;">Drop files or ZIP bundles here, or click to import</div>
+        <div style="font-size:12px; color:#64748b; margin-top:4px;">Supports <strong>Bulk <code>.zip</code></strong>, <strong><code>.json</code></strong> (any website export: UniProt, RCSB, AlphaFold, Reactome, PubChem, ChEBI, Rhea, SŪTRA), <strong><code>.txt</code></strong>, Sequences (<code>FASTA/FASTQ/GenBank/EMBL</code>), Genomics (<code>GFF/GTF/BED/VCF</code>), Structures (<code>PDB/mmCIF/SDF/MOL/MOL2/XYZ</code>), and Tables (<code>CSV/TSV/XML/XLSX*</code>).</div>
+        <input type="file" id="libFileInput" multiple accept=".zip,.fasta,.fa,.fna,.ffn,.faa,.fq,.fastq,.gb,.gbk,.embl,.gff,.gff3,.gtf,.bed,.vcf,.pdb,.ent,.cif,.mmcif,.sdf,.sd,.mol,.mol2,.xyz,.json,.csv,.tsv,.xml,.xlsx,.txt" style="display:none;">
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px;">
         <input type="text" id="libImportTagsInput" class="form-select" style="flex:1; min-width:200px; font-size:12px;" placeholder="Optional comma-separated tags for imported files (e.g. project-x, insulin)">
         <button type="button" class="export-btn" id="libChooseFilesBtn">Choose Files...</button>
       </div>
       <div id="libImportStatus" style="font-size:12px; color:#475569; margin-top:8px;"></div>
+      <div id="libImportReportBanner" style="display:none; margin-top:8px; padding:10px 12px; border-radius:6px; background:#f8fafc; border:1px solid #cbd5e1; font-size:12px;"></div>
 
       <!-- Filters -->
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; margin-bottom:10px; align-items:center;" id="libTypeChips">

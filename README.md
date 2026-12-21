@@ -1,4 +1,4 @@
-# SŪTRA v0.9.0 — Computational Biology & Sequence Analysis Workbench
+# SŪTRA v0.10.0 — Computational Biology & Sequence Analysis Workbench
 
 **SŪTRA** is a modular, provenance-first computational biology toolkit and
 interactive web dashboard spanning **DNA -> RNA -> Mutation -> Protein ->
@@ -11,7 +11,11 @@ Web App (`frontend/`) directly.
 
 ---
 
-## Key Features (v0.9.0)
+## Key Features (v0.10.0)
+
+- **Universal Database Search (`databases/universal_search.py`)**: Concurrent ID + free-text name search across 11 name-capable providers (`NCBI`, `UniProt`, `RCSB PDB`, `ENA`, `Ensembl`, `Reactome`, `Rhea`, `ChEBI 2.0`, `PubChem`, `InterPro`, `Europe PMC`) plus ID-only `AlphaFold DB` (honestly tagged *ID lookup only — use UniProt name hit to jump here*), strict anti-SSRF filtering, `ThreadPoolExecutor(max_workers=8)` with per-provider timeouts, ranked results, provider status breakdown, and smart cross-provider 400 suggestions.
+- **Structure 3D — All Biomolecules & Small Molecules (`structure/`)**: Parses **proteins, DNA, RNA, hybrid complexes, ligands, ions, waters**, and **small molecules** (`PDB`, `mmCIF`, `SDF` V2000/V3000, `MOL`, `MOL2`, `XYZ`). Includes DNA/RNA sequence extraction with honest modified nucleotide mapping, smart auto-styling (base coloring `A`/`T`/`U`/`G`/`C`, CPK elements, Cartoon/Ball-and-Stick/Stick/Sphere), visibility toggles, interactive Atom/Residue Inspector & **2-click Å distance ruler**, and **non-destructive local editing** (`locally_edited` provenance badge).
+- **Universal Import & Safe Bulk ZIP (`file_io/universal_import.py`)**: Auto-detects format by magic bytes + content sniffing across **FASTA, FASTQ, GenBank, EMBL, GFF/GTF, BED, VCF, PDB, mmCIF, SDF, MOL, MOL2, XYZ, CSV, TSV, XML, XLSX*** (optional `openpyxl`), plain **`.txt`** (raw DNA/RNA/protein/notes), **website JSON exports** (UniProt, RCSB, AlphaFold, Reactome, PubChem, ChEBI, Rhea, SŪTRA), and **bulk `.zip` bundles** with Zip Slip, symlink, file-count (100), single-file (10 MB), and total uncompressed (50 MB) zip-bomb guards.
 
 - **DNA Sequence Analysis (`core/`, `file_io/`, `dna/`)**: Strict UTF-8 FASTA parsing (null-byte & malformed checks), IUPAC validation, GC%/AT% composition (unambiguous denominator), Wallace Tm estimate, IUPAC-aware reverse complement, six-frame ORF scanning & ranking, codon usage, batch summary, matplotlib plots, and reproducible JSON/TXT/CSV/ZIP bundle exports with SHA-256 manifest.
 - **Central Dogma / RNA (`rna/`)**: Explicit `coding` / `template` strand transcription (standard FASTA 5'->3'), RNA validation & composition, reading-frame translation, aligned codon track, and **NCBI Translation Tables 1, 2, and 11** (`protein/genetic_codes.py`).
@@ -42,7 +46,7 @@ pip install -r requirements.txt
 ```
 
 Open **http://127.0.0.1:8000/** in your browser. FastAPI serves both the
-`/api/v1/*` API and the frontend static app shell (`manifest.json`, `sw.js` v15).
+`/api/v1/*` API and the frontend static app shell (`manifest.json`, `sw.js` v16).
 
 ### Run the Phase 1 CLI
 

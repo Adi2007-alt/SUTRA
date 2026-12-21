@@ -4224,8 +4224,13 @@
     btn.addEventListener("click", () => {
       const pdbId = btn.dataset.pdb;
       switchView("databases");
-      const pdbIn = document.getElementById("dbPdbInput");
-      if (pdbIn && pdbId) pdbIn.value = pdbId;
+      const uIn = document.getElementById("univSearchInput");
+      if (uIn && pdbId) {
+        uIn.value = pdbId;
+        uIn.focus();
+      }
+      if (typeof selectDbProvider === "function") selectDbProvider("rcsb");
+      if (dbQueryInput && pdbId) dbQueryInput.value = pdbId;
     });
   });
   if (structApplyEditBtn) {
@@ -4807,7 +4812,32 @@
       });
       const data = await safeParseJson(resp);
       if (!resp.ok) {
-        if (dbError) dbError.textContent = `Error (${resp.status}): ${data.detail || "Lookup failed."}`;
+        if (dbError) {
+          dbError.innerHTML = "";
+          const msgSpan = document.createElement("span");
+          msgSpan.textContent = `Error (${resp.status}): ${data.detail || "Lookup failed."}`;
+          dbError.appendChild(msgSpan);
+          if (resp.status === 400 && data.suggestion) {
+            const sugDiv = document.createElement("div");
+            sugDiv.style.cssText = "margin-top:6px; font-weight:normal; font-size:12px; color:#0c4a6e; background:#e0f2fe; padding:8px 10px; border-radius:6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;";
+            const stxt = document.createElement("span");
+            stxt.textContent = `Suggestion: ${data.suggestion}`;
+            const sbtn = document.createElement("button");
+            sbtn.type = "button";
+            sbtn.className = "export-btn";
+            sbtn.textContent = "Search in Universal Search";
+            sbtn.addEventListener("click", () => {
+              const uIn = document.getElementById("univSearchInput");
+              const uTarget = document.getElementById("univTargetSelect");
+              if (uIn) uIn.value = query;
+              if (uTarget) uTarget.value = "all";
+              runUniversalSearch();
+            });
+            sugDiv.appendChild(stxt);
+            sugDiv.appendChild(sbtn);
+            dbError.appendChild(sugDiv);
+          }
+        }
         if (dbStatus) dbStatus.textContent = "";
         return;
       }
@@ -4879,6 +4909,160 @@
       );
     });
   }
+
+  // =========================================================================
+  // 8f. Universal Search (4th Box: Parallel ID + Name Search Across Providers)
+  // =========================================================================
+
+  const univSearchInput = document.getElementById("univSearchInput");
+  const univTargetSelect = document.getElementById("univTargetSelect");
+  const univSearchBtn = document.getElementById("univSearchBtn");
+  const univSearchStatus = document.getElementById("univSearchStatus");
+  const univSearchError = document.getElementById("univSearchError");
+  const univResultsContainer = document.getElementById("univResultsContainer");
+  const univResultsList = document.getElementById("univResultsList");
+  const univProviderStatusSummary = document.getElementById("univProviderStatusSummary");
+  const univProviderStatusList = document.getElementById("univProviderStatusList");
+
+  function provBadgeClass(st) {
+    const s = (st || "").toLowerCase();
+    if (s === "experimental") return "prov-experimental";
+    if (s === "predicted") return "prov-predicted";
+    if (s === "curated") return "prov-curated";
+    return "prov-retrieved";
+  }
+
+  function statusPillColor(state) {
+    if (state === "ok") return "#dcfce7;color:#166534";
+    if (state === "no_match") return "#f1f5f9;color:#475569";
+    if (state === "skipped_incompatible_id") return "#fef9c3;color:#854d0e";
+    if (state === "timeout") return "#ffedd5;color:#9a3412";
+    return "#fee2e2;color:#991b1b";
+  }
+
+  async function runUniversalSearch() {
+    const query = (univSearchInput && univSearchInput.value || "").trim();
+    const target = (univTargetSelect && univTargetSelect.value) || "all";
+    if (!query) {
+      if (univSearchError) univSearchError.textContent = "Enter an ID or name (e.g. insulin, P13073, 4INS, aspirin).";
+      return;
+    }
+    if (univSearchError) univSearchError.textContent = "";
+    if (univSearchStatus) univSearchStatus.textContent = `Searching ${target === "all" ? "all compatible websites in parallel" : target.toUpperCase()} for "${query}"...`;
+    if (univSearchBtn) univSearchBtn.disabled = true;
+
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/db/universal-search`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query, target, max_results_per_provider: 5, timeout_seconds: 6.0 }),
+      });
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (univSearchError) univSearchError.textContent = `Error (${resp.status}): ${data.detail || "Search failed."}`;
+        if (univSearchStatus) univSearchStatus.textContent = "";
+        return;
+      }
+
+      const hits = data.results || [];
+      const statuses = data.provider_statuses || [];
+      const sum = data.summary || {};
+      if (univSearchStatus) {
+        univSearchStatus.textContent =
+          `Mode: ${data.mode.toUpperCase()} (${data.detected_label}) • ${data.total_results} result(s) from ${sum.providers_ok || 0}/${sum.providers_queried || 0} provider(s) in ${sum.total_latency_ms || 0} ms.`;
+      }
+      if (univResultsContainer) univResultsContainer.style.display = "block";
+      if (univResultsList) {
+        univResultsList.innerHTML = "";
+        if (!hits.length) {
+          univResultsList.innerHTML = `<div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; font-size:12px; color:#475569;">No matches found. Check the Provider Status Breakdown below to see which sites responded or timed out.</div>`;
+        } else {
+          hits.forEach((h) => {
+            const card = document.createElement("div");
+            card.style.cssText = "padding:10px 12px; background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;";
+            const badgeCls = provBadgeClass(h.source_type);
+            card.innerHTML = `
+              <div style="flex:1; min-width:220px;">
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:3px;">
+                  <span style="font-size:11px; font-weight:700; color:#0f172a; background:#e2e8f0; padding:1px 6px; border-radius:4px;">${escHtml(h.provider_name || h.provider)}</span>
+                  <span class="prov-badge ${badgeCls}">${escHtml(h.source_type || "database_retrieved")}</span>
+                  <span class="mono" style="font-size:12px; font-weight:700; color:#0369a1;">${escHtml(h.accession)}</span>
+                  <span style="font-size:10px; color:#64748b;">score ${escHtml(h.score)}</span>
+                </div>
+                <div style="font-size:13px; font-weight:600; color:#0f172a;">${escHtml(h.title)}</div>
+                ${h.subtitle ? `<div style="font-size:11px; color:#64748b; margin-top:2px;">${escHtml(h.subtitle)}</div>` : ""}
+              </div>
+              <div class="univ-card-actions" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"></div>
+            `;
+            const act = card.querySelector(".univ-card-actions");
+            const fetchBtn = document.createElement("button");
+            fetchBtn.type = "button";
+            fetchBtn.className = "export-btn";
+            fetchBtn.textContent = "Fetch & Save";
+            fetchBtn.addEventListener("click", () => {
+              if (typeof selectDbProvider === "function") selectDbProvider(h.provider);
+              runDbHubFetch({
+                provider: h.provider,
+                query: h.accession,
+                facets: (h.recommended_facets && h.recommended_facets.length) ? h.recommended_facets : undefined,
+              });
+            });
+            act.appendChild(fetchBtn);
+
+            if (h.provider === "uniprot" && h.extra && h.extra.can_jump_alphafold) {
+              const afBtn = document.createElement("button");
+              afBtn.type = "button";
+              afBtn.className = "export-btn";
+              afBtn.textContent = "AlphaFold 3D";
+              afBtn.addEventListener("click", () => {
+                runDbHubFetch({
+                  provider: "alphafold",
+                  query: h.accession,
+                  facets: ["metadata", "structure_pdb"],
+                });
+              });
+              act.appendChild(afBtn);
+            }
+            univResultsList.appendChild(card);
+          });
+        }
+      }
+
+      if (univProviderStatusSummary) {
+        univProviderStatusSummary.textContent = `Provider Status Breakdown (${sum.providers_ok || 0} ok, ${sum.providers_timeout || 0} timeout, ${sum.providers_error || 0} error)`;
+      }
+      if (univProviderStatusList) {
+        univProviderStatusList.innerHTML = statuses.map((s) => `
+          <div style="display:flex; justify-content:space-between; gap:8px; padding:3px 6px; border-bottom:1px solid #e2e8f0; align-items:center; flex-wrap:wrap;">
+            <span><strong>${escHtml(s.provider.toUpperCase())}</strong> <span style="padding:1px 6px; border-radius:999px; font-size:10px; font-weight:600; background:${statusPillColor(s.status)};">${escHtml(s.status)}</span></span>
+            <span style="color:#475569; flex:1; text-align:right;">${escHtml(s.message)} (${escHtml(s.latency_ms)} ms)</span>
+          </div>
+        `).join("");
+      }
+    } catch (err) {
+      if (univSearchError) univSearchError.textContent = `Universal search failed: ${err.message}`;
+      if (univSearchStatus) univSearchStatus.textContent = "";
+    } finally {
+      if (univSearchBtn) univSearchBtn.disabled = false;
+    }
+  }
+
+  if (univSearchBtn) univSearchBtn.addEventListener("click", runUniversalSearch);
+  if (univSearchInput) {
+    univSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runUniversalSearch();
+      }
+    });
+  }
+  document.querySelectorAll(".univ-example-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (univSearchInput) univSearchInput.value = chip.dataset.q || "";
+      if (univTargetSelect) univTargetSelect.value = "all";
+      runUniversalSearch();
+    });
+  });
 
   // =========================================================================
   // 8g. Fetch History Controller (M-DATAHUB-UI)
@@ -5053,13 +5237,20 @@
     libPreviewModal.style.display = "flex";
   }
 
-  function routeDatasetLabel(dataType) {
-    switch ((dataType || "").toLowerCase()) {
+  function routeDatasetLabel(dataType, metadata) {
+    const dt = (dataType || "").toLowerCase();
+    const fmt = ((metadata && metadata.format) || "").toLowerCase();
+    if (dt === "chemical" && ["sdf", "mol", "mol2", "xyz"].includes(fmt)) return "Open in 3D Viewer";
+    switch (dt) {
       case "dna": return "Open in RNA / Seq";
       case "rna": return "Open in RNA Lab";
       case "protein": return "Open in Protein Explorer";
       case "structure": return "Open in Structure 3D";
-      case "variant": return "Open in Mutation Lab";
+      case "pathway": return "Inspect Pathway";
+      case "reaction": return "Inspect Reaction";
+      case "chemical": return "Inspect Chemical";
+      case "variant": return "Inspect Variants";
+      case "literature": return "Inspect Literature";
       default: return "Preview JSON/Text";
     }
   }
@@ -5078,12 +5269,12 @@
         return;
       }
       const dt = (ds.data_type || "other").toLowerCase();
-      if (dt === "structure") {
+      const dsFmt = ((ds.metadata && ds.metadata.format) || "").toLowerCase();
+      if (dt === "structure" || (dt === "chemical" && ["sdf", "mol", "mol2", "xyz"].includes(dsFmt))) {
         if (structFileInput) structFileInput.value = "";
         if (structRawInput) structRawInput.value = ds.content_text || "";
         if (structFormatSelect) {
-          const fmt = (ds.metadata && ds.metadata.format) || "auto";
-          structFormatSelect.value = fmt === "mmcif" ? "mmcif" : fmt === "pdb" ? "pdb" : "auto";
+          structFormatSelect.value = ["mmcif", "pdb", "sdf", "mol", "mol2", "xyz"].includes(dsFmt) ? dsFmt : "auto";
         }
         if (structFileStatus) {
           structFileStatus.textContent = `Loaded from Data Library: ${ds.label}`;
@@ -5138,7 +5329,23 @@
         return;
       }
       if (libImportStatus) {
-        libImportStatus.textContent = `Imported ${data.imported_count || 0} dataset(s) with automatic classification & SHA-256 verification.`;
+        libImportStatus.textContent = `Imported ${data.imported_count || 0} dataset(s) · ${data.warned_count || 0} warning(s) · ${data.skipped_count || 0} skipped.`;
+      }
+      const banner = document.getElementById("libImportReportBanner");
+      if (banner && Array.isArray(data.report) && data.report.length) {
+        banner.style.display = "block";
+        const rowsHtml = data.report.map((r) => {
+          const clr = r.status === "imported" ? "#166534" : (r.status === "warning" ? "#92400e" : "#991b1b");
+          return `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0;">
+            <strong style="color:${clr};">[${escHtml(r.status.toUpperCase())}]</strong>
+            <span class="mono">${escHtml(r.filename)}</span>
+            <span style="color:#475569;">(${escHtml(r.detected_format)} &rarr; ${escHtml(r.data_type)}) — ${escHtml(r.summary || "")}</span>
+          </div>`;
+        }).join("");
+        const zipNote = (data.zip_security || []).map((z) =>
+          `ZIP <code>${escHtml(z.archive)}</code>: ${escHtml(z.blocked_entries)} blocked, ${escHtml(z.skipped_junk)} junk skipped.`
+        ).join(" ");
+        banner.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">Import Report (${escHtml(data.imported_count || 0)} imported, ${escHtml(data.warned_count || 0)} warned, ${escHtml(data.skipped_count || 0)} skipped)</div>${zipNote ? `<div style="font-size:11px; color:#0369a1; margin-bottom:4px;">${zipNote}</div>` : ""}<details ${data.skipped_count > 0 ? "open" : ""}><summary style="cursor:pointer; font-size:11px; color:#334155;">Per-file details (${data.report.length})</summary>${rowsHtml}</details>`;
       }
       loadDataLibrary();
     } catch (err) {
@@ -5196,7 +5403,7 @@
         openBtn.type = "button";
         openBtn.className = "export-btn";
         openBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
-        openBtn.textContent = routeDatasetLabel(ds.data_type);
+        openBtn.textContent = routeDatasetLabel(ds.data_type, ds.metadata);
         openBtn.addEventListener("click", () => openLibraryDataset(ds.id));
         actions.appendChild(openBtn);
 

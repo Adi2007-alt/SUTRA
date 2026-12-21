@@ -232,6 +232,10 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 3 - depends on Tier 2 and/or external data
 
+- [DONE] M-UX-FRIENDLY-V10: Added 4th Universal Search UI box alongside intact
+  provider cards, smart 400 recovery button, Data Library ZIP/universal import
+  report banner, beginner-friendly collapsible Advanced Options across tabs,
+  Service Worker v16, and v0.10.0 documentation (README, CHANGELOG, ROADMAP).
 - [DONE] M-UNIVERSAL-IMPORT: Universal format detector, website JSON router
   (UniProt, RCSB, AlphaFold, Reactome, PubChem, ChEBI, Rhea, SŪTRA export),
   and safe bulk ZIP importer (`file_io/universal_import.py`) with Zip Slip,

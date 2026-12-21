@@ -3,6 +3,14 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.10.0] — 2026-12-21 (M-UNIVERSAL-SEARCH, M-STRUCTURE-ALL, M-UNIVERSAL-IMPORT, M-UX-FRIENDLY-V10)
+
+### Added
+- **M-UX-FRIENDLY-V10**: Added the **4th Universal Search (All Websites)** box in the Databases tab alongside the intact provider cards (example chips, target dropdown, ranked cards with provenance badges, AlphaFold jump button, collapsible Provider Status Breakdown, and one-click recovery from 400 suggestions). Upgraded Data Library drag-and-drop zone with detailed Import Summary Banner and smart routing (`Open in 3D Viewer` for small molecules). Tucked advanced parameters (alignment scoring/gap penalties, protein window/pH/genetic code, DB facets/cache flags, structure disulfide inference) into clean `<details>` sections. Bumped Service Worker to `v16` and `SUTRA_VERSION` to `0.10.0`.
+- **M-UNIVERSAL-IMPORT**: Added pure-Python `file_io/universal_import.py` supporting FASTA, FASTQ, GenBank, EMBL, GFF/GTF, BED, VCF, PDB, mmCIF, SDF, MOL, MOL2, XYZ, CSV, TSV, XML, optional XLSX (`openpyxl`), `.txt` content sniffing, website JSON auto-detection (UniProt, RCSB, AlphaFold, Reactome, PubChem, ChEBI, Rhea, SŪTRA export), and safe `.zip` bulk import with Zip Slip, symlink, 100-file, 10 MB/file, and 50 MB zip-bomb guards. Integrated into `POST /api/v1/library/import` returning detailed per-file import reports.
+- **M-STRUCTURE-ALL**: Added `structure/small_molecule.py` (SDF/MOL V2000-V3000, MOL2, XYZ) and `structure/editor.py` (non-destructive water/ligand/chain editing, chain renaming, custom annotations tagged `locally_edited`, Å distance & angle math). Upgraded `structure/parser.py` for DNA/RNA/hybrid/ligand/solvent chain classification, nucleic backbone detection, modified nucleotide mapping, and per-atom inspection. Added `/api/v1/structure/{samples,edit,measure}` endpoints and upgraded the Structure 3D UI with base coloring, visibility toggles, clickable atom inspector, 2-click Å distance ruler, non-destructive editor, and sample chips.
+- **M-UNIVERSAL-SEARCH**: Added pure-Python `databases/universal_search.py` (concurrent ID & free-text name search across 12 providers via `ThreadPoolExecutor(max_workers=8)`, strict anti-SSRF guard, score-ranked results preserving provenance tags, structured `provider_statuses`, hardened Rhea/ChEBI 2.0 degradation), `POST /api/v1/db/universal-search` with auto history logging, and smart cross-provider 400 suggestions on legacy endpoints.
+
 ## [0.9.0] — 2026-12-21 (M-STRUCTURE-UX, M-DATAHUB-PROVIDERS, M-HISTORY-LIBRARY, M-DATAHUB-UI)
 
 ### Added

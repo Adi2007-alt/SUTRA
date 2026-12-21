@@ -159,6 +159,12 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   badges and one-click Trace handoffs to RNA, Mutation Lab, Protein Explorer,
   and Structure 3D (SW v13). Updated `.gitignore` to ignore SQLite caches.
   295 tests passing.
+- [DONE] M-HISTORY-LIBRARY: Added SQLite-backed `databases/store.py` reusing
+  `SUTRA_DB_CACHE_PATH` for `fetch_history` and `datasets` (Unified Data Library
+  with SHA-256 checksums, 10 MB size limit HTTP 413, bulk auto-classification
+  import, and ZIP export with `MANIFEST.json`). Added `/api/v1/history*` and
+  `/api/v1/library*` routes ahead of static mounts and auto-recording on all
+  `/api/v1/db/*` lookups.
 - [DONE] M-DATAHUB-PROVIDERS: Refactored `databases/` with extensible
   `ProviderRegistry` (`databases/registry.py`, `databases/providers/`) and
   12 enabled adapters: NCBI (w/ genbank & clinvar facets), UniProt, RCSB PDB

@@ -36,9 +36,24 @@ from databases.registry import (
     list_providers,
 )
 
+from databases.store import (
+    DataStore,
+    DatasetNotFoundError,
+    DatasetTooLargeError,
+    MAX_DATASET_BYTES,
+    classify_uploaded_file,
+    get_default_store,
+)
+
 __all__ = [
     "DatabaseCache",
     "get_default_cache",
+    "DataStore",
+    "get_default_store",
+    "DatasetTooLargeError",
+    "DatasetNotFoundError",
+    "MAX_DATASET_BYTES",
+    "classify_uploaded_file",
     "DatabaseError",
     "DatabaseValidationError",
     "DatabaseNotFoundError",

@@ -1191,6 +1191,115 @@ class DatabaseFetchRequest(BaseModel):
     save_to_library: bool = True
 
 
+class LibraryExportZipRequest(BaseModel):
+    dataset_ids: list[str]
+
+
+def _extract_library_payload(provider_id: str, result: dict[str, Any]) -> tuple[str, str, str, dict[str, Any]]:
+    """Return (data_type, content_text, format, metadata) for saving a DB fetch into Data Library."""
+    norm = result.get("normalized") if isinstance(result.get("normalized"), dict) else {}
+    prov = result.get("provenance") if isinstance(result.get("provenance"), dict) else {}
+    data_type = str(result.get("data_type") or "other").lower()
+    if provider_id == "ncbi" and data_type == "other":
+        mol = (result.get("molecule_type") or norm.get("molecule_type") or "").lower()
+        data_type = "protein" if mol == "protein" else "dna"
+
+    # Prefer usable native format text when present so UI "Open in..." works seamlessly
+    if isinstance(norm.get("structure"), dict) and norm["structure"].get("content"):
+        s = norm["structure"]
+        return "structure", str(s["content"]), str(s.get("format") or "pdb"), {"format": s.get("format") or "pdb", "provenance": prov}
+    if isinstance(result.get("structure"), dict) and result["structure"].get("content"):
+        s = result["structure"]
+        return "structure", str(s["content"]), str(s.get("format") or "pdb"), {"format": s.get("format") or "pdb", "provenance": prov}
+    if norm.get("fasta_text"):
+        return data_type if data_type in ("dna", "rna", "protein") else "dna", str(norm["fasta_text"]), "fasta", {"format": "fasta", "provenance": prov}
+    if result.get("fasta_text"):
+        return data_type if data_type in ("dna", "rna", "protein") else "dna", str(result["fasta_text"]), "fasta", {"format": "fasta", "provenance": prov}
+    if provider_id == "uniprot" and (norm.get("sequence") or result.get("sequence")):
+        seq = norm.get("sequence") or result.get("sequence")
+        acc = norm.get("accession") or result.get("accession") or "UNIPROT"
+        pname = norm.get("protein_name") or result.get("protein_name") or ""
+        fasta = f">{acc} {pname}\n{seq}\n"
+        return "protein", fasta, "fasta", {"format": "fasta", "provenance": prov, "normalized": norm}
+
+    # Otherwise store full structured JSON record
+    return data_type, json.dumps(result, indent=2, allow_nan=False), "json", {"format": "json", "provenance": prov}
+
+
+def _record_fetch_outcome(
+    provider_id: str,
+    query: str,
+    facets: Optional[list[str]],
+    result: Optional[dict[str, Any]] = None,
+    error: Optional[Exception] = None,
+    save_to_library: bool = True,
+    fallback_source_type: str = "database_retrieved",
+) -> Optional[str]:
+    """Persist fetch history entry and optionally save successful record to Data Library."""
+    from databases.store import DatasetTooLargeError, get_default_store
+
+    store = get_default_store()
+    dataset_id: Optional[str] = None
+    if error is not None:
+        try:
+            store.record_history(
+                provider=provider_id,
+                accession_or_query=query,
+                facets=facets or [],
+                source_type=fallback_source_type,
+                status="error",
+                cache_hit=False,
+                error_message=str(error),
+            )
+        except Exception:
+            pass
+        return None
+
+    assert result is not None
+    prov = result.get("provenance") if isinstance(result.get("provenance"), dict) else {}
+    source_type = str(prov.get("source_type") or fallback_source_type)
+    cache_hit = bool(prov.get("cache_hit", False))
+    acc = str(result.get("accession") or result.get("pdb_id") or query)
+    title = str(result.get("title") or result.get("protein_name") or result.get("description") or acc)
+    used_facets = list(facets or result.get("facets") or prov.get("facets") or [])
+
+    if save_to_library:
+        try:
+            dtype, content_text, fmt, meta = _extract_library_payload(provider_id, result)
+            meta["facets"] = used_facets
+            label = f"{provider_id.upper()}: {acc} — {title}" if title and title != acc else f"{provider_id.upper()}: {acc}"
+            ds = store.save_dataset(
+                label=label[:180],
+                content_text=content_text,
+                data_type=dtype,
+                source="database_retrieved",
+                provider=provider_id,
+                accession=acc,
+                metadata=meta,
+                tags=[provider_id, dtype, fmt, source_type],
+            )
+            dataset_id = ds["id"]
+        except DatasetTooLargeError:
+            dataset_id = None
+        except Exception:
+            dataset_id = None
+
+    try:
+        store.record_history(
+            provider=provider_id,
+            accession_or_query=query,
+            facets=used_facets,
+            source_type=source_type,
+            status="ok",
+            cache_hit=cache_hit,
+            record_title=title[:180],
+            dataset_id=dataset_id,
+        )
+    except Exception:
+        pass
+    return dataset_id
+
+
 @app.get("/api/v1/db/providers")
 def db_providers_endpoint() -> dict:
     """Return full catalog of enabled database providers, selectable facets, and examples."""
@@ -1204,10 +1313,16 @@ def db_fetch_endpoint(req: DatabaseFetchRequest) -> dict:
     """Fetch selected facets from any registered biological database provider."""
     from databases.cache import get_default_cache
     from databases.clients import DatabaseError
-    from databases.registry import fetch_from_provider
+    from databases.registry import fetch_from_provider, get_provider
+
+    fallback_st = "database_retrieved"
+    try:
+        fallback_st = get_provider(req.provider).default_source_type
+    except DatabaseError:
+        pass
 
     try:
-        return fetch_from_provider(
+        result = fetch_from_provider(
             provider_id=req.provider,
             query_or_accession=req.query_or_accession,
             facets=req.facets,
@@ -1216,7 +1331,27 @@ def db_fetch_endpoint(req: DatabaseFetchRequest) -> dict:
             transport=_get_db_transport(),
         )
     except DatabaseError as exc:
+        _record_fetch_outcome(
+            req.provider,
+            req.query_or_accession,
+            req.facets,
+            error=exc,
+            save_to_library=False,
+            fallback_source_type=fallback_st,
+        )
         raise _db_error_to_http(exc)
+
+    ds_id = _record_fetch_outcome(
+        req.provider,
+        req.query_or_accession,
+        req.facets or result.get("facets"),
+        result=result,
+        save_to_library=req.save_to_library,
+        fallback_source_type=fallback_st,
+    )
+    if ds_id is not None:
+        result["dataset_id"] = ds_id
+    return result
 
 
 @app.get("/api/v1/db/ncbi/{accession}")
@@ -1226,14 +1361,20 @@ def db_ncbi_endpoint(accession: str, db: Optional[str] = None) -> dict:
     from databases.clients import DatabaseError, fetch_ncbi_fasta
 
     try:
-        return fetch_ncbi_fasta(
+        result = fetch_ncbi_fasta(
             accession=accession,
             db=db,
             cache=get_default_cache(),
             transport=_get_db_transport(),
         )
     except DatabaseError as exc:
+        _record_fetch_outcome("ncbi", accession, ["sequence"], error=exc, save_to_library=False)
         raise _db_error_to_http(exc)
+
+    ds_id = _record_fetch_outcome("ncbi", accession, ["sequence"], result=result, save_to_library=True)
+    if ds_id is not None:
+        result["dataset_id"] = ds_id
+    return result
 
 
 @app.get("/api/v1/db/uniprot/{accession}")
@@ -1243,13 +1384,19 @@ def db_uniprot_endpoint(accession: str) -> dict:
     from databases.clients import DatabaseError, fetch_uniprot_entry
 
     try:
-        return fetch_uniprot_entry(
+        result = fetch_uniprot_entry(
             accession=accession,
             cache=get_default_cache(),
             transport=_get_db_transport(),
         )
     except DatabaseError as exc:
+        _record_fetch_outcome("uniprot", accession, ["metadata", "sequence", "features", "xrefs"], error=exc, save_to_library=False, fallback_source_type="curated")
         raise _db_error_to_http(exc)
+
+    ds_id = _record_fetch_outcome("uniprot", accession, ["metadata", "sequence", "features", "xrefs"], result=result, save_to_library=True, fallback_source_type="curated")
+    if ds_id is not None:
+        result["dataset_id"] = ds_id
+    return result
 
 
 @app.get("/api/v1/db/pdb/{pdb_id}")
@@ -1262,8 +1409,11 @@ def db_pdb_endpoint(
     from databases.cache import get_default_cache
     from databases.clients import DatabaseError, fetch_rcsb_entry
 
+    facets = ["metadata"]
+    if include_structure:
+        facets.append("structure_mmcif" if format.lower() in ("cif", "mmcif") else "structure_pdb")
     try:
-        return fetch_rcsb_entry(
+        result = fetch_rcsb_entry(
             pdb_id=pdb_id,
             include_structure=include_structure,
             structure_format=format,
@@ -1271,7 +1421,179 @@ def db_pdb_endpoint(
             transport=_get_db_transport(),
         )
     except DatabaseError as exc:
+        _record_fetch_outcome("rcsb", pdb_id, facets, error=exc, save_to_library=False, fallback_source_type="experimental")
         raise _db_error_to_http(exc)
+
+    ds_id = _record_fetch_outcome("rcsb", pdb_id, facets, result=result, save_to_library=True, fallback_source_type="experimental")
+    if ds_id is not None:
+        result["dataset_id"] = ds_id
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Fetch History & Unified Data Library (M-HISTORY-LIBRARY)
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/v1/history")
+def list_history_endpoint(
+    provider: Optional[str] = None,
+    status: Optional[str] = None,
+    search: Optional[str] = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> dict:
+    """List persistent database search/fetch history with filters and pagination."""
+    from databases.store import get_default_store
+
+    return get_default_store().list_history(
+        provider=provider,
+        status=status,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@app.delete("/api/v1/history/{history_id}")
+def delete_history_entry_endpoint(history_id: str) -> dict:
+    """Delete a single entry from fetch history."""
+    from databases.store import get_default_store
+
+    deleted = get_default_store().delete_history_entry(history_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"History entry '{history_id}' not found.")
+    return {"status": "deleted", "id": history_id}
+
+
+@app.delete("/api/v1/history")
+def clear_history_endpoint() -> dict:
+    """Clear all entries from fetch history."""
+    from databases.store import get_default_store
+
+    deleted = get_default_store().clear_history()
+    return {"status": "cleared", "deleted_entries": deleted}
+
+
+@app.get("/api/v1/library")
+def list_library_endpoint(
+    data_type: Optional[str] = None,
+    tag: Optional[str] = None,
+    search: Optional[str] = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> dict:
+    """List datasets stored in the Unified Data Library."""
+    from databases.store import get_default_store
+
+    return get_default_store().list_datasets(
+        data_type=data_type,
+        tag=tag,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@app.get("/api/v1/library/{dataset_id}")
+def get_library_dataset_endpoint(dataset_id: str) -> dict:
+    """Fetch a single dataset (including full content_text) from the Data Library."""
+    from databases.store import DatasetNotFoundError, get_default_store
+
+    try:
+        return get_default_store().get_dataset(dataset_id)
+    except DatasetNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/v1/library/import")
+async def import_library_files_endpoint(
+    files: list[UploadFile] = File(...),
+    tags: Optional[str] = Form(None),
+) -> dict:
+    """Bulk import one or more files with automatic format & data_type classification."""
+    from databases.store import DatasetTooLargeError, classify_uploaded_file, get_default_store
+
+    if not files:
+        raise HTTPException(status_code=400, detail="No files provided.")
+
+    extra_tags = [t.strip() for t in (tags or "").split(",") if t.strip()]
+    store = get_default_store()
+    imported: list[dict[str, Any]] = []
+
+    for upload in files:
+        safe_name = _sanitize_upload_filename(upload.filename, fallback="imported_file")
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            chunk = await upload.read(_UPLOAD_CHUNK_SIZE)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > MAX_UPLOAD_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"File '{safe_name}' exceeds maximum upload size ({MAX_UPLOAD_BYTES // (1024 * 1024)} MB).",
+                )
+            chunks.append(chunk)
+        raw = b"".join(chunks)
+        if b"\x00" in raw:
+            raise HTTPException(status_code=400, detail=f"File '{safe_name}' contains binary null bytes.")
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise HTTPException(status_code=400, detail=f"File '{safe_name}' is not valid UTF-8 text.")
+
+        dtype, fmt, auto_tags = classify_uploaded_file(safe_name, text)
+        merged_tags = sorted(set(auto_tags + extra_tags))
+        try:
+            saved = store.save_dataset(
+                label=safe_name,
+                content_text=text,
+                data_type=dtype,
+                source="upload",
+                provider=None,
+                accession=None,
+                metadata={"original_filename": safe_name, "format": fmt},
+                tags=merged_tags,
+            )
+            imported.append(saved)
+        except DatasetTooLargeError as exc:
+            raise HTTPException(status_code=413, detail=str(exc))
+
+    return {"imported_count": len(imported), "items": imported}
+
+
+@app.delete("/api/v1/library/{dataset_id}")
+def delete_library_dataset_endpoint(dataset_id: str) -> dict:
+    """Delete a dataset from the Unified Data Library."""
+    from databases.store import get_default_store
+
+    deleted = get_default_store().delete_dataset(dataset_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Dataset '{dataset_id}' not found.")
+    return {"status": "deleted", "id": dataset_id}
+
+
+@app.post("/api/v1/library/export-zip")
+def export_library_zip_endpoint(req: LibraryExportZipRequest) -> Response:
+    """Bundle selected library datasets plus MANIFEST.json into a downloadable ZIP."""
+    from databases.store import DatasetNotFoundError, get_default_store
+
+    if not req.dataset_ids:
+        raise HTTPException(status_code=400, detail="Select at least one dataset ID to export.")
+    try:
+        zip_bytes, _ = get_default_store().build_export_zip(req.dataset_ids)
+    except DatasetNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="sutra_library_bundle.zip"'},
+    )
 
 
 @app.get("/api/v1/db/cache/stats")

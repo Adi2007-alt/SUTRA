@@ -19,6 +19,7 @@ ENGINE_PACKAGES = (
     "rna",
     "mutation",
     "damage",
+    "biology",
     "protein",
     "comparison",
     "structure",

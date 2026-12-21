@@ -2614,6 +2614,48 @@ def analyze_ncrna_endpoint(payload: dict[str, Any] = Body(...)):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+# =========================================================================
+# M-CELL-ORGANISM (v0.16.0): Cell, Organelle & Model Organism Explorer
+# =========================================================================
+
+@app.get("/api/v1/biology/cells")
+def get_biology_cells():
+    """Return all curated educational cell type summaries."""
+    from biology import EVIDENCE_TYPE, list_cell_types
+
+    return {"schema_version": "1.0", "evidence_type": EVIDENCE_TYPE, "items": list_cell_types()}
+
+
+@app.get("/api/v1/biology/cells/{cell_type}")
+def get_biology_cell_detail(cell_type: str):
+    """Return detailed organelle map and metadata for a specific cell type."""
+    from biology import get_cell_type
+
+    try:
+        return get_cell_type(cell_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/biology/organisms")
+def get_biology_organisms():
+    """Return curated model organisms with genetic code tables and sample links."""
+    from biology import EVIDENCE_TYPE, list_organisms
+
+    return {"schema_version": "1.0", "evidence_type": EVIDENCE_TYPE, "items": list_organisms()}
+
+
+@app.get("/api/v1/biology/organisms/{organism_id}")
+def get_biology_organism_detail(organism_id: str):
+    """Return details for a specific curated model organism."""
+    from biology import get_organism
+
+    try:
+        return get_organism(organism_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

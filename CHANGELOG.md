@@ -3,6 +3,14 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.16.0] — 2026-12-21 (M-CELL-ORGANISM)
+
+### Added & Changed
+- **M-CELL-ORGANISM**: Added pure-Python `biology/` package (`cells.py`, `organisms.py`) with curated educational datasets for prokaryotic, eukaryotic animal, and eukaryotic plant cells (organelle roles, processes, genetic code tables 1/2/11, disruption notes, linked modules) and 5 model organisms (*E. coli*, *S. cerevisiae*, *A. thaliana*, *M. musculus*, *H. sapiens*) with verified links to bundled `sample_data/` files or live accession IDs. Added `biology/` to `ENGINE_PACKAGES` in `tests/test_architecture.py`.
+- Added API endpoints `GET /api/v1/biology/cells`, `GET /api/v1/biology/cells/{cell_type}`, `GET /api/v1/biology/organisms`, and `GET /api/v1/biology/organisms/{organism_id}`.
+- Added **Cell & Organism** tab with interactive clickable inline-SVG cell maps, organelle inspector cards, genetic-code launch links, Clear/Reset button, and top **Biological Thread** navigation bar (`Organism -> Cell -> Organelle -> DNA/Gene -> RNA -> Damage/Repair -> Protein -> Structure 3D`).
+- Bumped `SUTRA_VERSION` to `0.16.0` and Service Worker to `sutra-app-shell-v22` (441 tests passing).
+
 ## [0.15.0] — 2026-12-21 (M-DOGMASIM-NCRNA)
 
 ### Added & Changed

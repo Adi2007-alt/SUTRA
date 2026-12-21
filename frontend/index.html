@@ -2284,6 +2284,7 @@
 
   <nav class="main-nav" role="tablist" aria-label="Main Navigation">
     <button class="nav-btn active" id="navAnalysisBtn" role="tab" aria-selected="true" aria-controls="viewAnalysis" data-view="analysis" tabindex="0">Sequence Analysis</button>
+    <button class="nav-btn" id="navBiologyBtn" role="tab" aria-selected="false" aria-controls="viewBiology" data-view="biology" tabindex="-1">Cell &amp; Organism</button>
     <button class="nav-btn" id="navCompareBtn" role="tab" aria-selected="false" aria-controls="viewCompare" data-view="compare" tabindex="-1">Compare</button>
     <button class="nav-btn" id="navCodonBtn" role="tab" aria-selected="false" aria-controls="viewCodons" data-view="codons" tabindex="-1">Codon Explorer</button>
     <button class="nav-btn" id="navRnaBtn" role="tab" aria-selected="false" aria-controls="viewRna" data-view="rna" tabindex="-1">Central Dogma / RNA</button>
@@ -2295,6 +2296,19 @@
     <button class="nav-btn" id="navHistoryBtn" role="tab" aria-selected="false" aria-controls="viewHistory" data-view="history" tabindex="-1">History</button>
     <button class="nav-btn" id="navLibraryBtn" role="tab" aria-selected="false" aria-controls="viewLibrary" data-view="library" tabindex="-1">Data Library</button>
   </nav>
+
+  <!-- Biological Thread Cross-Link Bar (v0.16.0 M-CELL-ORGANISM) -->
+  <div class="bio-thread-bar" role="navigation" aria-label="Biological Thread">
+    <strong style="color:#0f172a; margin-right:4px;">Biological Thread:</strong>
+    <button type="button" class="bio-thread-link" data-thread-nav="biology">Organism</button> &rarr;
+    <button type="button" class="bio-thread-link" data-thread-nav="biology">Cell</button> &rarr;
+    <button type="button" class="bio-thread-link" data-thread-nav="biology">Organelle</button> &rarr;
+    <button type="button" class="bio-thread-link" data-thread-nav="analysis">DNA/Gene</button> &rarr;
+    <button type="button" class="bio-thread-link" data-thread-nav="rna">RNA</button> &rarr;
+    <button type="button" class="bio-thread-link" data-thread-nav="damage">Damage/Repair</button> &rarr;
+    <button type="button" class="bio-thread-link" data-thread-nav="protein">Protein</button> &rarr;
+    <button type="button" class="bio-thread-link" data-thread-nav="structure">Structure 3D</button>
+  </div>
 
   <!-- Active Trace Breadcrumb Bar (M-TRACE) -->
   <div id="activeTraceBar" class="trace-bar" style="display:none;" role="region" aria-label="Active Biological Trace">
@@ -4440,6 +4454,40 @@
         <div id="dmgConsequenceBox" style="margin-top:10px;"></div>
         <div id="dmgContextBox" style="margin-top:10px; font-size:12px; color:#334155; background:#f8fafc; border-left:3px solid #2563eb; padding:8px 12px; border-radius:4px;"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Cell & Organism Explorer View (v0.16.0 M-CELL-ORGANISM) -->
+  <div id="viewBiology" class="view-panel" role="tabpanel" aria-labelledby="navBiologyBtn" style="display:none;">
+    <div class="tab-clear-bar" role="toolbar" aria-label="Cell and Organism Reset Controls">
+      <span class="tab-clear-hint">Interactive prokaryotic, eukaryotic animal, and plant cell maps plus curated model organisms with genetic-code links.</span>
+      <button type="button" class="btn-clear-soft" id="clearBiologyBtn">Clear / Reset</button>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:18px;">Cell &amp; Organism Explorer</h2>
+        <span class="prov-badge prov-curated">CURATED EDUCATIONAL</span>
+      </div>
+      <div class="sub-nav-bar" id="bioSubNavBar" role="tablist">
+        <button type="button" class="sub-nav-btn active" data-bio-sub="prokaryote">Prokaryote</button>
+        <button type="button" class="sub-nav-btn" data-bio-sub="animal">Animal Cell</button>
+        <button type="button" class="sub-nav-btn" data-bio-sub="plant">Plant Cell</button>
+        <button type="button" class="sub-nav-btn" data-bio-sub="organisms">Organisms</button>
+      </div>
+      <div id="bioCellWorkspace" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; align-items:start;">
+        <div>
+          <div id="bioCellSummary" style="font-size:12.5px; color:#334155; margin-bottom:8px;"></div>
+          <div id="bioSvgWrap" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:10px; text-align:center;"></div>
+          <div style="font-size:11px; color:#64748b; margin-top:6px;">Click any organelle shape or button in the list to inspect its role, genetic code, and linked SŪTRA labs.</div>
+        </div>
+        <div>
+          <div id="bioOrganelleInspector" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px; min-height:140px; font-size:12.5px; color:#334155;">
+            Select an organelle on the map to inspect details.
+          </div>
+          <div id="bioOrganellePills" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;"></div>
+        </div>
+      </div>
+      <div id="bioOrganismsWorkspace" style="display:none;"></div>
     </div>
   </div>
 

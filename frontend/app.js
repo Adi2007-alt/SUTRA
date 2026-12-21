@@ -213,6 +213,7 @@
   // =========================================================================
 
   const navAnalysisBtn = document.getElementById("navAnalysisBtn");
+  const navBiologyBtn = document.getElementById("navBiologyBtn");
   const navCompareBtn = document.getElementById("navCompareBtn");
   const navCodonBtn = document.getElementById("navCodonBtn");
   const navRnaBtn = document.getElementById("navRnaBtn");
@@ -225,6 +226,7 @@
   const navLibraryBtn = document.getElementById("navLibraryBtn");
 
   const viewAnalysis = document.getElementById("viewAnalysis");
+  const viewBiology = document.getElementById("viewBiology");
   const viewCompare = document.getElementById("viewCompare");
   const viewCodons = document.getElementById("viewCodons");
   const viewRna = document.getElementById("viewRna");
@@ -238,6 +240,7 @@
 
   const navItems = [
     { name: "analysis", btn: navAnalysisBtn, panel: viewAnalysis },
+    { name: "biology", btn: navBiologyBtn, panel: viewBiology },
     { name: "compare", btn: navCompareBtn, panel: viewCompare },
     { name: "codons", btn: navCodonBtn, panel: viewCodons },
     { name: "rna", btn: navRnaBtn, panel: viewRna },
@@ -329,7 +332,7 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (["compare", "codons", "analysis", "rna", "mutation", "damage", "protein", "structure", "databases", "history", "library"].includes(hash)) {
+    if (["compare", "codons", "analysis", "biology", "rna", "mutation", "damage", "protein", "structure", "databases", "history", "library"].includes(hash)) {
       switchView(hash, false);
     }
   });
@@ -8847,6 +8850,167 @@
   }
 
   // =========================================================================
+  // 8d. Cell & Organism Explorer (v0.16.0 M-CELL-ORGANISM)
+  // =========================================================================
+
+  function initCellOrganismExplorer() {
+    document.querySelectorAll("[data-thread-nav]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dest = btn.getAttribute("data-thread-nav");
+        if (dest) switchView(dest);
+      });
+    });
+
+    const subBtns = document.querySelectorAll("[data-bio-sub]");
+    const cellWs = document.getElementById("bioCellWorkspace");
+    const orgWs = document.getElementById("bioOrganismsWorkspace");
+    const svgWrap = document.getElementById("bioSvgWrap");
+    const summaryEl = document.getElementById("bioCellSummary");
+    const inspector = document.getElementById("bioOrganelleInspector");
+    const pills = document.getElementById("bioOrganellePills");
+    if (!svgWrap || !inspector) return;
+
+    let currentCellData = null;
+    let selectedOrgId = null;
+
+    function renderInspector(org) {
+      if (!org) {
+        inspector.textContent = "Select an organelle on the map to inspect details.";
+        return;
+      }
+      selectedOrgId = org.id;
+      const launchBtns = (org.linked_modules || []).map((m) =>
+        `<button type="button" class="export-btn" data-bio-launch="${escHtml(m)}" style="padding:4px 8px; font-size:11px;">Open ${escHtml(m)}</button>`
+      ).join(" ");
+      inspector.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <strong style="font-size:15px; color:#0f172a;">${escHtml(org.name)}</strong>
+          <span class="prov-badge prov-curated" style="font-size:9px;">CURATED</span>
+        </div>
+        <p style="margin:6px 0; color:#334155;">${escHtml(org.role)}</p>
+        <div style="font-size:11.5px; margin-bottom:4px;"><strong>Key processes:</strong> ${escHtml((org.processes || []).join(", "))}</div>
+        <div style="font-size:11.5px; margin-bottom:4px;"><strong>Genetic code context:</strong> ${escHtml(org.genetic_code_note || "N/A")}</div>
+        <div style="font-size:11.5px; margin-bottom:8px; color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:4px; padding:6px 8px;"><strong>If disrupted:</strong> ${escHtml(org.disruption_note)}</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">${launchBtns}</div>`;
+      inspector.querySelectorAll("[data-bio-launch]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const target = b.getAttribute("data-bio-launch");
+          if (target === "rna" && org.genetic_code_table) {
+            const gcSel = document.getElementById("rnaGeneticCodeSelect");
+            if (gcSel) gcSel.value = String(org.genetic_code_table);
+          }
+          if (target) switchView(target);
+        });
+      });
+    }
+
+    function renderCellSvg(cell) {
+      currentCellData = cell;
+      if (summaryEl) {
+        summaryEl.innerHTML = `<strong>${escHtml(cell.name)}</strong> — ${escHtml(cell.summary)} <br><span style="color:#475569;">Default code: <strong>${escHtml(cell.default_genetic_code_label)}</strong></span>`;
+      }
+      const shapes = (cell.organelles || []).map((o) => {
+        const p = o.svg_pos || { cx: 280, cy: 150, rx: 30, ry: 20, color: "#e2e8f0" };
+        const isSel = o.id === selectedOrgId;
+        return `<g class="bio-org-node" data-org-id="${escHtml(o.id)}" style="cursor:pointer;">
+          <ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.rx}" ry="${p.ry}" fill="${escHtml(p.color)}" stroke="${isSel ? "#1d4ed8" : "#475569"}" stroke-width="${isSel ? 3 : 1.5}" fill-opacity="0.88"/>
+          <text x="${p.cx}" y="${p.cy + 4}" text-anchor="middle" font-size="${p.rx > 120 ? 10 : 9.5}" font-weight="600" fill="#0f172a" pointer-events="none">${escHtml(p.rx > 120 ? "" : o.name.split(" ")[0])}</text>
+        </g>`;
+      }).join("");
+      svgWrap.innerHTML = `<svg viewBox="0 0 560 300" width="100%" style="max-width:560px;" role="img" aria-label="${escHtml(cell.name)} interactive map">${shapes}</svg>`;
+      svgWrap.querySelectorAll("[data-org-id]").forEach((g) => {
+        g.addEventListener("click", () => {
+          const oid = g.getAttribute("data-org-id");
+          const org = (cell.organelles || []).find((x) => x.id === oid);
+          selectedOrgId = oid;
+          renderInspector(org);
+          renderCellSvg(cell);
+        });
+      });
+      if (pills) {
+        pills.innerHTML = (cell.organelles || []).map((o) =>
+          `<button type="button" class="sub-nav-btn ${o.id === selectedOrgId ? "active" : ""}" data-org-pill="${escHtml(o.id)}" style="font-size:11px; padding:3px 9px;">${escHtml(o.name)}</button>`
+        ).join("");
+        pills.querySelectorAll("[data-org-pill]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const oid = btn.getAttribute("data-org-pill");
+            const org = (cell.organelles || []).find((x) => x.id === oid);
+            selectedOrgId = oid;
+            renderInspector(org);
+            renderCellSvg(cell);
+          });
+        });
+      }
+    }
+
+    async function loadCell(cellType) {
+      if (cellWs) cellWs.style.display = "grid";
+      if (orgWs) orgWs.style.display = "none";
+      try {
+        const res = await fetch(`/api/v1/biology/cells/${encodeURIComponent(cellType)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const cell = await res.json();
+        selectedOrgId = cell.organelles && cell.organelles[0] ? cell.organelles[0].id : null;
+        renderCellSvg(cell);
+        renderInspector(cell.organelles && cell.organelles[0]);
+      } catch (e) {
+        inspector.textContent = "Failed to load cell map: " + (e.message || e);
+      }
+    }
+
+    async function loadOrganisms() {
+      if (cellWs) cellWs.style.display = "none";
+      if (!orgWs) return;
+      orgWs.style.display = "block";
+      try {
+        const res = await fetch("/api/v1/biology/organisms");
+        const data = await res.json();
+        orgWs.innerHTML = `<div class="damage-pathway-grid">${(data.items || []).map((o) => `
+          <div style="padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">
+            <div style="font-weight:700; font-size:14px; color:#0f172a;"><em>${escHtml(o.scientific_name)}</em></div>
+            <div style="font-size:11.5px; color:#64748b;">${escHtml(o.common_name)} &middot; ${escHtml(o.taxonomy)}</div>
+            <div style="font-size:11.5px; color:#334155; margin:6px 0;">${escHtml(o.genome_note)}</div>
+            <div style="font-size:11px; margin-bottom:6px;"><strong>Default Code:</strong> ${escHtml(o.genetic_code_label)}</div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              <button type="button" class="export-btn" data-org-cell="${escHtml(o.cell_type)}" style="padding:3px 7px; font-size:11px;">View ${escHtml(o.cell_type)} Cell</button>
+              ${(o.sample_links || []).map((lk) => `<button type="button" class="export-btn" data-org-tab="${escHtml(lk.target_tab)}" style="padding:3px 7px; font-size:11px;">${escHtml(lk.label)}</button>`).join("")}
+            </div>
+          </div>`).join("")}</div>`;
+        orgWs.querySelectorAll("[data-org-cell]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const ct = b.getAttribute("data-org-cell");
+            subBtns.forEach((sb) => sb.classList.toggle("active", sb.getAttribute("data-bio-sub") === ct));
+            loadCell(ct);
+          });
+        });
+        orgWs.querySelectorAll("[data-org-tab]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const tab = b.getAttribute("data-org-tab");
+            if (tab) switchView(tab);
+          });
+        });
+      } catch (e) {
+        orgWs.textContent = "Failed to load model organisms.";
+      }
+    }
+
+    subBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-bio-sub");
+        subBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        if (key === "organisms") loadOrganisms();
+        else loadCell(key);
+      });
+    });
+
+    document.getElementById("clearBiologyBtn")?.addEventListener("click", () => {
+      subBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-bio-sub") === "prokaryote"));
+      loadCell("prokaryote");
+    });
+
+    loadCell("prokaryote");
+  }
+
+  // =========================================================================
   // 9. Application Initialization
   // =========================================================================
 
@@ -8858,6 +9022,7 @@
     inspectCodon(selectedCodonKey);
     initDamageRepairLab();
     initDogmaSimNcrna();
+    initCellOrganismExplorer();
 
     // 2. Synchronize reference data with backend asynchronously
     syncCodonReferenceDataFromBackend();

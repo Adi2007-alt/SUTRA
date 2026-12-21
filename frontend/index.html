@@ -1825,6 +1825,102 @@
     color: #b91c1c;
     border-color: #fca5a5;
   }
+
+  /* Universal Compare Workspace (M-UNIVERSAL-COMPARE) */
+  .uc-entity-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .uc-pill {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .uc-pill:hover { background: #e2e8f0; }
+  .uc-pill.active {
+    background: #1d4ed8;
+    color: #ffffff;
+    border-color: #1d4ed8;
+  }
+  .uc-side-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 10px;
+  }
+  @media (max-width: 820px) {
+    .uc-side-grid { grid-template-columns: 1fr; }
+  }
+  .uc-side-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .uc-dual-3d-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  @media (max-width: 860px) {
+    .uc-dual-3d-grid { grid-template-columns: 1fr; }
+  }
+  .uc-3d-box {
+    position: relative;
+    height: 300px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+  .uc-delta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .uc-delta-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .uc-delta-card .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: #64748b;
+    font-weight: 700;
+  }
+  .uc-delta-card .value {
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 2px;
+  }
+  .uc-delta-card .sub {
+    font-size: 11px;
+    color: #475569;
+    margin-top: 2px;
+  }
+  .uc-sub-changed {
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
 </style>
 </head>
 <body>
@@ -1846,7 +1942,7 @@
 
   <nav class="main-nav" role="tablist" aria-label="Main Navigation">
     <button class="nav-btn active" id="navAnalysisBtn" role="tab" aria-selected="true" aria-controls="viewAnalysis" data-view="analysis" tabindex="0">Sequence Analysis</button>
-    <button class="nav-btn" id="navCompareBtn" role="tab" aria-selected="false" aria-controls="viewCompare" data-view="compare" tabindex="-1">Sequence Comparison</button>
+    <button class="nav-btn" id="navCompareBtn" role="tab" aria-selected="false" aria-controls="viewCompare" data-view="compare" tabindex="-1">Compare</button>
     <button class="nav-btn" id="navCodonBtn" role="tab" aria-selected="false" aria-controls="viewCodons" data-view="codons" tabindex="-1">Codon Explorer</button>
     <button class="nav-btn" id="navRnaBtn" role="tab" aria-selected="false" aria-controls="viewRna" data-view="rna" tabindex="-1">Central Dogma / RNA</button>
     <button class="nav-btn" id="navMutationBtn" role="tab" aria-selected="false" aria-controls="viewMutation" data-view="mutation" tabindex="-1">Mutation Lab</button>
@@ -1969,13 +2065,148 @@
     </div>
   </div>
 
-  <!-- Sequence Comparison View -->
-  <div class="view-panel" id="viewCompare" role="region" aria-label="Sequence Comparison View" style="display:none;">
+  <!-- Unified Compare View (M-UNIVERSAL-COMPARE) -->
+  <div class="view-panel" id="viewCompare" role="region" aria-label="Universal Compare View" style="display:none;">
     <div class="tab-clear-bar" role="toolbar" aria-label="Comparison Reset Controls">
-      <span class="tab-clear-hint">Compare sequences, molecules, or 3D structures side by side.</span>
+      <span class="tab-clear-hint">Unified comparison workspace for DNA, RNA, Protein, Small Molecule, and 3D Structure.</span>
       <button type="button" class="btn-clear-soft" id="clearCompareBtn">Clear Comparison</button>
     </div>
-    <div class="card">
+
+    <!-- Universal Compare Card -->
+    <div class="card" id="ucWorkspaceCard" style="margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0; border:none; padding:0;">Universal Compare</h2>
+          <p style="margin:3px 0 0; font-size:12.5px; color:#475569;">Pick an entity type, supply Side A and Side B via paste/upload, sample pair, or Data Library, and compare side by side.</p>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="export-btn" id="ucLoadSampleBtn">Load Sample Pair</button>
+          <button type="button" class="export-btn" id="ucRefreshLibBtn" title="Refresh Data Library dropdown options">Refresh Library</button>
+        </div>
+      </div>
+
+      <div class="uc-entity-pills" id="ucEntityPills" role="tablist" aria-label="Compare Entity Type">
+        <button type="button" class="uc-pill active" data-entity="dna" role="tab" aria-selected="true">DNA</button>
+        <button type="button" class="uc-pill" data-entity="rna" role="tab" aria-selected="false">RNA</button>
+        <button type="button" class="uc-pill" data-entity="protein" role="tab" aria-selected="false">Protein</button>
+        <button type="button" class="uc-pill" data-entity="molecule" role="tab" aria-selected="false">Small Molecule</button>
+        <button type="button" class="uc-pill" data-entity="structure" role="tab" aria-selected="false">3D Structure</button>
+      </div>
+
+      <div id="ucSampleNote" class="info-callout" style="display:none; margin-bottom:10px; font-size:12px;"></div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:12px; color:#334155; margin-bottom:8px;">
+        <label style="display:inline-flex; align-items:center; gap:5px;">
+          <input type="checkbox" id="ucLibShowAllChk"> Show all Library item types in dropdowns
+        </label>
+        <span id="ucModeOptsSeq" style="display:inline-flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <label>Mode:
+            <select id="ucSeqModeSelect" class="form-select" style="padding:3px 8px; font-size:12px;">
+              <option value="global" selected>Global Alignment (Needleman-Wunsch)</option>
+              <option value="local">Local Alignment (Smith-Waterman)</option>
+              <option value="positional">Positional Overlap</option>
+            </select>
+          </label>
+        </span>
+        <span id="ucModeOptsRna" style="display:none;">
+          <label style="display:inline-flex; align-items:center; gap:4px;">
+            <input type="checkbox" id="ucAllowTtoUChk" checked> Convert DNA T&rarr;U (logged)
+          </label>
+        </span>
+        <span id="ucModeOptsProtein" style="display:none;">
+          <label>pH: <input type="number" id="ucProteinPhInput" value="7.4" min="0" max="14" step="0.1" class="form-select" style="width:72px; padding:3px 6px; font-size:12px;"></label>
+        </span>
+        <span id="ucModeOptsStructure" style="display:none; gap:8px; align-items:center; flex-wrap:wrap;">
+          <label>Chain A: <input type="text" id="ucChainAInput" placeholder="auto" class="form-select" style="width:60px; padding:3px 6px; font-size:12px;"></label>
+          <label>Chain B: <input type="text" id="ucChainBInput" placeholder="auto" class="form-select" style="width:60px; padding:3px 6px; font-size:12px;"></label>
+        </span>
+      </div>
+
+      <div class="uc-side-grid">
+        <div class="uc-side-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <strong style="font-size:13px; color:#0f172a;">Side A (Reference)</strong>
+            <input type="text" id="ucIdAInput" class="form-select" placeholder="Label A" style="width:150px; padding:3px 7px; font-size:11.5px;">
+          </div>
+          <select id="ucLibSelectA" class="form-select" style="font-size:12px;">
+            <option value="">-- Pick from Data Library (optional) --</option>
+          </select>
+          <input type="file" id="ucFileAInput" style="font-size:11.5px;">
+          <textarea id="ucTextAInput" rows="5" class="form-select mono" style="font-size:11.5px; width:100%;" placeholder="Paste sequence, FASTA, SDF/MOL/MOL2/XYZ, chemical JSON, or PDB/mmCIF..."></textarea>
+        </div>
+
+        <div class="uc-side-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <strong style="font-size:13px; color:#0f172a;">Side B (Query / Variant)</strong>
+            <input type="text" id="ucIdBInput" class="form-select" placeholder="Label B" style="width:150px; padding:3px 7px; font-size:11.5px;">
+          </div>
+          <select id="ucLibSelectB" class="form-select" style="font-size:12px;">
+            <option value="">-- Pick from Data Library (optional) --</option>
+          </select>
+          <input type="file" id="ucFileBInput" style="font-size:11.5px;">
+          <textarea id="ucTextBInput" rows="5" class="form-select mono" style="font-size:11.5px; width:100%;" placeholder="Paste sequence, FASTA, SDF/MOL/MOL2/XYZ, chemical JSON, or PDB/mmCIF..."></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+        <button type="button" id="ucRunBtn" style="padding:8px 18px; font-size:13px;">Run Universal Compare</button>
+        <span id="ucStatus" style="font-size:12px; color:#0369a1; font-style:italic;"></span>
+      </div>
+      <div id="ucError" style="margin-top:8px; color:#b91c1c; font-weight:700; font-size:12.5px;"></div>
+    </div>
+
+    <!-- Universal Compare Results Card -->
+    <div class="card" id="ucResultsCard" style="display:none; margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+        <div>
+          <h3 id="ucResultTitle" style="margin:0; font-size:16px; color:#0f172a;">Comparison Results</h3>
+          <div id="ucResultMeta" style="font-size:11.5px; color:#64748b; margin-top:2px;"></div>
+        </div>
+        <button type="button" class="export-btn export-btn-primary" id="ucExportJsonBtn">Export Comparison JSON</button>
+      </div>
+
+      <div id="ucDeltaCards" class="uc-delta-grid"></div>
+      <div id="ucNotesBox" class="info-callout" style="display:none; margin-bottom:10px; font-size:12px;"></div>
+
+      <!-- Dual 3D Viewers (Small Molecule & 3D Structure) -->
+      <div id="ucDual3dWrap" style="display:none; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="font-size:12.5px; color:#334155;">Dual 3D View (3Dmol.js)</strong>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <select id="uc3dStyleSelect" class="form-select" style="padding:3px 8px; font-size:11.5px;">
+              <option value="auto" selected>Auto Style</option>
+              <option value="cartoon">Cartoon</option>
+              <option value="stick">Stick</option>
+              <option value="sphere">Sphere</option>
+              <option value="line">Line</option>
+            </select>
+            <button type="button" class="export-btn" id="uc3dResetBtn" style="padding:3px 9px; font-size:11.5px;">Reset Both Views</button>
+          </div>
+        </div>
+        <div class="uc-dual-3d-grid">
+          <div>
+            <div style="font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;" id="uc3dLabelA">Side A</div>
+            <div id="uc3dBoxA" class="uc-3d-box"><div class="struct-viewer-fallback">3D viewer loads here.</div></div>
+          </div>
+          <div>
+            <div style="font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;" id="uc3dLabelB">Side B</div>
+            <div id="uc3dBoxB" class="uc-3d-box"><div class="struct-viewer-fallback">3D viewer loads here.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ucDiffTableWrap" style="overflow-x:auto; margin-bottom:12px;"></div>
+      <div id="ucAlignmentWrap" style="display:none; margin-bottom:12px;"></div>
+
+      <details style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; font-size:12px;">
+        <summary style="cursor:pointer; font-weight:600; color:#334155;">Assumptions, Limitations, SHA-256 Hashes &amp; Provenance</summary>
+        <div id="ucProvenanceBox" style="margin-top:8px; color:#334155;"></div>
+      </details>
+    </div>
+
+    <details style="margin-bottom:16px;">
+      <summary style="cursor:pointer; font-size:13px; font-weight:700; color:#334155; padding:8px 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">Classic FASTA / Multi-FASTA DNA Comparison &amp; Alignment (Legacy Tools)</summary>
+      <div class="card" style="margin-top:8px;">
       <div class="mode-switcher-header">
         <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Algorithm</span>
         <div class="sub-mode-pills" role="tablist" aria-label="Comparison Algorithm Mode">
@@ -2234,6 +2465,7 @@
         <ul class="rna-assumptions-list" id="alignAssumptionsList"></ul>
       </div>
     </div>
+    </details>
   </div>
 
   <!-- Codon Explorer View -->

@@ -280,6 +280,8 @@
       }
     } else if (target.name === "codons") {
       ensureCodonExplorerReady();
+    } else if (target.name === "compare") {
+      if (typeof window.__sutraRefreshUcLibrary === "function") window.__sutraRefreshUcLibrary();
     } else if (target.name === "databases") {
       refreshDbCacheStats();
       ensureProvidersLoaded();
@@ -6528,6 +6530,521 @@
       showToast("Workspace reset (persistent SQLite History & Data Library preserved).", [], 4500);
     });
   }
+
+  // =========================================================================
+  // 8j. Universal Compare Controller (M-UNIVERSAL-COMPARE)
+  // =========================================================================
+
+  let ucEntityType = "dna";
+  let ucLastResult = null;
+  let ucLastRawA = "";
+  let ucLastRawB = "";
+  let ucLastFmtA = "pdb";
+  let ucLastFmtB = "pdb";
+  let ucViewerA = null;
+  let ucViewerB = null;
+  let ucLibItemsCache = [];
+
+  const ucEntityPills = document.getElementById("ucEntityPills");
+  const ucLoadSampleBtn = document.getElementById("ucLoadSampleBtn");
+  const ucRefreshLibBtn = document.getElementById("ucRefreshLibBtn");
+  const ucSampleNote = document.getElementById("ucSampleNote");
+  const ucLibShowAllChk = document.getElementById("ucLibShowAllChk");
+  const ucModeOptsSeq = document.getElementById("ucModeOptsSeq");
+  const ucModeOptsRna = document.getElementById("ucModeOptsRna");
+  const ucModeOptsProtein = document.getElementById("ucModeOptsProtein");
+  const ucModeOptsStructure = document.getElementById("ucModeOptsStructure");
+  const ucSeqModeSelect = document.getElementById("ucSeqModeSelect");
+  const ucAllowTtoUChk = document.getElementById("ucAllowTtoUChk");
+  const ucProteinPhInput = document.getElementById("ucProteinPhInput");
+  const ucChainAInput = document.getElementById("ucChainAInput");
+  const ucChainBInput = document.getElementById("ucChainBInput");
+  const ucIdAInput = document.getElementById("ucIdAInput");
+  const ucIdBInput = document.getElementById("ucIdBInput");
+  const ucLibSelectA = document.getElementById("ucLibSelectA");
+  const ucLibSelectB = document.getElementById("ucLibSelectB");
+  const ucFileAInput = document.getElementById("ucFileAInput");
+  const ucFileBInput = document.getElementById("ucFileBInput");
+  const ucTextAInput = document.getElementById("ucTextAInput");
+  const ucTextBInput = document.getElementById("ucTextBInput");
+  const ucRunBtn = document.getElementById("ucRunBtn");
+  const ucStatus = document.getElementById("ucStatus");
+  const ucError = document.getElementById("ucError");
+  const ucResultsCard = document.getElementById("ucResultsCard");
+  const ucResultTitle = document.getElementById("ucResultTitle");
+  const ucResultMeta = document.getElementById("ucResultMeta");
+  const ucExportJsonBtn = document.getElementById("ucExportJsonBtn");
+  const ucDeltaCards = document.getElementById("ucDeltaCards");
+  const ucNotesBox = document.getElementById("ucNotesBox");
+  const ucDual3dWrap = document.getElementById("ucDual3dWrap");
+  const uc3dStyleSelect = document.getElementById("uc3dStyleSelect");
+  const uc3dResetBtn = document.getElementById("uc3dResetBtn");
+  const uc3dLabelA = document.getElementById("uc3dLabelA");
+  const uc3dLabelB = document.getElementById("uc3dLabelB");
+  const uc3dBoxA = document.getElementById("uc3dBoxA");
+  const uc3dBoxB = document.getElementById("uc3dBoxB");
+  const ucDiffTableWrap = document.getElementById("ucDiffTableWrap");
+  const ucAlignmentWrap = document.getElementById("ucAlignmentWrap");
+  const ucProvenanceBox = document.getElementById("ucProvenanceBox");
+
+  function ucSyncModeUI() {
+    if (ucEntityPills) {
+      ucEntityPills.querySelectorAll(".uc-pill").forEach((btn) => {
+        const active = btn.dataset.entity === ucEntityType;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+    }
+    if (ucModeOptsSeq) ucModeOptsSeq.style.display = ["dna", "rna", "protein"].includes(ucEntityType) ? "inline-flex" : "none";
+    if (ucModeOptsRna) ucModeOptsRna.style.display = ucEntityType === "rna" ? "inline-flex" : "none";
+    if (ucModeOptsProtein) ucModeOptsProtein.style.display = ucEntityType === "protein" ? "inline-flex" : "none";
+    if (ucModeOptsStructure) ucModeOptsStructure.style.display = ucEntityType === "structure" ? "inline-flex" : "none";
+    if (ucSeqModeSelect) {
+      const posOpt = ucSeqModeSelect.querySelector('option[value="positional"]');
+      if (posOpt) posOpt.disabled = ucEntityType === "protein";
+      if (ucEntityType === "protein" && ucSeqModeSelect.value === "positional") ucSeqModeSelect.value = "global";
+    }
+    ucPopulateLibDropdowns();
+  }
+
+  function ucMatchesEntity(ds) {
+    const dt = String(ds.data_type || "").toLowerCase();
+    const fmt = String((ds.metadata && ds.metadata.format) || "").toLowerCase();
+    if (ucEntityType === "dna") return ["dna", "rna"].includes(dt);
+    if (ucEntityType === "rna") return ["rna", "dna"].includes(dt);
+    if (ucEntityType === "protein") return dt === "protein";
+    if (ucEntityType === "molecule") return dt === "chemical" || ["sdf", "mol", "mol2", "xyz"].includes(fmt);
+    if (ucEntityType === "structure") return dt === "structure" || ["pdb", "mmcif"].includes(fmt);
+    return true;
+  }
+
+  function ucPopulateLibDropdowns() {
+    const showAll = ucLibShowAllChk && ucLibShowAllChk.checked;
+    const filtered = showAll ? ucLibItemsCache : ucLibItemsCache.filter(ucMatchesEntity);
+    [ucLibSelectA, ucLibSelectB].forEach((sel) => {
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">-- Pick from Data Library (${filtered.length} compatible) --</option>`;
+      filtered.forEach((ds) => {
+        const opt = document.createElement("option");
+        opt.value = ds.id;
+        opt.textContent = `[${(ds.data_type || "other").toUpperCase()}] ${ds.label}`;
+        sel.appendChild(opt);
+      });
+      if (prev && Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
+    });
+  }
+
+  async function ucRefreshLibrary() {
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/library?limit=200&offset=0`);
+      if (!resp.ok) return;
+      const data = await safeParseJson(resp);
+      ucLibItemsCache = Array.isArray(data.items) ? data.items : [];
+      ucPopulateLibDropdowns();
+    } catch (_) {}
+  }
+  window.__sutraRefreshUcLibrary = ucRefreshLibrary;
+
+  function ucClear3dViewers() {
+    if (ucViewerA) { try { ucViewerA.clear(); } catch (_) {} ucViewerA = null; }
+    if (ucViewerB) { try { ucViewerB.clear(); } catch (_) {} ucViewerB = null; }
+    if (uc3dBoxA) uc3dBoxA.innerHTML = `<div class="struct-viewer-fallback">3D viewer loads here.</div>`;
+    if (uc3dBoxB) uc3dBoxB.innerHTML = `<div class="struct-viewer-fallback">3D viewer loads here.</div>`;
+  }
+
+  function ucClearAll() {
+    ucLastResult = null;
+    ucLastRawA = "";
+    ucLastRawB = "";
+    ucClear3dViewers();
+    [ucIdAInput, ucIdBInput, ucFileAInput, ucFileBInput, ucTextAInput, ucTextBInput, ucChainAInput, ucChainBInput].forEach((el) => {
+      if (el) el.value = "";
+    });
+    if (ucLibSelectA) ucLibSelectA.value = "";
+    if (ucLibSelectB) ucLibSelectB.value = "";
+    if (ucSampleNote) { ucSampleNote.style.display = "none"; ucSampleNote.textContent = ""; }
+    if (ucStatus) ucStatus.textContent = "";
+    if (ucError) ucError.textContent = "";
+    if (ucResultsCard) ucResultsCard.style.display = "none";
+    if (ucDeltaCards) ucDeltaCards.innerHTML = "";
+    if (ucNotesBox) { ucNotesBox.style.display = "none"; ucNotesBox.innerHTML = ""; }
+    if (ucDual3dWrap) ucDual3dWrap.style.display = "none";
+    if (ucDiffTableWrap) ucDiffTableWrap.innerHTML = "";
+    if (ucAlignmentWrap) { ucAlignmentWrap.style.display = "none"; ucAlignmentWrap.innerHTML = ""; }
+    if (ucProvenanceBox) ucProvenanceBox.innerHTML = "";
+  }
+  window.__sutraClearUniversalCompare = ucClearAll;
+
+  function ucDeltaCardHtml(label, value, sub = "") {
+    return `<div class="uc-delta-card"><div class="label">${escHtml(label)}</div><div class="value">${escHtml(value)}</div>${sub ? `<div class="sub">${escHtml(sub)}</div>` : ""}</div>`;
+  }
+
+  function ucFmtSigned(val, unit = "") {
+    if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+    const n = Number(val);
+    return `${n > 0 ? "+" : ""}${n}${unit}`;
+  }
+
+  async function ucRenderDual3D(rawA, fmtA, rawB, fmtB, labelA, labelB) {
+    if (!ucDual3dWrap || !uc3dBoxA || !uc3dBoxB) return;
+    ucDual3dWrap.style.display = "block";
+    if (uc3dLabelA) uc3dLabelA.textContent = labelA || "Side A";
+    if (uc3dLabelB) uc3dLabelB.textContent = labelB || "Side B";
+
+    try {
+      const $3Dmol = await load3DmolScript();
+      const chosenStyle = (uc3dStyleSelect && uc3dStyleSelect.value) || "auto";
+      const renderOne = (box, text, fmt) => {
+        box.innerHTML = "";
+        const viewer = $3Dmol.createViewer(box, { backgroundColor: "white" });
+        const molFmt = fmt === "mmcif" ? "cif" : (["sdf", "mol", "mol2", "xyz"].includes(fmt) ? (fmt === "mol" ? "sdf" : fmt) : "pdb");
+        viewer.addModel(text, molFmt);
+        if (chosenStyle === "cartoon" || (chosenStyle === "auto" && ["pdb", "cif", "mmcif"].includes(molFmt))) {
+          viewer.setStyle({}, { cartoon: { color: "spectrum" }, stick: { radius: 0.14 } });
+          viewer.setStyle({ hetflag: true }, { stick: { radius: 0.22 }, sphere: { radius: 0.35 } });
+        } else if (chosenStyle === "sphere") {
+          viewer.setStyle({}, { sphere: { scale: 0.38 } });
+        } else if (chosenStyle === "line") {
+          viewer.setStyle({}, { line: {} });
+        } else {
+          viewer.setStyle({}, { stick: { radius: 0.18 }, sphere: { scale: 0.28 } });
+        }
+        viewer.zoomTo();
+        viewer.render();
+        return viewer;
+      };
+      ucViewerA = renderOne(uc3dBoxA, rawA, fmtA);
+      ucViewerB = renderOne(uc3dBoxB, rawB, fmtB);
+    } catch (err) {
+      uc3dBoxA.innerHTML = `<div class="struct-viewer-fallback">3D viewer unavailable (${escHtml(err.message)}). Tabular comparison remains valid below.</div>`;
+      uc3dBoxB.innerHTML = `<div class="struct-viewer-fallback">3D viewer unavailable (${escHtml(err.message)}). Tabular comparison remains valid below.</div>`;
+    }
+  }
+
+  function ucRenderAlignmentText(aln) {
+    if (!aln || !aln.aligned_a || !aln.aligned_b) return "";
+    const a = String(aln.aligned_a);
+    const b = String(aln.aligned_b);
+    const mid = String(aln.midline || "");
+    const width = 60;
+    const blocks = [];
+    for (let i = 0; i < a.length; i += width) {
+      const ca = a.slice(i, i + width);
+      const cm = mid.slice(i, i + width);
+      const cb = b.slice(i, i + width);
+      blocks.push(
+        `<div style="margin-bottom:8px; font-size:11.5px; line-height:1.35;">` +
+        `<div><span style="color:#64748b; display:inline-block; width:46px;">A:${i + 1}</span><span>${escHtml(ca)}</span></div>` +
+        `<div><span style="display:inline-block; width:46px;"></span><span style="color:#0369a1;">${escHtml(cm)}</span></div>` +
+        `<div><span style="color:#64748b; display:inline-block; width:46px;">B:${i + 1}</span><span>${escHtml(cb)}</span></div>` +
+        `</div>`
+      );
+    }
+    return `<div class="mono" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; max-height:300px; overflow:auto;">${blocks.join("")}</div>`;
+  }
+
+  function ucRenderResult(data) {
+    ucLastResult = data;
+    if (!ucResultsCard) return;
+    ucResultsCard.style.display = "block";
+    const sd = data.summary_deltas || {};
+    const idA = (data.inputs && data.inputs.a && data.inputs.a.id) || "A";
+    const idB = (data.inputs && data.inputs.b && data.inputs.b.id) || "B";
+
+    if (ucResultTitle) ucResultTitle.textContent = `${data.entity_type.toUpperCase()} Compare: ${idA} vs ${idB}`;
+    if (ucResultMeta) ucResultMeta.textContent = `Method: ${data.method} • Schema v${data.schema_version} • Computed ${data.provenance ? data.provenance.computed_at_utc.slice(0, 19).replace("T", " ") : ""} UTC`;
+
+    if (ucDual3dWrap) ucDual3dWrap.style.display = "none";
+    if (ucNotesBox) { ucNotesBox.style.display = "none"; ucNotesBox.innerHTML = ""; }
+    if (ucAlignmentWrap) { ucAlignmentWrap.style.display = "none"; ucAlignmentWrap.innerHTML = ""; }
+
+    if (data.entity_type === "dna") {
+      if (ucDeltaCards) {
+        ucDeltaCards.innerHTML =
+          ucDeltaCardHtml("Identity", `${sd.percent_identity}%`, `${data.shared.matches} matches`) +
+          ucDeltaCardHtml("Length Δ", ucFmtSigned(sd.length_delta, " nt"), `${sd.length_a} vs ${sd.length_b} nt`) +
+          ucDeltaCardHtml("GC% Δ", ucFmtSigned(sd.gc_percent_delta, "%"), `${sd.gc_percent_a}% vs ${sd.gc_percent_b}%`) +
+          ucDeltaCardHtml("AT% Δ", ucFmtSigned(sd.at_percent_delta, "%"), `${sd.at_percent_a}% vs ${sd.at_percent_b}%`) +
+          ucDeltaCardHtml("Tm (Wallace) Δ", ucFmtSigned(sd.tm_wallace_delta_c, " °C"), `${sd.tm_wallace_a_c} vs ${sd.tm_wallace_b_c} °C`) +
+          ucDeltaCardHtml("Ambiguous Δ", ucFmtSigned(sd.ambiguous_delta), `${sd.ambiguous_a} vs ${sd.ambiguous_b}`);
+      }
+      if (ucDiffTableWrap) {
+        ucDiffTableWrap.innerHTML = `<table><thead><tr><th>Metric</th><th>${escHtml(idA)}</th><th>${escHtml(idB)}</th><th>Delta (B − A)</th></tr></thead><tbody>` +
+          `<tr><td>Length (nt)</td><td>${escHtml(sd.length_a)}</td><td>${escHtml(sd.length_b)}</td><td>${escHtml(ucFmtSigned(sd.length_delta))}</td></tr>` +
+          `<tr><td>GC Content (%)</td><td>${escHtml(sd.gc_percent_a)}%</td><td>${escHtml(sd.gc_percent_b)}%</td><td>${escHtml(ucFmtSigned(sd.gc_percent_delta, "%"))}</td></tr>` +
+          `<tr><td>AT Content (%)</td><td>${escHtml(sd.at_percent_a)}%</td><td>${escHtml(sd.at_percent_b)}%</td><td>${escHtml(ucFmtSigned(sd.at_percent_delta, "%"))}</td></tr>` +
+          `<tr><td>Wallace Tm (°C)</td><td>${escHtml(sd.tm_wallace_a_c)}</td><td>${escHtml(sd.tm_wallace_b_c)}</td><td>${escHtml(ucFmtSigned(sd.tm_wallace_delta_c))}</td></tr>` +
+          `</tbody></table>`;
+      }
+      if (ucAlignmentWrap && data.alignment_or_mapping && data.alignment_or_mapping.aligned_a) {
+        ucAlignmentWrap.style.display = "block";
+        ucAlignmentWrap.innerHTML = `<h4 style="margin:0 0 6px; font-size:13px;">Pairwise Alignment</h4>` + ucRenderAlignmentText(data.alignment_or_mapping);
+      }
+    } else if (data.entity_type === "rna") {
+      if (ucDeltaCards) {
+        ucDeltaCards.innerHTML =
+          ucDeltaCardHtml("Identity", `${sd.percent_identity}%`, `${data.shared.matches} matches`) +
+          ucDeltaCardHtml("Length Δ", ucFmtSigned(sd.length_delta, " nt"), `${sd.length_a} vs ${sd.length_b} nt`) +
+          ucDeltaCardHtml("GC% Δ", ucFmtSigned(sd.gc_percent_delta, "%"), `${sd.gc_percent_a}% vs ${sd.gc_percent_b}%`) +
+          ucDeltaCardHtml("AU% Δ", ucFmtSigned(sd.au_percent_delta, "%"), `${sd.au_percent_a}% vs ${sd.au_percent_b}%`) +
+          ucDeltaCardHtml("Ambiguous Δ", ucFmtSigned(sd.ambiguous_delta), `${sd.ambiguous_a} vs ${sd.ambiguous_b}`);
+      }
+      if (ucNotesBox && Array.isArray(sd.t_to_u_conversions) && sd.t_to_u_conversions.length) {
+        ucNotesBox.style.display = "block";
+        ucNotesBox.innerHTML = `<strong>DNA→RNA Conversion Logged:</strong> ${escHtml(sd.t_to_u_conversions.join(" "))}`;
+      }
+      if (ucDiffTableWrap) {
+        ucDiffTableWrap.innerHTML = `<table><thead><tr><th>Metric</th><th>${escHtml(idA)}</th><th>${escHtml(idB)}</th><th>Delta (B − A)</th></tr></thead><tbody>` +
+          `<tr><td>Length (nt)</td><td>${escHtml(sd.length_a)}</td><td>${escHtml(sd.length_b)}</td><td>${escHtml(ucFmtSigned(sd.length_delta))}</td></tr>` +
+          `<tr><td>GC%</td><td>${escHtml(sd.gc_percent_a)}%</td><td>${escHtml(sd.gc_percent_b)}%</td><td>${escHtml(ucFmtSigned(sd.gc_percent_delta, "%"))}</td></tr>` +
+          `<tr><td>AU%</td><td>${escHtml(sd.au_percent_a)}%</td><td>${escHtml(sd.au_percent_b)}%</td><td>${escHtml(ucFmtSigned(sd.au_percent_delta, "%"))}</td></tr>` +
+          `</tbody></table>`;
+      }
+      if (ucAlignmentWrap && data.alignment_or_mapping && data.alignment_or_mapping.aligned_a) {
+        ucAlignmentWrap.style.display = "block";
+        ucAlignmentWrap.innerHTML = `<h4 style="margin:0 0 6px; font-size:13px;">Pairwise RNA Alignment</h4>` + ucRenderAlignmentText(data.alignment_or_mapping);
+      }
+    } else if (data.entity_type === "protein") {
+      if (ucDeltaCards) {
+        ucDeltaCards.innerHTML =
+          ucDeltaCardHtml("Identity", `${sd.percent_identity}%`, `ungapped ${sd.percent_identity_ungapped}%`) +
+          ucDeltaCardHtml("MW Δ", ucFmtSigned(sd.mw_kda_delta, " kDa"), `${sd.mw_da_a} vs ${sd.mw_da_b} Da`) +
+          ucDeltaCardHtml("pI Δ", ucFmtSigned(sd.pi_delta), `${sd.pi_a} vs ${sd.pi_b}`) +
+          ucDeltaCardHtml("Net Charge Δ", ucFmtSigned(sd.net_charge_ph_delta), `${sd.net_charge_ph_a} vs ${sd.net_charge_ph_b}`) +
+          ucDeltaCardHtml("GRAVY Δ", ucFmtSigned(sd.gravy_delta), `${sd.gravy_a} vs ${sd.gravy_b}`) +
+          ucDeltaCardHtml("Cys Δ", ucFmtSigned(sd.cys_count_delta), `${sd.cys_count_a} vs ${sd.cys_count_b}`);
+      }
+      const clsRows = ((data.differences && data.differences.class_deltas) || []).map((c) =>
+        `<tr><td>${escHtml(c.side_chain_class)}</td><td>${escHtml(c.count_a)}</td><td>${escHtml(c.count_b)}</td><td>${escHtml(ucFmtSigned(c.delta))}</td></tr>`
+      ).join("");
+      const subRows = ((data.differences && data.differences.substitutions) || []).slice(0, 50).map((s) =>
+        `<tr><td class="mono">${escHtml(s.pos_a)}→${escHtml(s.pos_b)}</td><td class="mono"><strong>${escHtml(s.from_aa)}→${escHtml(s.to_aa)}</strong></td><td>${escHtml(s.from_class)} → ${escHtml(s.to_class)} ${s.class_changed ? '<span class="uc-sub-changed">Class changed</span>' : ""}</td></tr>`
+      ).join("");
+      if (ucDiffTableWrap) {
+        ucDiffTableWrap.innerHTML =
+          `<h4 style="margin:0 0 6px; font-size:13px;">Amino Acid Class Deltas</h4>` +
+          `<table><thead><tr><th>Class</th><th>${escHtml(idA)}</th><th>${escHtml(idB)}</th><th>Delta</th></tr></thead><tbody>${clsRows}</tbody></table>` +
+          (subRows ? `<h4 style="margin:12px 0 6px; font-size:13px;">Substitutions (${escHtml(data.differences.total_substitutions)} total, ${escHtml(data.differences.class_changed_substitutions)} class-changing)</h4><table><thead><tr><th>Pos (A→B)</th><th>Change</th><th>Property Class</th></tr></thead><tbody>${subRows}</tbody></table>` : "");
+      }
+      if (ucAlignmentWrap && data.alignment_or_mapping && data.alignment_or_mapping.aligned_a) {
+        ucAlignmentWrap.style.display = "block";
+        ucAlignmentWrap.innerHTML = `<h4 style="margin:0 0 6px; font-size:13px;">Pairwise Protein Alignment</h4>` + ucRenderAlignmentText(data.alignment_or_mapping);
+      }
+    } else if (data.entity_type === "molecule") {
+      if (ucDeltaCards) {
+        ucDeltaCards.innerHTML =
+          ucDeltaCardHtml("Formula A vs B", sd.formulas_equal ? "Match" : "Differ", `${sd.formula_a || "—"} vs ${sd.formula_b || "—"}`) +
+          ucDeltaCardHtml("Atoms Δ", ucFmtSigned(sd.atom_count_delta), `${sd.atom_count_a ?? "—"} vs ${sd.atom_count_b ?? "—"}`) +
+          ucDeltaCardHtml("Bonds Δ", ucFmtSigned(sd.bond_count_delta), `${sd.bond_count_a ?? "—"} vs ${sd.bond_count_b ?? "—"}`) +
+          ucDeltaCardHtml("Approx MW Δ", ucFmtSigned(sd.approx_mw_delta, " g/mol"), `${sd.approx_mw_a ?? "—"} vs ${sd.approx_mw_b ?? "—"}`) +
+          ucDeltaCardHtml("Tanimoto", "Not computed", "No fingerprint library");
+      }
+      if (ucNotesBox) {
+        ucNotesBox.style.display = "block";
+        ucNotesBox.innerHTML = `<strong>Honesty Note:</strong> ${escHtml(sd.tanimoto_note || "Fingerprint Tanimoto similarity is not computed.")}`;
+      }
+      const elRows = ((data.differences && data.differences.element_table) || []).map((e) =>
+        `<tr><td class="mono"><strong>${escHtml(e.element)}</strong></td><td>${escHtml(e.count_a)}</td><td>${escHtml(e.count_b)}</td><td>${escHtml(ucFmtSigned(e.delta))}</td></tr>`
+      ).join("");
+      const spanA = sd.span_xyz_a ? sd.span_xyz_a.join(" × ") + " Å" : "—";
+      const spanB = sd.span_xyz_b ? sd.span_xyz_b.join(" × ") + " Å" : "—";
+      if (ucDiffTableWrap) {
+        ucDiffTableWrap.innerHTML =
+          `<div style="font-size:12px; color:#475569; margin-bottom:6px;">Bounding-box span: <strong>${escHtml(spanA)}</strong> vs <strong>${escHtml(spanB)}</strong></div>` +
+          `<table><thead><tr><th>Element</th><th>${escHtml(idA)}</th><th>${escHtml(idB)}</th><th>Delta (B − A)</th></tr></thead><tbody>${elRows}</tbody></table>`;
+      }
+      const mapA = data.alignment_or_mapping && data.alignment_or_mapping.a;
+      const mapB = data.alignment_or_mapping && data.alignment_or_mapping.b;
+      if (mapA && mapB && mapA.has_coordinates && mapB.has_coordinates && ucLastRawA && ucLastRawB) {
+        ucRenderDual3D(ucLastRawA, mapA.format, ucLastRawB, mapB.format, idA, idB);
+      }
+    } else if (data.entity_type === "structure") {
+      const rmsdTxt = sd.ca_rmsd_angstrom !== null && sd.ca_rmsd_angstrom !== undefined
+        ? `${sd.ca_rmsd_angstrom} Å`
+        : "Unavailable";
+      const rmsdSub = sd.superposed_atom_count
+        ? `${sd.superposed_atom_count} ${sd.superposed_atom_type} pairs`
+        : (sd.rmsd_note || "");
+      if (ucDeltaCards) {
+        ucDeltaCards.innerHTML =
+          ucDeltaCardHtml(`${sd.superposed_atom_type || "CA"} RMSD`, rmsdTxt, rmsdSub) +
+          ucDeltaCardHtml("Chain Identity", sd.chain_sequence_identity != null ? `${sd.chain_sequence_identity}%` : "—", `Chain ${data.parameters.chain_a || "—"} vs ${data.parameters.chain_b || "—"}`) +
+          ucDeltaCardHtml("Resolution Δ", sd.resolution_delta_angstrom != null ? ucFmtSigned(sd.resolution_delta_angstrom, " Å") : "—", `${sd.resolution_a_angstrom ?? "—"} vs ${sd.resolution_b_angstrom ?? "—"} Å`) +
+          ucDeltaCardHtml("Residues Δ", ucFmtSigned(sd.total_residues_delta), `${sd.total_residues_a} vs ${sd.total_residues_b}`) +
+          ucDeltaCardHtml("Disulfides Δ", ucFmtSigned(sd.disulfide_count_delta), `${sd.disulfide_count_a} vs ${sd.disulfide_count_b}`) +
+          ucDeltaCardHtml("Waters Δ", ucFmtSigned(sd.water_count_delta), `${sd.water_count_a} vs ${sd.water_count_b}`);
+      }
+      if (ucNotesBox) {
+        ucNotesBox.style.display = "block";
+        ucNotesBox.innerHTML = `<strong>RMSD Note:</strong> ${escHtml(sd.rmsd_note || "—")}`;
+      }
+      const shLigs = ((data.shared && data.shared.ligands_and_ions) || []).join(", ") || "None";
+      const unA = ((data.differences && data.differences.unique_ligands_a) || []).join(", ") || "None";
+      const unB = ((data.differences && data.differences.unique_ligands_b) || []).join(", ") || "None";
+      if (ucDiffTableWrap) {
+        ucDiffTableWrap.innerHTML =
+          `<table><thead><tr><th>Property</th><th>${escHtml(idA)}</th><th>${escHtml(idB)}</th><th>Delta</th></tr></thead><tbody>` +
+          `<tr><td>Method</td><td>${escHtml(sd.method_a)}</td><td>${escHtml(sd.method_b)}</td><td>—</td></tr>` +
+          `<tr><td>Chains</td><td>${escHtml(sd.chain_count_a)} (${escHtml((sd.chain_types_a || []).join(", "))})</td><td>${escHtml(sd.chain_count_b)} (${escHtml((sd.chain_types_b || []).join(", "))})</td><td>${escHtml(ucFmtSigned(sd.chain_count_delta))}</td></tr>` +
+          `<tr><td>Total Atoms</td><td>${escHtml(sd.total_atoms_a)}</td><td>${escHtml(sd.total_atoms_b)}</td><td>${escHtml(ucFmtSigned(sd.total_atoms_delta))}</td></tr>` +
+          `<tr><td>Disulfide Bonds</td><td>${escHtml(sd.disulfide_count_a)}</td><td>${escHtml(sd.disulfide_count_b)}</td><td>${escHtml(ucFmtSigned(sd.disulfide_count_delta))}</td></tr>` +
+          `<tr><td>Numbering Gaps</td><td>${escHtml(sd.gap_count_a)}</td><td>${escHtml(sd.gap_count_b)}</td><td>${escHtml(ucFmtSigned(sd.gap_count_delta))}</td></tr>` +
+          `<tr><td>Shared Ligands/Ions</td><td colspan="3">${escHtml(shLigs)}</td></tr>` +
+          `<tr><td>Unique to ${escHtml(idA)}</td><td colspan="3">${escHtml(unA)}</td></tr>` +
+          `<tr><td>Unique to ${escHtml(idB)}</td><td colspan="3">${escHtml(unB)}</td></tr>` +
+          `</tbody></table>`;
+      }
+      if (ucAlignmentWrap && data.alignment_or_mapping && data.alignment_or_mapping.aligned_a) {
+        ucAlignmentWrap.style.display = "block";
+        ucAlignmentWrap.innerHTML = `<h4 style="margin:0 0 6px; font-size:13px;">Chain Sequence Alignment</h4>` + ucRenderAlignmentText(data.alignment_or_mapping);
+      }
+      if (ucLastRawA && ucLastRawB) {
+        ucRenderDual3D(ucLastRawA, sd.format_a || "pdb", ucLastRawB, sd.format_b || "pdb", idA, idB);
+      }
+    }
+
+    if (ucProvenanceBox) {
+      const assumHtml = (data.assumptions || []).map((a) => `<li>${escHtml(a)}</li>`).join("");
+      ucProvenanceBox.innerHTML =
+        `<div class="mono" style="font-size:11px; margin-bottom:6px;">` +
+        `Side A SHA-256: ${escHtml((data.inputs && data.inputs.a && data.inputs.a.sha256) || "—")}<br>` +
+        `Side B SHA-256: ${escHtml((data.inputs && data.inputs.b && data.inputs.b.sha256) || "—")}` +
+        `</div>` +
+        `<strong>Assumptions:</strong><ul style="margin:4px 0 8px; padding-left:18px;">${assumHtml}</ul>` +
+        `<strong>Limitations:</strong> ${escHtml(data.limitations || "—")}`;
+    }
+  }
+
+  async function ucLoadSamplePair() {
+    if (ucError) ucError.textContent = "";
+    if (ucStatus) ucStatus.textContent = "Loading sample pair...";
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/compare/samples/${encodeURIComponent(ucEntityType)}`);
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (ucError) ucError.textContent = data.detail || "Could not load sample pair.";
+        if (ucStatus) ucStatus.textContent = "";
+        return;
+      }
+      if (ucTextAInput) ucTextAInput.value = (data.a && data.a.content) || "";
+      if (ucTextBInput) ucTextBInput.value = (data.b && data.b.content) || "";
+      if (ucIdAInput) ucIdAInput.value = (data.a && data.a.id) || "A";
+      if (ucIdBInput) ucIdBInput.value = (data.b && data.b.id) || "B";
+      if (ucLibSelectA) ucLibSelectA.value = "";
+      if (ucLibSelectB) ucLibSelectB.value = "";
+      if (ucFileAInput) ucFileAInput.value = "";
+      if (ucFileBInput) ucFileBInput.value = "";
+      if (ucSampleNote) {
+        ucSampleNote.style.display = "block";
+        ucSampleNote.innerHTML = `${data.is_synthetic_fixture ? "<strong>Synthetic Fixture:</strong> " : "<strong>Bundled Sample:</strong> "}${escHtml(data.note || "")}`;
+      }
+      if (ucStatus) ucStatus.textContent = "Sample pair loaded. Click Run Universal Compare.";
+    } catch (err) {
+      if (ucError) ucError.textContent = `Sample load failed: ${err.message}`;
+      if (ucStatus) ucStatus.textContent = "";
+    }
+  }
+
+  async function ucRunCompare() {
+    if (ucError) ucError.textContent = "";
+    if (ucStatus) ucStatus.textContent = "Comparing...";
+    try {
+      const fd = new FormData();
+      fd.append("entity_type", ucEntityType);
+      if (ucIdAInput && ucIdAInput.value.trim()) fd.append("id_a", ucIdAInput.value.trim());
+      if (ucIdBInput && ucIdBInput.value.trim()) fd.append("id_b", ucIdBInput.value.trim());
+
+      const fileA = ucFileAInput && ucFileAInput.files && ucFileAInput.files[0];
+      const fileB = ucFileBInput && ucFileBInput.files && ucFileBInput.files[0];
+      const libA = ucLibSelectA && ucLibSelectA.value;
+      const libB = ucLibSelectB && ucLibSelectB.value;
+      const txtA = ucTextAInput ? ucTextAInput.value : "";
+      const txtB = ucTextBInput ? ucTextBInput.value : "";
+
+      ucLastRawA = txtA;
+      ucLastRawB = txtB;
+      if (fileA) {
+        fd.append("file_a", fileA);
+        ucLastRawA = await fileA.text();
+      } else if (libA) {
+        fd.append("library_id_a", libA);
+        const r = await fetch(`${API_URL}/api/v1/library/${encodeURIComponent(libA)}`);
+        if (r.ok) ucLastRawA = (await safeParseJson(r)).content_text || "";
+      } else if (txtA.trim()) {
+        fd.append("input_a", txtA);
+      }
+
+      if (fileB) {
+        fd.append("file_b", fileB);
+        ucLastRawB = await fileB.text();
+      } else if (libB) {
+        fd.append("library_id_b", libB);
+        const r = await fetch(`${API_URL}/api/v1/library/${encodeURIComponent(libB)}`);
+        if (r.ok) ucLastRawB = (await safeParseJson(r)).content_text || "";
+      } else if (txtB.trim()) {
+        fd.append("input_b", txtB);
+      }
+
+      if (ucSeqModeSelect) fd.append("mode", ucSeqModeSelect.value);
+      if (ucAllowTtoUChk) fd.append("allow_dna_to_rna", ucAllowTtoUChk.checked ? "true" : "false");
+      if (ucProteinPhInput && ucEntityType === "protein") fd.append("ph", ucProteinPhInput.value || "7.4");
+      if (ucChainAInput && ucChainAInput.value.trim()) fd.append("chain_a", ucChainAInput.value.trim());
+      if (ucChainBInput && ucChainBInput.value.trim()) fd.append("chain_b", ucChainBInput.value.trim());
+
+      const resp = await fetch(`${API_URL}/api/v1/compare/universal`, { method: "POST", body: fd });
+      const data = await safeParseJson(resp);
+      if (!resp.ok) {
+        if (ucError) ucError.textContent = data.detail || `Comparison failed (${resp.status}).`;
+        if (ucStatus) ucStatus.textContent = "";
+        return;
+      }
+      if (ucStatus) ucStatus.textContent = "Comparison complete.";
+      ucRenderResult(data);
+    } catch (err) {
+      if (ucError) ucError.textContent = `Comparison error: ${err.message}`;
+      if (ucStatus) ucStatus.textContent = "";
+    }
+  }
+
+  if (ucEntityPills) {
+    ucEntityPills.querySelectorAll(".uc-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ucEntityType = btn.dataset.entity || "dna";
+        ucSyncModeUI();
+        if (ucSampleNote) { ucSampleNote.style.display = "none"; ucSampleNote.textContent = ""; }
+        if (ucError) ucError.textContent = "";
+      });
+    });
+  }
+  if (ucLibShowAllChk) ucLibShowAllChk.addEventListener("change", ucPopulateLibDropdowns);
+  if (ucRefreshLibBtn) ucRefreshLibBtn.addEventListener("click", ucRefreshLibrary);
+  if (ucLoadSampleBtn) ucLoadSampleBtn.addEventListener("click", ucLoadSamplePair);
+  if (ucRunBtn) ucRunBtn.addEventListener("click", ucRunCompare);
+  if (uc3dStyleSelect) {
+    uc3dStyleSelect.addEventListener("change", () => {
+      if (ucLastResult && ["molecule", "structure"].includes(ucLastResult.entity_type) && ucLastRawA && ucLastRawB) {
+        const sd = ucLastResult.summary_deltas || {};
+        ucRenderDual3D(ucLastRawA, sd.format_a || "pdb", ucLastRawB, sd.format_b || "pdb", ucLastResult.inputs.a.id, ucLastResult.inputs.b.id);
+      }
+    });
+  }
+  if (uc3dResetBtn) {
+    uc3dResetBtn.addEventListener("click", () => {
+      if (ucViewerA) { ucViewerA.zoomTo(); ucViewerA.render(); }
+      if (ucViewerB) { ucViewerB.zoomTo(); ucViewerB.render(); }
+    });
+  }
+  if (ucExportJsonBtn) {
+    ucExportJsonBtn.addEventListener("click", () => {
+      if (!ucLastResult) return;
+      const a = (ucLastResult.inputs && ucLastResult.inputs.a && ucLastResult.inputs.a.id) || "A";
+      const b = (ucLastResult.inputs && ucLastResult.inputs.b && ucLastResult.inputs.b.id) || "B";
+      const safe = `sutra_compare_${ucLastResult.entity_type}_${a}_vs_${b}.json`.replace(/[^a-zA-Z0-9._-]/g, "_");
+      downloadBlob(new Blob([JSON.stringify(ucLastResult, null, 2)], { type: "application/json" }), safe);
+    });
+  }
+  ucSyncModeUI();
 
   // =========================================================================
   // 9. Application Initialization

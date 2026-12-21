@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Response
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -1997,6 +1997,262 @@ def db_cache_clear_endpoint() -> dict:
 
     deleted = get_default_cache().clear()
     return {"status": "cleared", "deleted_entries": deleted}
+
+
+# =========================================================================
+# M-UNIVERSAL-COMPARE: Unified DNA/RNA/Protein/Molecule/Structure Compare
+# =========================================================================
+
+_SYNTHETIC_SMALL_MOL_SALICYLIC_SDF = """Salicylic-Acid-Synthetic-Fixture
+  SUTRA   3D Synthetic Test Fixture (non-experimental)
+
+ 10 10  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3900    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0850    1.2040    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3900    2.4080    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    2.4080    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6950    1.2040    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.1300   -1.2800    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5300   -2.3400    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    3.4700   -1.2200    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.7200   -1.1800    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  2  0  0  0  0
+  2  3  1  0  0  0  0
+  3  4  2  0  0  0  0
+  4  5  1  0  0  0  0
+  5  6  2  0  0  0  0
+  6  1  1  0  0  0  0
+  2  7  1  0  0  0  0
+  7  8  2  0  0  0  0
+  7  9  1  0  0  0  0
+  1 10  1  0  0  0  0
+M  END
+> <NOTE>
+Synthetic minimal salicylic-acid-like heavy-atom SDF fixture (not experimentally solved).
+
+$$$$
+"""
+
+
+def _make_shifted_pdb_fixture(raw_pdb: str, dx: float = 0.0, dy: float = 0.0, dz: float = 0.0, perturb_last: float = 0.0) -> str:
+    """Create a clearly labeled synthetic variant PDB by offsetting coordinates."""
+    lines = []
+    seen_per_chain: dict[str, int] = {}
+    for ln in raw_pdb.splitlines():
+        if ln.startswith("TITLE"):
+            lines.append("TITLE     SYNTHETIC PERTURBED FIXTURE FOR OFFLINE COMPARE DEMO (NON-EXPERIMENTAL)")
+            continue
+        if ln.startswith(("ATOM  ", "HETATM")) and len(ln) >= 54:
+            is_poly = ln.startswith("ATOM  ")
+            ch = ln[21:22]
+            if is_poly:
+                seen_per_chain[ch] = seen_per_chain.get(ch, 0) + 1
+            try:
+                x = float(ln[30:38]) + dx
+                y = float(ln[38:46]) + dy
+                z = float(ln[46:54]) + dz
+                if perturb_last and is_poly and seen_per_chain.get(ch, 0) >= 6:
+                    x += perturb_last
+                    y += perturb_last * 0.6 * (1 if seen_per_chain[ch] % 2 == 0 else -1)
+                lines.append(f"{ln[:30]}{x:8.3f}{y:8.3f}{z:8.3f}{ln[54:]}")
+                continue
+            except ValueError:
+                pass
+        lines.append(ln)
+    return "\n".join(lines) + "\n"
+
+
+@app.get("/api/v1/compare/samples/{entity_type}")
+def get_universal_compare_samples_endpoint(entity_type: str) -> dict:
+    """Return small offline sample pairs for Universal Compare (never fabricated experimental PDBs)."""
+    et = (entity_type or "").strip().lower()
+    sample_dir = Path(__file__).resolve().parent.parent / "sample_data"
+
+    if et == "dna":
+        human = (sample_dir / "insulin_NM_000207.fasta").read_text(encoding="utf-8")
+        mouse = (sample_dir / "mouse_insulin_NM_008387.fasta").read_text(encoding="utf-8")
+        return {
+            "entity_type": "dna",
+            "is_synthetic_fixture": False,
+            "note": "Real NCBI RefSeq human vs. mouse insulin mRNA/cDNA FASTA records bundled in sample_data/.",
+            "a": {"id": "NM_000207.3", "label": "Human Insulin (NM_000207.3)", "content": human},
+            "b": {"id": "NM_008387.5", "label": "Mouse Insulin (NM_008387.5)", "content": mouse},
+        }
+    if et == "rna":
+        human = (sample_dir / "insulin_NM_000207.fasta").read_text(encoding="utf-8")
+        mouse = (sample_dir / "mouse_insulin_NM_008387.fasta").read_text(encoding="utf-8")
+        # Convert coding T->U for RNA display, keeping CDS snippet concise
+        h_seq = "".join(ln.strip() for ln in human.splitlines() if ln.strip() and not ln.startswith(">"))[:150].upper().replace("T", "U")
+        m_seq = "".join(ln.strip() for ln in mouse.splitlines() if ln.strip() and not ln.startswith(">"))[:150].upper().replace("T", "U")
+        return {
+            "entity_type": "rna",
+            "is_synthetic_fixture": False,
+            "note": "First 150 nt of human vs. mouse insulin transcripts (T converted to U).",
+            "a": {"id": "INS_HUMAN_RNA_150", "label": "Human INS RNA (5' 150 nt)", "content": f">INS_HUMAN_RNA_150\n{h_seq}\n"},
+            "b": {"id": "INS_MOUSE_RNA_150", "label": "Mouse Ins2 RNA (5' 150 nt)", "content": f">INS_MOUSE_RNA_150\n{m_seq}\n"},
+        }
+    if et == "protein":
+        from protein.translator import translate
+        human_wt = (
+            "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKT"
+            "RREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN"
+        )
+        # Known illustrative B24 Phe->Ser missense substitution (insulin Wakayama-like motif example)
+        human_mut = (
+            "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFSYTPKT"
+            "RREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN"
+        )
+        _ = translate  # preserve module availability check
+        return {
+            "entity_type": "protein",
+            "is_synthetic_fixture": False,
+            "note": "Human preproinsulin WT (P01308 sequence) vs. illustrative single missense variant (F48S / B24 F->S).",
+            "a": {"id": "INS_WT_P01308", "label": "Human Preproinsulin (WT)", "content": f">INS_WT_P01308\n{human_wt}\n"},
+            "b": {"id": "INS_F48S_VAR", "label": "Human Preproinsulin (F48S variant)", "content": f">INS_F48S_VAR\n{human_mut}\n"},
+        }
+    if et == "molecule":
+        return {
+            "entity_type": "molecule",
+            "is_synthetic_fixture": True,
+            "note": "Synthetic minimal heavy-atom SDF fixtures (non-experimental) comparing aspirin-like vs. salicylic-acid-like scaffolds.",
+            "a": {"id": "aspirin_fixture.sdf", "label": "Aspirin-like Fixture (SDF)", "content": _SYNTHETIC_SMALL_MOL_SDF},
+            "b": {"id": "salicylic_fixture.sdf", "label": "Salicylic-acid-like Fixture (SDF)", "content": _SYNTHETIC_SMALL_MOL_SALICYLIC_SDF},
+        }
+    if et == "structure":
+        base_pdb = (sample_dir / "sample_insulin_b_chain_mini.pdb").read_text(encoding="utf-8")
+        shifted_pdb = _make_shifted_pdb_fixture(base_pdb, dx=3.5, dy=-2.0, dz=1.2, perturb_last=1.4)
+        return {
+            "entity_type": "structure",
+            "is_synthetic_fixture": True,
+            "note": "Minimal synthetic PDB test fixture vs. a synthetic translated/locally-perturbed copy (NOT experimental PDB coordinates).",
+            "a": {"id": "sample_mini_ref.pdb", "label": "Synthetic Mini PDB (Reference)", "content": base_pdb},
+            "b": {"id": "sample_mini_perturbed.pdb", "label": "Synthetic Mini PDB (Shifted + Perturbed)", "content": shifted_pdb},
+        }
+
+    raise HTTPException(
+        status_code=400,
+        detail=f"Unknown entity_type '{entity_type}'. Expected dna, rna, protein, molecule, or structure.",
+    )
+
+
+@app.post("/api/v1/compare/universal")
+async def compare_universal_endpoint(request: Request) -> dict:
+    """Unified comparison endpoint for DNA, RNA, Protein, Small Molecule, and 3D Structure.
+
+    Accepts either:
+      - ``application/json`` body with ``entity_type``, ``input_a``/``input_b`` or ``library_id_a``/``library_id_b``
+      - ``multipart/form-data`` with ``entity_type``, raw fields, uploaded ``file_a``/``file_b``, or ``library_id_a``/``library_id_b``
+    """
+    from comparison.universal import compare_universal
+    from databases.store import DatasetNotFoundError, get_default_store
+
+    ctype = (request.headers.get("content-type") or "").lower()
+    entity_type = ""
+    raw_a: Optional[str] = None
+    raw_b: Optional[str] = None
+    id_a = "A"
+    id_b = "B"
+    lib_id_a: Optional[str] = None
+    lib_id_b: Optional[str] = None
+    params: dict[str, Any] = {}
+
+    if "application/json" in ctype:
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid JSON payload: {exc}") from exc
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="Request JSON body must be an object.")
+        entity_type = str(body.get("entity_type") or "")
+        raw_a = body.get("input_a")
+        raw_b = body.get("input_b")
+        id_a = str(body.get("id_a") or "A")
+        id_b = str(body.get("id_b") or "B")
+        lib_id_a = body.get("library_id_a")
+        lib_id_b = body.get("library_id_b")
+        if isinstance(body.get("parameters"), dict):
+            params.update(body["parameters"])
+        for k in ("mode", "allow_dna_to_rna", "ph", "chain_a", "chain_b", "match_score", "mismatch_score", "gap_open", "gap_extend"):
+            if k in body and body[k] is not None:
+                params[k] = body[k]
+    else:
+        form = await request.form()
+        entity_type = str(form.get("entity_type") or "")
+        id_a = str(form.get("id_a") or "A")
+        id_b = str(form.get("id_b") or "B")
+        lib_id_a = str(form.get("library_id_a") or "").strip() or None
+        lib_id_b = str(form.get("library_id_b") or "").strip() or None
+
+        file_a = form.get("file_a")
+        file_b = form.get("file_b")
+        if hasattr(file_a, "read") and getattr(file_a, "filename", None):
+            data_a = await _read_upload_bounded(file_a)  # type: ignore[arg-type]
+            raw_a = data_a.decode("utf-8-sig", errors="replace")
+            if id_a == "A":
+                id_a = _sanitize_upload_filename(file_a.filename, fallback="A")
+        elif form.get("input_a"):
+            raw_a = str(form.get("input_a"))
+
+        if hasattr(file_b, "read") and getattr(file_b, "filename", None):
+            data_b = await _read_upload_bounded(file_b)  # type: ignore[arg-type]
+            raw_b = data_b.decode("utf-8-sig", errors="replace")
+            if id_b == "B":
+                id_b = _sanitize_upload_filename(file_b.filename, fallback="B")
+        elif form.get("input_b"):
+            raw_b = str(form.get("input_b"))
+
+        if form.get("mode"):
+            params["mode"] = str(form.get("mode"))
+        if form.get("allow_dna_to_rna") is not None:
+            params["allow_dna_to_rna"] = str(form.get("allow_dna_to_rna")).lower() not in ("false", "0", "no")
+        if form.get("ph"):
+            try:
+                params["ph"] = float(str(form.get("ph")))
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="ph must be a number.") from exc
+        if form.get("chain_a"):
+            params["chain_a"] = str(form.get("chain_a"))
+        if form.get("chain_b"):
+            params["chain_b"] = str(form.get("chain_b"))
+
+    # Resolve Data Library IDs when provided
+    store = None
+    if lib_id_a:
+        store = store or get_default_store()
+        try:
+            ds_a = store.get_dataset(lib_id_a)
+            raw_a = ds_a["content_text"]
+            if id_a == "A":
+                id_a = ds_a.get("accession") or ds_a.get("label") or lib_id_a
+        except DatasetNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=f"Library item A not found: {exc}") from exc
+    if lib_id_b:
+        store = store or get_default_store()
+        try:
+            ds_b = store.get_dataset(lib_id_b)
+            raw_b = ds_b["content_text"]
+            if id_b == "B":
+                id_b = ds_b.get("accession") or ds_b.get("label") or lib_id_b
+        except DatasetNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=f"Library item B not found: {exc}") from exc
+
+    if raw_a is None or not str(raw_a).strip():
+        raise HTTPException(status_code=400, detail="Side A input is required (input_a, file_a, or library_id_a).")
+    if raw_b is None or not str(raw_b).strip():
+        raise HTTPException(status_code=400, detail="Side B input is required (input_b, file_b, or library_id_b).")
+
+    try:
+        return compare_universal(
+            entity_type=entity_type,
+            input_a=str(raw_a),
+            input_b=str(raw_b),
+            id_a=id_a,
+            id_b=id_b,
+            parameters=params,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)

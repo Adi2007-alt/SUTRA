@@ -2,11 +2,11 @@
 
 **SŪTRA** (*A ZORO Project*) is a local-first, scientifically honest computational biology and bioinformatics platform combining sequence analysis, DNA damage & repair simulation, molecular bench tools (restriction digest, virtual gel, primers, genome track), protein/3D structure sync, pathways & knowledge graph, universal formats & Read QC, reproducible reporting, project archives, a full CLI, and a deterministic retrieval-grounded biology assistant.
 
-- **Release:** `v1.0.1`
-- **Service Worker Cache:** `sutra-app-shell-v30`
-- **API Surface:** `89` `/api/v1/*` routes (all registered ahead of static mounts)
-- **Architecture:** `15` pure-Python engine packages with `0` web-framework imports (`fastapi`, `starlette`, `uvicorn` strictly isolated in `api/`)
-- **Verification:** `504 passed, 1 warning` (`pytest tests/`) + `node --check frontend/app.js` + `python scripts/audit_sutra.py`
+- **Release:** `v1.4.0`
+- **Service Worker Cache:** `sutra-app-shell-v34`
+- **API Surface:** `113` `/api/v1/*` routes (all registered ahead of static mounts)
+- **Architecture:** `16` pure-Python engine packages with `0` web-framework imports (`fastapi`, `starlette`, `uvicorn` strictly isolated in `api/`)
+- **Verification:** `522 passed, 1 warning` (`pytest tests/`) + `node --check frontend/app.js` + `python scripts/audit_sutra.py`
 
 > **Scientific Honesty & Non-Clinical Notice:** SŪTRA explicitly tags results as `computed`, `database_retrieved`, `experimental`, `predicted`, `curated_educational`, `locally_edited`, `conceptual_animation`, `educational_simulation`, `conceptual_gel_estimate`, `lightweight_distance_tree`, or `heuristic`. It is **not** a clinical diagnostic device and does not claim pathogenicity, wet-lab binding specificity, full thermodynamic MD, or LLM-generated biological authority.
 
@@ -21,17 +21,18 @@
 |  Protein | Structure 3D | Pathways | Reports/QC/Ask | Projects | Data |
 +-----------------------------------------------------------------------+
                                    |
-                         HTTP /api/v1/* (89 routes)
+                         HTTP /api/v1/* (113 routes)
                                    |
 +-----------------------------------------------------------------------+
 |  Web Layer: api/main.py (FastAPI + static mount AFTER all API routes) |
 +-----------------------------------------------------------------------+
                                    |
 +-----------------------------------------------------------------------+
-|  15 Pure-Python Engine Packages (0 FastAPI/Starlette/Uvicorn imports) |
+|  16 Pure-Python Engine Packages (0 FastAPI/Starlette/Uvicorn imports) |
 |  core/      file_io/      dna/         rna/          mutation/        |
 |  damage/    biology/      knowledge/   protein/      comparison/      |
 |  structure/ databases/    visualization/ reporting/  assistant/       |
+|  stats/                                                               |
 +-----------------------------------------------------------------------+
 ```
 
@@ -79,25 +80,26 @@ cat input.fasta | python main.py stats - --json
 
 ---
 
-## Pure-Python Engine Modules (15 Packages)
+## Pure-Python Engine Modules (16 Packages)
 
 | Package | Responsibility |
 | --- | --- |
-| `core/` | `Sequence`, `Dataset`, `Workspace`, `PluginRegistry`, `ProjectStore` (SQLite), `jobs`, `workflows`, `benchmark`, `r_bridge`, `cli`, `version` |
+| `core/` | `Sequence`, `Dataset`, `Workspace`, `PluginRegistry`, `ProjectStore` (SQLite WAL), `RunVersionStore` (`v1->v2->v3` diff), `WorkflowStore` (persistent CRUD), `jobs`, `workflows`, `benchmark`, `r_bridge`, `cli`, `version` |
 | `file_io/` | FASTA, FASTQ + Read QC, GenBank, EMBL, GFF/GFF3/GTF, BED (0→1-based), VCF (+ Mutation Lab handoff), SAM summary, XXE-guarded XML, safe YAML subset, bomb/Tar-Slip-guarded `.gz`/`.tar.gz`, built-in plugin auto-detector |
-| `dna/` | Composition, stats, reverse complement, 6-frame ORFs, conceptual replication fork, 24-enzyme restriction digest & virtual gel, primer QC & pair designer |
+| `dna/` | Composition, stats, reverse complement, 6-frame ORFs, conceptual replication fork, 24-enzyme restriction digest & virtual gel, primer QC & pair designer, Motif Lab (`dna/motifs.py`: exact/IUPAC/ReDoS-safe regex, CpG heuristic, repeats) |
 | `rna/` | Transcription, translation across NCBI genetic codes, splicing/isoforms, 7-class ncRNA & tRNA anticodon lookup |
 | `mutation/` | Wildtype vs. Mutant DNA→RNA→Protein consequence classification (non-clinical) |
 | `damage/` | 10-type DNA damage catalog & BER/NER/MMR/DSB educational repair simulator |
 | `biology/` | Prokaryotic/animal/plant cell maps & 5 model organisms |
-| `knowledge/` | 4 curated pathways, typed Biological Knowledge Graph (BFS trace/search), Biological Story generator |
-| `protein/` | Molecular weight, pI, charge, GRAVY, extinction coefficient, residue composition |
-| `comparison/` | Pairwise alignment, universal entity compare, lightweight star MSA, UPGMA/NJ phylogeny (`lightweight_distance_tree`) |
-| `structure/` | PDB/mmCIF/SDF/MOL2/XYZ parsing, non-destructive editing, Å measurements, sequence-to-structure mapping, bio explanations, GIF export |
-| `databases/` | NCBI, UniProt, RCSB PDB, PubChem/ChEBI/Rhea universal search, SQLite cache, fetch history & unified data library |
+| `knowledge/` | 4 curated pathways, typed Biological Knowledge Graph (BFS trace/search), Biological Story generator, Interactive Learning scenarios & quiz (`knowledge/learning.py`) |
+| `protein/` | Molecular weight, pI, charge, GRAVY, extinction coefficient, residue composition, heuristic PROSITE-style motifs/TM window/low-complexity/signal hint (`protein/motifs.py`) |
+| `comparison/` | Pairwise alignment, universal entity compare, bounded pairwise dot-plot (`comparison/dotplot.py`), lightweight star MSA, UPGMA/NJ phylogeny (`lightweight_distance_tree`) |
+| `structure/` | PDB/mmCIF/SDF/MOL2/XYZ parsing, non-destructive editing, Å measurements, heavy-atom binding contacts (`structure/contacts.py`), sequence-to-structure mapping, bio explanations, GIF export |
+| `databases/` | NCBI, UniProt, RCSB PDB, PubChem/ChEBI/Rhea universal search, SQLite WAL cache, fetch history & unified data library |
 | `visualization/` | Matplotlib chart helpers |
 | `reporting/` | Multi-format Report Center & lossless archive generator/importer |
 | `assistant/` | Deterministic zero-network retrieval-grounded Q&A (`local_grounded_retrieval`) + disabled-by-default BYO-LLM provider interface |
+| `stats/` | NumPy/Pandas descriptive stats, Pearson/Spearman correlation, OLS regression, Welch's t-test + permutation test, chi-square, and exploratory Omics lab (SVD PCA, deterministic k-means, exact BH-FDR DE volcano/heatmap) |
 
 ---
 

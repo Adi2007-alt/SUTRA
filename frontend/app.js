@@ -11431,6 +11431,257 @@
     }
     initV130Features();
 
+    // =====================================================================
+    // v1.4.0: Persistent Workflows CRUD, Learning Lab & Accessibility
+    // =====================================================================
+    function initV140Features() {
+      // --- 1. Persistent Workflows CRUD + Progress Bar ---
+      function updateWfProgress(done, total, elapsedMs, labelOverride) {
+        const card = document.getElementById("wfProgressCard");
+        const lbl = document.getElementById("wfProgressLabel");
+        const eta = document.getElementById("wfProgressEta");
+        const bar = document.getElementById("wfProgressBar");
+        if (!card) return;
+        card.style.display = "block";
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        if (lbl) lbl.textContent = labelOverride || `Step ${done} / ${total} (${pct}%)`;
+        if (bar) bar.style.width = `${pct}%`;
+        if (eta) {
+          if (done >= total && total > 0) {
+            eta.textContent = `Completed in ${(elapsedMs / 1000).toFixed(2)}s`;
+          } else if (done > 0 && elapsedMs > 0) {
+            const est = ((elapsedMs / done) * (total - done)) / 1000;
+            eta.textContent = `ETA ~${est.toFixed(1)}s`;
+          } else {
+            eta.textContent = "Calculating...";
+          }
+        }
+      }
+
+      async function refreshSavedWorkflows() {
+        const listEl = document.getElementById("wfSavedList");
+        const stEl = document.getElementById("wfSavedStatus");
+        if (!listEl) return;
+        try {
+          const res = await fetch(`${API_URL}/api/v1/workflows/saved`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const wfs = data.workflows || [];
+          if (!wfs.length) {
+            listEl.innerHTML = `<div style="font-size:12px;color:#64748b;">No saved workflows yet.</div>`;
+            return;
+          }
+          listEl.innerHTML = `<table style="width:100%;font-size:12px;"><thead><tr><th>Name</th><th>Steps</th><th>Runs</th><th>Actions</th></tr></thead><tbody>` +
+            wfs.map((w) => `<tr>
+              <td><strong>${escHtml(w.name)}</strong><div style="font-size:10.5px;color:#64748b;">${escHtml(w.description || "")}</div></td>
+              <td>${(w.steps || []).length}</td>
+              <td>${w.run_count || 0}</td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="export-btn wf-act-rerun" data-wf-id="${escHtml(w.wf_id)}" style="font-size:10.5px;padding:3px 6px;">Rerun</button>
+                <button type="button" class="export-btn wf-act-dup" data-wf-id="${escHtml(w.wf_id)}" style="font-size:10.5px;padding:3px 6px;">Duplicate</button>
+                <button type="button" class="export-btn wf-act-exp" data-wf-idx="${escHtml(w.wf_id)}" style="font-size:10.5px;padding:3px 6px;">Export</button>
+                <button type="button" class="export-btn wf-act-del" data-wf-id="${escHtml(w.wf_id)}" style="font-size:10.5px;padding:3px 6px;color:#b91c1c;">Delete</button>
+              </td>
+            </tr>`).join("") + `</tbody></table>`;
+
+          const byId = new Map(wfs.map((w) => [w.wf_id, w]));
+          listEl.querySelectorAll(".wf-act-rerun").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = btn.getAttribute("data-wf-id");
+              const wf = byId.get(id);
+              const t0 = performance.now();
+              const stepCount = (wf?.steps || []).length || 1;
+              updateWfProgress(0, stepCount, 0);
+              try {
+                const r = await fetch(`${API_URL}/api/v1/workflows/saved/${encodeURIComponent(id)}/rerun`, { method: "POST" });
+                const d = await r.json();
+                if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+                updateWfProgress(d.completed_steps || stepCount, d.total_steps || stepCount, performance.now() - t0);
+                const out = document.getElementById("wfRunOutput");
+                if (out) out.innerHTML = `<pre class="mono" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px;overflow:auto;max-height:220px;">${escHtml(JSON.stringify(d.outputs || d, null, 2))}</pre>`;
+                refreshSavedWorkflows();
+              } catch (e) {
+                if (stEl) stEl.textContent = "Rerun error: " + (e.message || e);
+              }
+            });
+          });
+          listEl.querySelectorAll(".wf-act-dup").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = btn.getAttribute("data-wf-id");
+              const r = await fetch(`${API_URL}/api/v1/workflows/saved/${encodeURIComponent(id)}/duplicate`, { method: "POST" });
+              if (r.ok) { if (stEl) stEl.textContent = "Duplicated workflow."; refreshSavedWorkflows(); }
+            });
+          });
+          listEl.querySelectorAll(".wf-act-del").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = btn.getAttribute("data-wf-id");
+              const r = await fetch(`${API_URL}/api/v1/workflows/saved/${encodeURIComponent(id)}`, { method: "DELETE" });
+              if (r.ok) { if (stEl) stEl.textContent = "Deleted workflow."; refreshSavedWorkflows(); }
+            });
+          });
+          listEl.querySelectorAll(".wf-act-exp").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const wf = byId.get(btn.getAttribute("data-wf-idx"));
+              if (!wf) return;
+              const blob = new Blob([JSON.stringify(wf, null, 2)], { type: "application/json" });
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = `sutra_workflow_${wf.wf_id}.json`;
+              a.click();
+            });
+          });
+        } catch (e) {
+          if (stEl) stEl.textContent = "Error: " + (e.message || e);
+        }
+      }
+
+      document.querySelector('[data-rep-sub="workflows"]')?.addEventListener("click", refreshSavedWorkflows);
+      document.getElementById("wfSavedRefreshBtn")?.addEventListener("click", refreshSavedWorkflows);
+      document.getElementById("wfSaveBtn")?.addEventListener("click", async () => {
+        const stEl = document.getElementById("wfSavedStatus");
+        const name = (document.getElementById("wfSaveNameInput")?.value || "").trim();
+        const description = (document.getElementById("wfSaveDescInput")?.value || "").trim();
+        let steps = [];
+        try {
+          steps = JSON.parse(document.getElementById("wfSaveStepsInput")?.value || "[]");
+        } catch (_) {
+          if (stEl) stEl.textContent = "Steps must be valid JSON array.";
+          return;
+        }
+        try {
+          const r = await fetch(`${API_URL}/api/v1/workflows/saved`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, description, steps }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+          if (stEl) stEl.textContent = `Saved '${d.name}'.`;
+          refreshSavedWorkflows();
+        } catch (e) {
+          if (stEl) stEl.textContent = "Error: " + (e.message || e);
+        }
+      });
+      document.getElementById("wfImportFile")?.addEventListener("change", (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const stEl = document.getElementById("wfSavedStatus");
+          try {
+            const r = await fetch(`${API_URL}/api/v1/workflows/saved`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ raw_json: String(reader.result || "") }),
+            });
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+            if (stEl) stEl.textContent = `Imported '${d.name}'.`;
+            refreshSavedWorkflows();
+          } catch (e) {
+            if (stEl) stEl.textContent = "Import failed: " + (e.message || e);
+          }
+        };
+        reader.readAsText(f);
+      });
+      document.getElementById("clearWfSavedBtn")?.addEventListener("click", () => {
+        const out = document.getElementById("wfRunOutput"); if (out) out.innerHTML = "";
+        const card = document.getElementById("wfProgressCard"); if (card) card.style.display = "none";
+        const st = document.getElementById("wfSavedStatus"); if (st) st.textContent = "";
+      });
+
+      // --- 2. Interactive Learning Lab (lazy-loaded via fetchJsonCached) ---
+      let learnLoaded = false;
+      async function loadLearningLab() {
+        if (learnLoaded) return;
+        const scBox = document.getElementById("learnScenariosBox");
+        const qBox = document.getElementById("learnQuizBox");
+        if (!scBox || !qBox) return;
+        try {
+          const [scData, qData] = await Promise.all([
+            fetchJsonCached(`${API_URL}/api/v1/learning/scenarios`),
+            fetchJsonCached(`${API_URL}/api/v1/learning/quiz`),
+          ]);
+          learnLoaded = true;
+          scBox.innerHTML = (scData.scenarios || []).map((s) =>
+            `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font-size:12px;">
+              <strong style="color:#0f172a;">${escHtml(s.title)}</strong>
+              <p style="margin:4px 0;color:#334155;">${escHtml(s.summary)}</p>
+              <div style="font-size:11px;color:#0369a1;margin-bottom:4px;">${escHtml(s.grounded_fact)}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span class="prov-badge prov-curated">${escHtml(s.source_module)}</span>
+                <button type="button" class="export-btn learn-jump-btn" data-jump-view="${escHtml(s.try_in_view)}" style="font-size:10.5px;padding:2px 7px;">Try It</button>
+              </div>
+            </div>`
+          ).join("");
+          scBox.querySelectorAll(".learn-jump-btn").forEach((b) => {
+            b.addEventListener("click", () => switchView(b.getAttribute("data-jump-view") || "analysis"));
+          });
+          qBox.innerHTML = `<h4 style="margin:6px 0;font-size:13px;color:#1e3a8a;">Self-Check Quiz (${(qData.questions || []).length} grounded items)</h4>` +
+            (qData.questions || []).map((q, qi) =>
+              `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;">
+                <div style="font-weight:600;margin-bottom:4px;">${qi + 1}. ${escHtml(q.question)}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  ${(q.options || []).map((opt, oi) =>
+                    `<button type="button" class="export-btn quiz-opt-btn" data-qi="${qi}" data-oi="${oi}" data-ci="${q.correct_index}" style="font-size:11px;padding:3px 8px;">${escHtml(opt)}</button>`
+                  ).join("")}
+                </div>
+                <div class="quiz-fb" id="quizFb_${qi}" style="font-size:11px;margin-top:4px;color:#475569;"></div>
+              </div>`
+            ).join("");
+          qBox.querySelectorAll(".quiz-opt-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const qi = Number(btn.getAttribute("data-qi"));
+              const oi = Number(btn.getAttribute("data-oi"));
+              const ci = Number(btn.getAttribute("data-ci"));
+              const q = (qData.questions || [])[qi];
+              const fb = document.getElementById(`quizFb_${qi}`);
+              if (!fb || !q) return;
+              if (oi === ci) {
+                fb.style.color = "#15803d";
+                fb.textContent = `Correct! ${q.explanation} [${q.source_module}]`;
+              } else {
+                fb.style.color = "#b91c1c";
+                fb.textContent = `Not quite — try again. Hint: ${q.source_module}`;
+              }
+            });
+          });
+        } catch (e) {
+          scBox.innerHTML = `<div class="error-msg">${escHtml(e.message || e)}</div>`;
+        }
+      }
+      document.getElementById("learnLoadBtn")?.addEventListener("click", loadLearningLab);
+      document.getElementById("learningLabCard")?.addEventListener("toggle", (e) => {
+        if (e.currentTarget.open) loadLearningLab();
+      });
+
+      // --- 3. Accessibility: Escape closes Inspector & Ctrl+K + focus restore ---
+      let lastFocusBeforeOverlay = null;
+      const inspDrawer = document.getElementById("sutraInspectorDrawer");
+      const cmdBackdrop = document.getElementById("sutraCmdPalette");
+      document.addEventListener("keydown", (ev) => {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
+          lastFocusBeforeOverlay = document.activeElement;
+        }
+        if (ev.key === "Escape") {
+          let closed = false;
+          if (cmdBackdrop && cmdBackdrop.classList.contains("open")) {
+            document.getElementById("closeCmdPaletteBtn")?.click();
+            closed = true;
+          }
+          if (inspDrawer && inspDrawer.classList.contains("open")) {
+            document.getElementById("closeInspectorBtn")?.click();
+            closed = true;
+          }
+          if (closed && lastFocusBeforeOverlay && typeof lastFocusBeforeOverlay.focus === "function") {
+            try { lastFocusBeforeOverlay.focus(); } catch (_) {}
+            lastFocusBeforeOverlay = null;
+          }
+        }
+      });
+    }
+    initV140Features();
+
     // 2. Reference catalogs are lazy-loaded & cached on demand when tabs open
     // (Codons, Biology, Pathways, Databases, ncRNA).
 

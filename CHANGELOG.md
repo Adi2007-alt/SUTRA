@@ -3,6 +3,18 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.4.0] — 2026-12-22 (M-WORKFLOW-LEARN-A11Y-QA)
+
+### Added & Changed
+- **M-WORKFLOW-LEARN-A11Y-QA**:
+  - Extended `core/workflows.py` with `WorkflowStore` (SQLite WAL, `synchronous=NORMAL`, `busy_timeout=5000`, indexed): full persistent CRUD (`create`, `list`, `get`, `update`, `duplicate`, `delete`, `rerun`, schema-validated `import_workflow_json`).
+  - Added pure-Python `knowledge/learning.py`: curated `"What Happens If?"` scenarios and deterministic self-check quiz items derived directly from live SŪTRA engines (`protein.codon_table`, `protein.genetic_codes`, `damage.catalog`, `rna.splicing`, `dna.statistics`, `dna.restriction`, `biology`). Fixed real dict-key mismatches (`recognition_site`, `amino_acid_name`, `GeneticCodeTable.codon_map`, `Sequence` arg).
+  - Added FastAPI routes (top-level imports, ahead of `/`): `GET/POST /api/v1/workflows/saved`, `POST /api/v1/workflows/saved/{wf_id}/duplicate`, `PUT/DELETE /api/v1/workflows/saved/{wf_id}`, `POST /api/v1/workflows/saved/{wf_id}/rerun` (`no-store`), plus `GET /api/v1/learning/scenarios` and `GET /api/v1/learning/quiz` (`max-age=3600` + `lru_cache`).
+  - Updated frontend (`sw.js` -> `sutra-app-shell-v34`): Persistent Workflow Builder CRUD + Import/Export JSON + step progress bar (`Step X / N`, elapsed/measured ETA); Interactive Learning Lab card (`method-card-learn`, auto-hidden in Research mode, lazy-loaded via `fetchJsonCached`); accessibility pass (skip-to-content link, `aria-label` on close buttons, `Escape` closes Universal Inspector & `Ctrl+K` with focus restoration).
+  - Added `tests/test_workflows_learning_a11y.py`.
+  - Updated `README.md` accurately for SŪTRA `v1.4.0` (`113` `/api/v1/*` routes, `16` pure-Python engine packages, `522 passed, 1 warning`).
+  - Bumped `SUTRA_VERSION` to `1.4.0` and Service Worker to `sutra-app-shell-v34`.
+
 ## [1.3.0] — 2026-12-22 (M-STATS-OMICS-BRIDGES)
 
 ### Added & Changed

@@ -2366,6 +2366,7 @@
 </style>
 </head>
 <body>
+<a href="#viewAnalysis" class="sr-skip-link" style="position:absolute;left:-9999px;top:0;z-index:9999;background:#0f172a;color:#fff;padding:8px 14px;border-radius:0 0 6px 0;font-size:13px;" onfocus="this.style.left='0'" onblur="this.style.left='-9999px'">Skip to main content</a>
 
 <header>
   <div class="header-inner" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
@@ -4927,7 +4928,34 @@
 
       <div id="repSubWorkflows" style="display:none;">
         <div id="wfTemplateGrid" class="damage-pathway-grid" style="margin-bottom:10px;"></div>
-        <div id="wfRunOutput" style="font-size:12px;"></div>
+        <div id="wfProgressCard" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px;margin-bottom:10px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong id="wfProgressLabel">Step 0 / 0</strong>
+            <span id="wfProgressEta" style="color:#1e40af;">Calculating...</span>
+          </div>
+          <div style="height:8px;background:#dbeafe;border-radius:99px;overflow:hidden;"><div id="wfProgressBar" style="height:100%;width:0%;background:#2563eb;transition:width .2s;"></div></div>
+        </div>
+        <div style="border-top:1px solid #e2e8f0;padding-top:10px;margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+            <strong style="font-size:13px;">Saved Persistent Workflows (SQLite WAL)</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <label class="export-btn" style="cursor:pointer;font-size:11px;">Import JSON<input id="wfImportFile" type="file" accept=".json" style="display:none;"></label>
+              <button type="button" id="wfSavedRefreshBtn" class="export-btn" style="font-size:11px;">Refresh</button>
+              <button type="button" id="clearWfSavedBtn" class="btn-clear-soft">Clear Output</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin-bottom:6px;">
+            <input id="wfSaveNameInput" type="text" placeholder="Workflow name" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+            <input id="wfSaveDescInput" type="text" placeholder="Description (optional)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+          </div>
+          <textarea id="wfSaveStepsInput" rows="3" class="mono" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder='[{"step":"fasta_load","params":{"sample":"insulin_NM_000207.fasta"}},{"step":"dna_stats","params":{}}]'></textarea>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" id="wfSaveBtn" class="btn-primary" style="padding:5px 12px;font-size:12px;">Save Workflow</button>
+            <span id="wfSavedStatus" style="font-size:12px;color:#475569;align-self:center;"></span>
+          </div>
+          <div id="wfSavedList" style="margin-top:8px;overflow-x:auto;"></div>
+        </div>
+        <div id="wfRunOutput" style="font-size:12px;margin-top:10px;"></div>
       </div>
 
       <div id="repSubJobs" style="display:none;">
@@ -5111,6 +5139,18 @@
         <div id="homeRecentHistory" style="font-size:12px;color:#475569;">No recent fetches loaded yet.</div>
       </div>
     </div>
+
+    <details class="card method-card-learn" id="learningLabCard" style="margin-top:12px;">
+      <summary style="cursor:pointer;font-size:14px;font-weight:700;color:#1e3a8a;">Interactive Learning Lab: &ldquo;What Happens If?&rdquo; Scenarios &amp; Self-Check Quiz <span class="prov-badge prov-curated" style="margin-left:6px;">LEARNING MODE</span></summary>
+      <div style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <span style="font-size:12px;color:#475569;">Derived directly from real SŪTRA engines &amp; reference tables (hidden automatically in Research mode).</span>
+          <button type="button" id="learnLoadBtn" class="export-btn" style="font-size:11.5px;">Load Scenarios &amp; Quiz</button>
+        </div>
+        <div id="learnScenariosBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-bottom:12px;"></div>
+        <div id="learnQuizBox"></div>
+      </div>
+    </details>
   </div>
 
   <!-- Projects Workspace View (v0.21.0 M-UNIFIED-UX-SYNC) -->
@@ -5143,7 +5183,7 @@
         <strong style="font-size:14px;color:#0f172a;">Universal Inspector</strong>
         <div id="inspectorEntityType" style="font-size:10.5px;color:#64748b;text-transform:uppercase;">Select any object</div>
       </div>
-      <button type="button" id="closeInspectorBtn" class="export-btn">Close</button>
+      <button type="button" id="closeInspectorBtn" class="export-btn" aria-label="Close Universal Biological Inspector">Close</button>
     </div>
     <div id="inspectorBody" style="padding:14px;overflow-y:auto;flex:1;font-size:12px;color:#334155;">
       Click a residue in <strong>Protein Explorer</strong>, an atom in <strong>Structure 3D</strong>, or any inspected item to see identity, values, provenance, and jump actions.
@@ -5155,7 +5195,7 @@
     <div class="sutra-cmd-box">
       <div style="padding:10px 14px;border-bottom:1px solid #e2e8f0;display:flex;gap:8px;align-items:center;">
         <input id="cmdPaletteInput" type="text" placeholder="Jump to tab, module, organism, pathway, enzyme, project..." style="flex:1;border:none;outline:none;font-size:14px;">
-        <button type="button" id="closeCmdPaletteBtn" class="export-btn" style="font-size:11px;">Esc</button>
+        <button type="button" id="closeCmdPaletteBtn" class="export-btn" style="font-size:11px;" aria-label="Close Quick Jump Palette">Esc</button>
       </div>
       <div id="cmdPaletteResults" style="max-height:340px;overflow-y:auto;"></div>
     </div>
@@ -5171,7 +5211,7 @@
         </div>
         <div style="display:flex; gap:6px;">
           <button type="button" class="export-btn" id="libModalDownloadBtn">Download</button>
-          <button type="button" class="export-btn" id="libModalCloseBtn">Close</button>
+          <button type="button" class="export-btn" id="libModalCloseBtn" aria-label="Close Dataset Preview Modal">Close</button>
         </div>
       </div>
       <pre id="libModalBody" class="mono" style="margin:0; padding:16px; font-size:11px; overflow:auto; flex:1; background:#f8fafc; white-space:pre-wrap; word-break:break-word;"></pre>

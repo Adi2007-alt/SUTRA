@@ -57,7 +57,12 @@ from core.plugins import get_default_registry
 from core.projects import get_default_project_store
 from core.r_bridge import generate_r_script, get_r_status
 from core.sequence import VALID_DNA_CHARACTERS
-from core.workflows import WORKFLOW_TEMPLATES, list_workflow_templates, run_workflow
+from core.workflows import (
+    WORKFLOW_TEMPLATES,
+    get_default_workflow_store,
+    list_workflow_templates,
+    run_workflow,
+)
 from damage import (
     DAMAGE_DISCLAIMER,
     EVIDENCE_TYPE as DAMAGE_EVIDENCE_TYPE,
@@ -99,6 +104,7 @@ from knowledge import (
     get_pathway,
     list_pathways,
 )
+from knowledge.learning import get_learning_quiz, get_learning_scenarios
 from mutation.pipeline import analyze_mutation
 from protein.codon_table import (
     get_all_amino_acids,
@@ -220,6 +226,8 @@ _IMMUTABLE_CACHE_EXACT = frozenset({
     "/api/v1/dna/restriction/enzymes",
     "/api/v1/dna/motifs/presets",
     "/api/v1/protein/motifs/presets",
+    "/api/v1/learning/scenarios",
+    "/api/v1/learning/quiz",
     "/api/v1/db/providers",
 })
 _IMMUTABLE_CACHE_PREFIXES = (
@@ -234,6 +242,7 @@ _NO_STORE_PREFIXES = (
     "/api/v1/projects",
     "/api/v1/jobs",
     "/api/v1/runs",
+    "/api/v1/workflows/saved",
     "/api/v1/db/cache/stats",
 )
 
@@ -347,6 +356,28 @@ def _cached_protein_motif_presets_bytes() -> bytes:
         "evidence_type": "heuristic_pattern_match — not functional validation",
         "preset_count": len(items),
         "presets": items,
+    })
+
+
+@lru_cache(maxsize=1)
+def _cached_learning_scenarios_bytes() -> bytes:
+    items = get_learning_scenarios()
+    return _serialize_json_bytes({
+        "schema_version": "1.0",
+        "evidence_type": "curated_educational",
+        "count": len(items),
+        "scenarios": items,
+    })
+
+
+@lru_cache(maxsize=1)
+def _cached_learning_quiz_bytes() -> bytes:
+    items = get_learning_quiz()
+    return _serialize_json_bytes({
+        "schema_version": "1.0",
+        "evidence_type": "curated_educational",
+        "count": len(items),
+        "questions": items,
     })
 
 
@@ -3663,6 +3694,95 @@ def omics_explore_endpoint(payload: dict[str, Any] = Body(...)):
         )
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# =========================================================================
+# M-WORKFLOW-LEARN-A11Y-QA (v1.4.0): Saved Workflow CRUD & Learning Lab
+# =========================================================================
+
+@app.get("/api/v1/workflows/saved")
+def list_saved_workflows_endpoint(limit: int = 100):
+    """List persistent saved workflows (SQLite WAL, no-store)."""
+    items = get_default_workflow_store().list_workflows(limit=limit)
+    return {"count": len(items), "workflows": items}
+
+
+@app.post("/api/v1/workflows/saved")
+def create_saved_workflow_endpoint(payload: dict[str, Any] = Body(...)):
+    """Create or import a persistent saved workflow definition."""
+    store = get_default_workflow_store()
+    try:
+        if isinstance(payload.get("raw_json"), str):
+            return store.import_workflow_json(payload["raw_json"])
+        return store.create_workflow(
+            name=str(payload.get("name") or ""),
+            description=str(payload.get("description") or ""),
+            steps=payload.get("steps") or [],
+            initial_sequence=payload.get("initial_sequence"),
+            initial_id=str(payload.get("initial_id") or "WORKFLOW_SEQ"),
+        )
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/workflows/saved/{wf_id}/duplicate")
+def duplicate_saved_workflow_endpoint(wf_id: str):
+    """Duplicate an existing saved workflow."""
+    dup = get_default_workflow_store().duplicate_workflow(wf_id)
+    if dup is None:
+        raise HTTPException(status_code=404, detail=f"Saved workflow '{wf_id}' not found.")
+    return dup
+
+
+@app.put("/api/v1/workflows/saved/{wf_id}")
+def update_saved_workflow_endpoint(wf_id: str, payload: dict[str, Any] = Body(...)):
+    """Update a saved workflow's metadata or step definitions."""
+    try:
+        updated = get_default_workflow_store().update_workflow(
+            wf_id,
+            name=payload.get("name"),
+            description=payload.get("description"),
+            steps=payload.get("steps"),
+            initial_sequence=payload.get("initial_sequence"),
+            initial_id=payload.get("initial_id"),
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if updated is None:
+        raise HTTPException(status_code=404, detail=f"Saved workflow '{wf_id}' not found.")
+    return updated
+
+
+@app.delete("/api/v1/workflows/saved/{wf_id}")
+def delete_saved_workflow_endpoint(wf_id: str):
+    """Delete a saved workflow by ID."""
+    ok = get_default_workflow_store().delete_workflow(wf_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail=f"Saved workflow '{wf_id}' not found.")
+    return {"deleted": True, "wf_id": wf_id}
+
+
+@app.post("/api/v1/workflows/saved/{wf_id}/rerun")
+def rerun_saved_workflow_endpoint(wf_id: str):
+    """Re-execute a saved workflow and record updated run_count/last_run_at."""
+    try:
+        return get_default_workflow_store().rerun_workflow(wf_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/learning/scenarios")
+def learning_scenarios_endpoint():
+    """Return curated 'What Happens If?' scenarios derived from real SŪTRA engines."""
+    return Response(content=_cached_learning_scenarios_bytes(), media_type="application/json")
+
+
+@app.get("/api/v1/learning/quiz")
+def learning_quiz_endpoint():
+    """Return deterministic self-check quiz items derived from real SŪTRA reference tables."""
+    return Response(content=_cached_learning_quiz_bytes(), media_type="application/json")
 
 
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)

@@ -77,6 +77,7 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
 
 ### Tier 1 - independent, foundational
 
+- [DONE] M-WORKFLOW-LEARN-A11Y-QA-V140: Persistent WorkflowStore CRUD (`core/workflows.py`), grounded Learning scenarios/quiz (`knowledge/learning.py`), accessibility pass (`Escape`/focus/skip-link/`aria-label`), final audit & docs. 16 engine packages, 113 `/api/v1/*` routes, 522 tests passing, SW `v34`.
 - [DONE] M-STATS-OMICS-BRIDGES-V130: Pure-Python `stats/` package (descriptive/correlation/OLS/Welch/chi2 + exploratory Omics PCA/k-means/BH-FDR DE/volcano/heatmap), `system/capabilities`, and DESeq2/stats `.R` templates. 16 engine packages, 518 tests passing, SW `v33`.
 - [DONE] M-VERSIONING-DOTPLOT-COMP-V120: SQLite WAL run versioning `v1->v2->v3` & diff (`core/history_versions.py`), bounded pairwise dot-plot SVG (`comparison/dotplot.py`), interactive phylo collapse/zoom, and Human vs Mouse Insulin preset. 513 tests passing, SW `v32`.
 - [DONE] M-MOTIF-PROTEIN-3D-CONTACTS-V110: DNA Motif Lab (`dna/motifs.py`), protein heuristic motifs/TM/signal scan (`protein/motifs.py`), 3D heavy-atom ligand contact inspector (`structure/contacts.py`), Home 3D drop zone. 510 tests passing, SW `v31`.

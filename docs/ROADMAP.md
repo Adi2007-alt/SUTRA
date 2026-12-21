@@ -322,7 +322,14 @@ Every new engine module needs, before merge:
 - [DONE] **Lightweight Phylogeny** (`comparison/phylo.py`): UPGMA/NJ dendrogram, Newick export, Jukes–Cantor saturation guard (`lightweight_distance_tree`).
 - [DONE] SW `v26`, `SUTRA_VERSION` `0.20.0` (485 tests passing).
 
-## Recommended next milestone (v0.21+)
+## Completed in v0.21.0 (M-UNIFIED-UX-SYNC)
+
+- [DONE] **Projects Manager** (`core/projects.py`): SQLite-backed CRUD + lossless `.sutra.zip`/`.tar.gz` export/import with integrity/traversal guards.
+- [DONE] **Home Dashboard (`#viewHome`)**, **Universal Inspector Drawer**, **`Ctrl+K` / `Cmd+K` Quick Jump Palette**, and **Responsive Grouped Nav Filter**.
+- [DONE] **Bidirectional `Sequence ↔ Structure` Residue Sync** (preserves active 3D representation).
+- [DONE] SW `v27`, `SUTRA_VERSION` `0.21.0` (488 tests passing).
+
+## Recommended next milestone (v0.22+)
 
 **M-CHEMISTRY-VIZ / M-BATCH-SCALE / M-KNOWLEDGE-GRAPH.**
 

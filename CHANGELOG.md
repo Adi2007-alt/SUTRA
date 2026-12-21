@@ -3,6 +3,19 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [0.21.0] — 2026-12-22 (M-UNIFIED-UX-SYNC)
+
+### Added & Changed
+- **M-UNIFIED-UX-SYNC**:
+  - Added pure-Python SQLite-backed `core/projects.py` (`ProjectStore`, reusing `SUTRA_DB_CACHE_PATH`) with CRUD, notes/tags/snapshots/workflow runs, lossless `.sutra.zip` and `.tar.gz` export (`input/`, `results/`, `reports/`, `metadata/`, `workflow/`, `README.txt`, SHA-256 `manifest.json`), and safe archive import/restore (Zip-Slip/Tar-Slip/bomb guards).
+  - Added FastAPI routes `GET/POST /api/v1/projects`, `GET/PATCH/DELETE /api/v1/projects/{project_id}`, `GET /api/v1/projects/{project_id}/export`, and `POST /api/v1/projects/import`.
+  - Added **Home Dashboard** (`#viewHome`) with 8 quick-action cards, SŪTRA branding spotlight, and recent Projects/History feeds.
+  - Added **Projects Manager** view (`#viewProjects`) with snapshot attach, export (`.sutra.zip`/`.tar.gz`), and archive import.
+  - Added **Slide-Over Universal Inspector Drawer** (`#sutraInspectorDrawer`) and **`Ctrl+K` / `Cmd+K` Global Quick Jump Palette** (`#sutraCmdPalette`).
+  - Added **Bidirectional `Sequence ↔ Structure` Residue Sync**: clicking a residue in Protein Explorer highlights/zooms in `3Dmol.js` preserving active representation style; clicking an atom in `3Dmol.js` highlights the residue strip and opens the Universal Inspector.
+  - Added grouped category filter bar (`All`/`Explore`/`Analyze`/`Simulate`/`Data & Projects`/`Reports`) and responsive mobile rules (`720px` & `480px`).
+  - Bumped `SUTRA_VERSION` to `0.21.0` and Service Worker to `sutra-app-shell-v27` (488 tests passing).
+
 ## [0.20.0] — 2026-12-22 (M-SEQ-LAB-PHYLO)
 
 ### Added & Changed

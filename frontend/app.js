@@ -212,6 +212,7 @@
   // 3. Top-Level Navigation & URL Hash Management
   // =========================================================================
 
+  const navHomeBtn = document.getElementById("navHomeBtn");
   const navAnalysisBtn = document.getElementById("navAnalysisBtn");
   const navBiologyBtn = document.getElementById("navBiologyBtn");
   const navCompareBtn = document.getElementById("navCompareBtn");
@@ -223,10 +224,12 @@
   const navStructureBtn = document.getElementById("navStructureBtn");
   const navPathwaysBtn = document.getElementById("navPathwaysBtn");
   const navReportsBtn = document.getElementById("navReportsBtn");
+  const navProjectsBtn = document.getElementById("navProjectsBtn");
   const navDatabasesBtn = document.getElementById("navDatabasesBtn");
   const navHistoryBtn = document.getElementById("navHistoryBtn");
   const navLibraryBtn = document.getElementById("navLibraryBtn");
 
+  const viewHome = document.getElementById("viewHome");
   const viewAnalysis = document.getElementById("viewAnalysis");
   const viewBiology = document.getElementById("viewBiology");
   const viewCompare = document.getElementById("viewCompare");
@@ -238,11 +241,13 @@
   const viewStructure = document.getElementById("viewStructure");
   const viewPathways = document.getElementById("viewPathways");
   const viewReports = document.getElementById("viewReports");
+  const viewProjects = document.getElementById("viewProjects");
   const viewDatabases = document.getElementById("viewDatabases");
   const viewHistory = document.getElementById("viewHistory");
   const viewLibrary = document.getElementById("viewLibrary");
 
   const navItems = [
+    { name: "home", btn: navHomeBtn, panel: viewHome },
     { name: "analysis", btn: navAnalysisBtn, panel: viewAnalysis },
     { name: "biology", btn: navBiologyBtn, panel: viewBiology },
     { name: "compare", btn: navCompareBtn, panel: viewCompare },
@@ -254,6 +259,7 @@
     { name: "structure", btn: navStructureBtn, panel: viewStructure },
     { name: "pathways", btn: navPathwaysBtn, panel: viewPathways },
     { name: "reports", btn: navReportsBtn, panel: viewReports },
+    { name: "projects", btn: navProjectsBtn, panel: viewProjects },
     { name: "databases", btn: navDatabasesBtn, panel: viewDatabases },
     { name: "history", btn: navHistoryBtn, panel: viewHistory },
     { name: "library", btn: navLibraryBtn, panel: viewLibrary },
@@ -3505,12 +3511,25 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `prot-residue-btn prot-class-${ref.side_chain_class}`;
+        btn.setAttribute("data-res-pos", String(i + 1));
         btn.textContent = ch;
         btn.title = `${i + 1}: ${ref.name || ch} (${ref.code_3 || ch})`;
         btn.addEventListener("click", () => {
           strip.querySelectorAll(".prot-residue-btn.selected").forEach((el) => el.classList.remove("selected"));
           btn.classList.add("selected");
           showResidueInspector(ch, i + 1, ref);
+          if (typeof window.__sutraFocus3dResidue === "function") {
+            window.__sutraFocus3dResidue(i + 1, ch, ref);
+          }
+          if (typeof window.__sutraOpenInspector === "function") {
+            window.__sutraOpenInspector({
+              type: "amino_acid",
+              identity: `${ref.code_3 || ch}${i + 1} (${ref.name || ch})`,
+              values: { Position: i + 1, Letter: ch, Class: ref.side_chain_class || "—", Sequence: data.sequence_id || "active" },
+              provenance: "computed",
+              actions: [{ label: "Focus in Structure 3D", view: "structure" }],
+            });
+          }
         });
         strip.appendChild(btn);
       }
@@ -4654,6 +4673,9 @@
     };
     if (structViewer) {
       applyStructStyle(chain, resseq);
+    }
+    if (typeof window.__sutraOn3dResiduePick === "function") {
+      window.__sutraOn3dResiduePick(chain, resseq, resname, atomName, elem);
     }
     requestExplainForPart({
       chain,
@@ -9966,12 +9988,258 @@
 
     initMolecularBenchPhylo();
 
+    // =========================================================================
+    // M-UNIFIED-UX-SYNC (v0.21.0): Home, Projects, Inspector, Ctrl+K & 3D Sync
+    // =========================================================================
+    function initUnifiedUxSync() {
+      // 1. Grouped navigation filter chips
+      document.querySelectorAll(".nav-group-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const grp = chip.getAttribute("data-nav-group");
+          document.querySelectorAll(".nav-group-chip").forEach((c) => c.classList.toggle("active", c === chip));
+          document.querySelectorAll(".main-nav .nav-btn").forEach((b) => {
+            b.style.display = (grp === "all" || b.getAttribute("data-group") === grp) ? "" : "none";
+          });
+        });
+      });
+
+      // 2. Home dashboard quick-action cards & summary loaders
+      document.querySelectorAll("[data-home-go]").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.getAttribute("data-home-go")));
+      });
+      async function refreshHomeDashboard() {
+        const pBox = document.getElementById("homeRecentProjects");
+        const hBox = document.getElementById("homeRecentHistory");
+        try {
+          const rp = await fetch("/api/v1/projects?limit=5");
+          if (rp.ok && pBox) {
+            const d = await rp.json();
+            const list = d.projects || [];
+            pBox.innerHTML = list.length
+              ? list.map((p) => `<div style="padding:4px 0;border-bottom:1px solid #f1f5f9;"><strong>${escHtml(p.name)}</strong> <span style="color:#64748b;">(${(p.snapshots || []).length} snapshots)</span></div>`).join("")
+              : "No saved projects yet — open <strong>Projects</strong> to create one.";
+          }
+        } catch (_) {}
+        try {
+          const rh = await fetch("/api/v1/history?limit=5");
+          if (rh.ok && hBox) {
+            const d = await rh.json();
+            const list = d.entries || d.items || [];
+            hBox.innerHTML = list.length
+              ? list.slice(0, 5).map((h) => `<div style="padding:4px 0;border-bottom:1px solid #f1f5f9;"><code>${escHtml(h.provider || "")}</code> ${escHtml(h.query || h.accession || "")}</div>`).join("")
+              : "No fetch history yet.";
+          }
+        } catch (_) {}
+      }
+      document.getElementById("clearHomeBtn")?.addEventListener("click", refreshHomeDashboard);
+      document.getElementById("homeOpenCmdBtn")?.addEventListener("click", () => openCmdPalette());
+
+      // 3. Universal Inspector Slide-Over Drawer
+      const drawer = document.getElementById("sutraInspectorDrawer");
+      const inspType = document.getElementById("inspectorEntityType");
+      const inspBody = document.getElementById("inspectorBody");
+      function openInspector(obj) {
+        if (!drawer) return;
+        drawer.classList.add("open");
+        if (!obj) return;
+        if (inspType) inspType.textContent = String(obj.type || "object").replace(/_/g, " ");
+        if (inspBody) {
+          const valRows = Object.entries(obj.values || {}).map(([k, v]) => `<tr><th style="text-align:left;padding:4px;color:#475569;">${escHtml(k)}</th><td style="padding:4px;" class="mono">${escHtml(String(v))}</td></tr>`).join("");
+          const actBtns = (obj.actions || []).map((a, idx) => `<button type="button" class="export-btn insp-act-btn" data-act-idx="${idx}" style="margin-right:6px;margin-top:6px;">${escHtml(a.label)}</button>`).join("");
+          inspBody.innerHTML = `<div style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:6px;">${escHtml(obj.identity || "")}</div>
+            <div style="margin-bottom:8px;"><span class="prov-badge prov-computed">${escHtml(obj.provenance || "computed")}</span></div>
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:10px;">${valRows}</table>
+            <div>${actBtns}</div>`;
+          inspBody.querySelectorAll(".insp-act-btn").forEach((b) => {
+            b.addEventListener("click", () => {
+              const a = (obj.actions || [])[Number(b.getAttribute("data-act-idx"))];
+              if (a && a.view) switchView(a.view);
+            });
+          });
+        }
+      }
+      window.__sutraOpenInspector = openInspector;
+      document.getElementById("openInspectorBtn")?.addEventListener("click", () => drawer?.classList.toggle("open"));
+      document.getElementById("closeInspectorBtn")?.addEventListener("click", () => drawer?.classList.remove("open"));
+
+      // 4. True Bidirectional Sequence <-> Structure 3D Residue Sync
+      window.__sutraFocus3dResidue = (resPos, aaLetter, ref) => {
+        if (!structViewer) return;
+        try {
+          // Preserve active representation style — never override cartoon/stick/cylinder to sphere!
+          const chain = (structActiveSelection && structActiveSelection.chain) || "A";
+          applyStructStyle(chain, resPos);
+          structViewer.zoomTo({ chain, resi: resPos }, 250);
+          structViewer.render();
+        } catch (_) {}
+      };
+      window.__sutraOn3dResiduePick = (chain, resseq, resname, atomName, elem) => {
+        if (resseq != null) {
+          const strip = document.getElementById("protResidueStrip");
+          if (strip) {
+            strip.querySelectorAll(".prot-residue-btn.selected").forEach((el) => el.classList.remove("selected"));
+            const match = strip.querySelector(`[data-res-pos="${resseq}"]`);
+            if (match) match.classList.add("selected");
+          }
+        }
+        openInspector({
+          type: "structure_residue",
+          identity: `${chain}:${resname}${resseq ?? ""} (${atomName || elem})`,
+          values: { Chain: chain, Residue: `${resname} ${resseq ?? "—"}`, Atom: atomName || "—", Element: elem || "—", Sync: "2-way Sequence ↔ 3D (active style preserved)" },
+          provenance: "database_retrieved / experimental",
+          actions: [{ label: "Inspect in Protein Explorer", view: "protein" }],
+        });
+      };
+
+      // 5. Ctrl+K / Cmd+K Quick Jump Palette
+      const palette = document.getElementById("sutraCmdPalette");
+      const cmdIn = document.getElementById("cmdPaletteInput");
+      const cmdRes = document.getElementById("cmdPaletteResults");
+      const staticTargets = [
+        { label: "Home Dashboard", kind: "view", target: "home" },
+        { label: "Sequence Analysis (DNA / ORFs / Restriction / Primers)", kind: "view", target: "analysis" },
+        { label: "Cell & Organism Explorer", kind: "view", target: "biology" },
+        { label: "Universal Compare", kind: "view", target: "compare" },
+        { label: "Codon Explorer", kind: "view", target: "codons" },
+        { label: "Central Dogma / RNA (Replication, Splicing, ncRNA)", kind: "view", target: "rna" },
+        { label: "Mutation Lab", kind: "view", target: "mutation" },
+        { label: "Damage & Repair Lab", kind: "view", target: "damage" },
+        { label: "Protein Explorer", kind: "view", target: "protein" },
+        { label: "Structure 3D", kind: "view", target: "structure" },
+        { label: "Pathways & Knowledge Graph", kind: "view", target: "pathways" },
+        { label: "Reports, Workflows & Read QC", kind: "view", target: "reports" },
+        { label: "Projects Manager", kind: "view", target: "projects" },
+        { label: "Databases (NCBI, UniProt, RCSB, Universal)", kind: "view", target: "databases" },
+        { label: "Fetch History", kind: "view", target: "history" },
+        { label: "Data Library", kind: "view", target: "library" },
+        { label: "Restriction Enzyme: EcoRI / BamHI / HindIII", kind: "view", target: "analysis" },
+        { label: "Organism: Homo sapiens / Mus musculus / E. coli", kind: "view", target: "biology" },
+        { label: "Pathway: Central Dogma / DNA Damage Response / Insulin", kind: "view", target: "pathways" },
+      ];
+      function renderCmdItems(q) {
+        if (!cmdRes) return;
+        const ql = (q || "").trim().toLowerCase();
+        const hits = staticTargets.filter((t) => !ql || t.label.toLowerCase().includes(ql) || t.target.includes(ql));
+        cmdRes.innerHTML = hits.map((h, i) => `<button type="button" class="sutra-cmd-item" data-cmd-idx="${i}"><span>${escHtml(h.label)}</span><span style="color:#64748b;font-size:11px;">${escHtml(h.kind)}</span></button>`).join("") || `<div style="padding:12px;color:#64748b;font-size:12px;">No matching jump target.</div>`;
+        cmdRes.querySelectorAll(".sutra-cmd-item").forEach((b) => {
+          b.addEventListener("click", () => {
+            const h = hits[Number(b.getAttribute("data-cmd-idx"))];
+            if (h) switchView(h.target);
+            palette?.classList.remove("open");
+          });
+        });
+      }
+      function openCmdPalette() {
+        palette?.classList.add("open");
+        if (cmdIn) { cmdIn.value = ""; renderCmdItems(""); setTimeout(() => cmdIn.focus(), 20); }
+      }
+      document.getElementById("openCmdPaletteBtn")?.addEventListener("click", openCmdPalette);
+      document.getElementById("closeCmdPaletteBtn")?.addEventListener("click", () => palette?.classList.remove("open"));
+      cmdIn?.addEventListener("input", () => renderCmdItems(cmdIn.value));
+      palette?.addEventListener("click", (e) => { if (e.target === palette) palette.classList.remove("open"); });
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          openCmdPalette();
+        } else if (e.key === "Escape") {
+          palette?.classList.remove("open");
+          drawer?.classList.remove("open");
+        }
+      });
+
+      // 6. Projects Workspace CRUD & Archive Export/Import
+      async function refreshProjects() {
+        const box = document.getElementById("projListBox");
+        if (!box) return;
+        try {
+          const res = await fetch("/api/v1/projects");
+          const data = await res.json();
+          const list = data.projects || [];
+          if (!list.length) { box.innerHTML = "<span style='color:#64748b;'>No saved projects yet.</span>"; return; }
+          box.innerHTML = list.map((p) => `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:8px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div><strong>${escHtml(p.name)}</strong> <span style="color:#64748b;font-size:11px;">(${(p.snapshots || []).length} snapshots &middot; ${escHtml((p.tags || []).join(", "))})</span><div style="font-size:11px;color:#475569;">${escHtml(p.notes || p.description || "")}</div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="export-btn proj-attach-btn" data-pid="${escHtml(p.project_id)}">Attach Active Seq</button>
+              <a class="export-btn" style="text-decoration:none;" href="/api/v1/projects/${encodeURIComponent(p.project_id)}/export?format=sutra_zip">.sutra.zip</a>
+              <a class="export-btn" style="text-decoration:none;" href="/api/v1/projects/${encodeURIComponent(p.project_id)}/export?format=tar_gz">.tar.gz</a>
+              <button type="button" class="btn-clear-soft proj-del-btn" data-pid="${escHtml(p.project_id)}">Delete</button>
+            </div>
+          </div>`).join("");
+          box.querySelectorAll(".proj-del-btn").forEach((b) => {
+            b.addEventListener("click", async () => {
+              await fetch(`/api/v1/projects/${encodeURIComponent(b.getAttribute("data-pid"))}`, { method: "DELETE" });
+              refreshProjects();
+            });
+          });
+          box.querySelectorAll(".proj-attach-btn").forEach((b) => {
+            b.addEventListener("click", async () => {
+              const pid = b.getAttribute("data-pid");
+              const seqSnap = currentSequenceDetail ? { type: "dna_analysis", sequence_id: currentSequenceDetail.sequence_id, length: currentSequenceDetail.length } : { type: "note", text: "No active sequence loaded." };
+              const rawInputs = currentSequenceDetail?.sequence ? { [`${currentSequenceDetail.sequence_id || "seq"}.fasta`]: `>${currentSequenceDetail.sequence_id || "seq"}\n${currentSequenceDetail.sequence}\n` } : {};
+              await fetch(`/api/v1/projects/${encodeURIComponent(pid)}`, {
+                method: "PATCH", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ append_snapshot: seqSnap, raw_inputs: rawInputs }),
+              });
+              const st = document.getElementById("projStatus"); if (st) st.textContent = "Attached snapshot.";
+              refreshProjects();
+            });
+          });
+        } catch (e) {
+          box.textContent = "Error loading projects: " + (e.message || e);
+        }
+      }
+      document.getElementById("projCreateBtn")?.addEventListener("click", async () => {
+        const st = document.getElementById("projStatus");
+        const name = (document.getElementById("projNameInput")?.value || "").trim();
+        const tags = (document.getElementById("projTagsInput")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
+        const notes = document.getElementById("projNotesInput")?.value || "";
+        try {
+          const res = await fetch("/api/v1/projects", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, tags, notes }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          if (st) st.textContent = `Created '${data.name}'.`;
+          refreshProjects();
+          refreshHomeDashboard();
+        } catch (e) {
+          if (st) st.textContent = "Error: " + (e.message || e);
+        }
+      });
+      document.getElementById("projRefreshBtn")?.addEventListener("click", refreshProjects);
+      document.getElementById("projImportFile")?.addEventListener("change", async (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        const st = document.getElementById("projStatus");
+        const fd = new FormData();
+        fd.append("file", file);
+        try {
+          const res = await fetch("/api/v1/projects/import", { method: "POST", body: fd });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          if (st) st.textContent = `Imported '${data.project?.name}' (${data.verified_file_count} verified files).`;
+          refreshProjects();
+        } catch (e) {
+          if (st) st.textContent = "Import failed: " + (e.message || e);
+        }
+      });
+      document.getElementById("clearProjectsBtn")?.addEventListener("click", () => {
+        ["projNameInput", "projTagsInput", "projNotesInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+        const st = document.getElementById("projStatus"); if (st) st.textContent = "";
+      });
+      navHomeBtn?.addEventListener("click", refreshHomeDashboard);
+      navProjectsBtn?.addEventListener("click", refreshProjects);
+    }
+
+    initUnifiedUxSync();
+
     // 2. Synchronize reference data with backend asynchronously
     syncCodonReferenceDataFromBackend();
 
     // 3. Resolve initial view from URL hash
     const initialHash = (window.location.hash || "").replace("#", "");
-    if (["compare", "codons", "analysis", "rna", "mutation", "damage", "protein", "structure", "databases", "history", "library"].includes(initialHash)) {
+    if (["home", "compare", "codons", "analysis", "rna", "mutation", "damage", "protein", "structure", "pathways", "reports", "projects", "databases", "history", "library"].includes(initialHash)) {
       switchView(initialHash, false);
     } else {
       switchView("analysis", false);

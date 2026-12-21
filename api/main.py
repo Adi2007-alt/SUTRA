@@ -3068,6 +3068,106 @@ def build_phylo_tree_endpoint(payload: dict[str, Any] = Body(...)):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+# =========================================================================
+# M-UNIFIED-UX-SYNC (v0.21.0): Persistent Projects & Lossless Archives
+# =========================================================================
+
+@app.get("/api/v1/projects")
+def list_projects_endpoint(limit: int = 100):
+    """List saved SŪTRA projects ordered by last updated time."""
+    from core.projects import get_default_project_store
+
+    items = get_default_project_store().list_projects(limit=limit)
+    return {"project_count": len(items), "projects": items}
+
+
+@app.post("/api/v1/projects")
+def create_project_endpoint(payload: dict[str, Any] = Body(...)):
+    """Create a new named SŪTRA project."""
+    from core.projects import get_default_project_store
+
+    try:
+        return get_default_project_store().create_project(
+            name=str(payload.get("name") or ""),
+            description=str(payload.get("description") or ""),
+            tags=payload.get("tags") if isinstance(payload.get("tags"), list) else [],
+            notes=str(payload.get("notes") or ""),
+            linked_dataset_ids=payload.get("linked_dataset_ids") if isinstance(payload.get("linked_dataset_ids"), list) else [],
+            snapshots=payload.get("snapshots") if isinstance(payload.get("snapshots"), list) else [],
+            workflow_runs=payload.get("workflow_runs") if isinstance(payload.get("workflow_runs"), list) else [],
+            raw_inputs=payload.get("raw_inputs") if isinstance(payload.get("raw_inputs"), dict) else {},
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/projects/import")
+async def import_project_endpoint(file: UploadFile = File(...)):
+    """Safely validate and import a .sutra.zip or .tar.gz project archive."""
+    from core.projects import get_default_project_store
+
+    raw = await _read_upload_bounded(file, max_bytes=20 * 1024 * 1024)
+    fname = _sanitize_upload_filename(file.filename, fallback="project.sutra.zip")
+    try:
+        return get_default_project_store().import_project_archive(raw, filename=fname)
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/projects/{project_id}")
+def get_project_endpoint(project_id: str):
+    """Fetch a single SŪTRA project by ID."""
+    from core.projects import get_default_project_store
+
+    proj = get_default_project_store().get_project(project_id)
+    if not proj:
+        raise HTTPException(status_code=404, detail=f"Project '{project_id}' not found.")
+    return proj
+
+
+@app.patch("/api/v1/projects/{project_id}")
+def update_project_endpoint(project_id: str, payload: dict[str, Any] = Body(...)):
+    """Update project metadata, notes, tags, linked datasets, or append snapshot."""
+    from core.projects import get_default_project_store
+
+    try:
+        return get_default_project_store().update_project(project_id, payload)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/v1/projects/{project_id}")
+def delete_project_endpoint(project_id: str):
+    """Delete a saved SŪTRA project by ID."""
+    from core.projects import get_default_project_store
+
+    deleted = get_default_project_store().delete_project(project_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Project '{project_id}' not found.")
+    return {"deleted": True, "project_id": project_id}
+
+
+@app.get("/api/v1/projects/{project_id}/export")
+def export_project_endpoint(project_id: str, format: str = "sutra_zip"):
+    """Export a project as a lossless .sutra.zip or .tar.gz archive with SHA-256 manifest."""
+    from core.projects import get_default_project_store
+
+    try:
+        data, ctype, fname = get_default_project_store().export_project_archive(project_id, fmt=format)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    safe_name = _sanitize_upload_filename(fname, fallback="project.sutra.zip")
+    return Response(
+        content=data,
+        media_type=ctype,
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

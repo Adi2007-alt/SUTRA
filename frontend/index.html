@@ -1230,6 +1230,78 @@
     color: #0f172a;
     margin-top: 2px;
   }
+
+  /* Pairwise Gapped Alignment View (M-ALIGNMENT) */
+  .align-blocks-container {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.45;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    max-height: 520px;
+    overflow-y: auto;
+  }
+  .align-block {
+    margin-bottom: 14px;
+    white-space: pre;
+  }
+  .align-block:last-child { margin-bottom: 0; }
+  .align-row-label {
+    display: inline-block;
+    width: 110px;
+    color: #475569;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+  .align-coord {
+    display: inline-block;
+    width: 52px;
+    color: #64748b;
+    text-align: right;
+    padding-right: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .align-coord-end {
+    display: inline-block;
+    padding-left: 8px;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
+  }
+  .al-match { background: #dcfce7; color: #166534; }
+  .al-mismatch { background: #fee2e2; color: #991b1b; font-weight: 700; }
+  .al-gap { background: #fef3c7; color: #92400e; }
+  .al-mid-match { color: #16a34a; font-weight: 700; }
+  .al-mid-mismatch { color: #dc2626; font-weight: 700; }
+  .align-scoring-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    align-items: flex-end;
+  }
+  .align-scoring-bar label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 2px;
+  }
+  .align-scoring-bar input {
+    width: 72px;
+    padding: 5px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    font-size: 13px;
+  }
 </style>
 </head>
 <body>
@@ -1347,10 +1419,40 @@
   <div class="view-panel" id="viewCompare" role="region" aria-label="Sequence Comparison View" style="display:none;">
     <div class="card">
       <div class="mode-switcher-header">
-        <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Comparison Mode</span>
+        <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Algorithm</span>
+        <div class="sub-mode-pills" role="tablist" aria-label="Comparison Algorithm Mode">
+          <button class="mode-pill-btn active" id="algoPositionalBtn" role="tab" aria-selected="true" data-algo="positional">Positional Overlap (Fast)</button>
+          <button class="mode-pill-btn" id="algoGlobalBtn" role="tab" aria-selected="false" data-algo="global">Global Alignment (Needleman-Wunsch)</button>
+          <button class="mode-pill-btn" id="algoLocalBtn" role="tab" aria-selected="false" data-algo="local">Local Alignment (Smith-Waterman)</button>
+        </div>
+      </div>
+
+      <div id="alignScoringBar" class="align-scoring-bar" style="display:none;">
+        <div>
+          <label for="alignMatchInput">Match</label>
+          <input type="number" id="alignMatchInput" value="2" step="0.5">
+        </div>
+        <div>
+          <label for="alignMismatchInput">Mismatch</label>
+          <input type="number" id="alignMismatchInput" value="-1" step="0.5">
+        </div>
+        <div>
+          <label for="alignGapOpenInput">Gap Open (&le;0)</label>
+          <input type="number" id="alignGapOpenInput" value="-5" max="0" step="0.5">
+        </div>
+        <div>
+          <label for="alignGapExtendInput">Gap Extend (&le;0)</label>
+          <input type="number" id="alignGapExtendInput" value="-1" max="0" step="0.5">
+        </div>
+        <span style="font-size:11px; color:#64748b; padding-bottom:6px;">Affine gap model (max 5,000 bp/aa guard)</span>
+      </div>
+
+      <div class="mode-switcher-header" style="margin-top: 12px;">
+        <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Input Source</span>
         <div class="sub-mode-pills" role="tablist" aria-label="Comparison Input Mode">
           <button class="mode-pill-btn active" id="subModeTwoFilesBtn" role="tab" aria-selected="true" data-mode="two-files">Two FASTA Files</button>
           <button class="mode-pill-btn" id="subModeMultiFastaBtn" role="tab" aria-selected="false" data-mode="multi-fasta">One Multi-FASTA</button>
+          <button class="mode-pill-btn" id="subModeRawPairBtn" role="tab" aria-selected="false" data-mode="raw-pair">Paste Pair</button>
         </div>
       </div>
 
@@ -1403,6 +1505,25 @@
 
         <div class="action-bar">
           <button id="compareBtnMulti" disabled>Compare Sequences</button>
+        </div>
+      </div>
+
+      <!-- Mode 3: Raw Sequence Pair (for Alignment & Trace handoffs) -->
+      <div id="panelRawPair" class="compare-mode-panel" style="display:none;">
+        <div class="two-file-grid">
+          <div>
+            <label for="rawSeqAId" style="font-size:12px; font-weight:600; color:#334155;">Sequence A ID</label>
+            <input type="text" id="rawSeqAId" value="SEQ_A" style="width:100%; padding:6px 8px; margin:4px 0 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            <textarea id="rawSeqAInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste DNA or protein sequence A..."></textarea>
+          </div>
+          <div>
+            <label for="rawSeqBId" style="font-size:12px; font-weight:600; color:#334155;">Sequence B ID</label>
+            <input type="text" id="rawSeqBId" value="SEQ_B" style="width:100%; padding:6px 8px; margin:4px 0 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            <textarea id="rawSeqBInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste DNA or protein sequence B..."></textarea>
+          </div>
+        </div>
+        <div class="action-bar">
+          <button id="compareBtnRawPair">Align Pasted Pair</button>
         </div>
       </div>
     </div>
@@ -1508,6 +1629,43 @@
         </div>
 
         <div id="positionalTrackContainer" class="positional-container" style="margin-top: 14px;"></div>
+      </div>
+    </div>
+
+    <!-- Gapped Alignment Results Card (M-ALIGNMENT) -->
+    <div id="alignResultsCard" class="card" style="display:none;">
+      <div class="results-header">
+        <div>
+          <div class="results-kicker" id="alignAlgoKicker">Gapped Pairwise Alignment</div>
+          <h2 id="alignResultTitle" style="margin: 4px 0 0; border: none; padding: 0;"></h2>
+        </div>
+        <div class="identity-badge-large" id="alignResultBadge">--%</div>
+      </div>
+
+      <div class="scientific-disclaimer" id="alignDisclaimer">
+        <strong>Two identity metrics reported:</strong>
+        <em>Aligned identity</em> = matches / aligned_length &times; 100 (includes gap columns);
+        <em>Ungapped identity</em> = matches / (matches + mismatches) &times; 100 (aligned residue pairs only).
+      </div>
+
+      <div class="overview-grid" id="alignStatsGrid" style="margin-top: 16px;"></div>
+
+      <div style="margin-top: 18px;">
+        <div class="section-header-bar">
+          <h3 style="margin: 0; font-size: 15px; color: #1a2634;">Pairwise Alignment Blocks (60 chars / line)</h3>
+          <div class="track-legend">
+            <span class="legend-item"><span class="legend-swatch al-match" style="border:1px solid #86efac;"></span> Match (|)</span>
+            <span class="legend-item"><span class="legend-swatch al-mismatch" style="border:1px solid #fca5a5;"></span> Mismatch (.)</span>
+            <span class="legend-item"><span class="legend-swatch al-gap" style="border:1px solid #fcd34d;"></span> Gap (-)</span>
+          </div>
+        </div>
+        <div id="alignBlocksContainer" class="align-blocks-container" style="margin-top: 10px;"></div>
+      </div>
+
+      <div style="margin-top: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+        <h3 style="margin: 0 0 6px; font-size: 13px; color: #1a2634;">Alignment Provenance &amp; Scoring</h3>
+        <div id="alignProvenanceMeta" style="font-size: 12px; color: #334155; margin-bottom: 6px;"></div>
+        <ul class="rna-assumptions-list" id="alignAssumptionsList"></ul>
       </div>
     </div>
   </div>

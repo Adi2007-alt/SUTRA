@@ -838,6 +838,113 @@ async def analyze_protein_endpoint(
             tmp_path.unlink(missing_ok=True)
 
 
+# =========================================================================
+# M-ALIGNMENT: True Gapped Pairwise Sequence Alignment Endpoint
+# =========================================================================
+
+
+@app.post("/api/v1/align")
+async def align_sequences_endpoint(
+    file_a: UploadFile = File(None),
+    file_b: UploadFile = File(None),
+    sequence_id_a: str = Form(default=None),
+    sequence_id_b: str = Form(default=None),
+    sequence_a: str = Form(default=None),
+    sequence_b: str = Form(default=None),
+    mode: str = Form(default="global"),
+    match_score: str = Form(default="2"),
+    mismatch_score: str = Form(default="-1"),
+    gap_open: str = Form(default="-5"),
+    gap_extend: str = Form(default="-1"),
+) -> dict:
+    """Perform gapped pairwise alignment (Needleman-Wunsch or Smith-Waterman).
+
+    Supports three input modes:
+      1. Two separate FASTA files (file_a, file_b).
+      2. One multi-FASTA file (file_a) with sequence_id_a and sequence_id_b.
+      3. Raw sequence pair (sequence_a, sequence_b).
+
+    Existing `/api/v1/compare` remains untouched for positional overlap comparison.
+    """
+    from comparison.alignment import align_sequences
+
+    def _parse_float(raw: str, name: str) -> float:
+        try:
+            return float(raw.strip())
+        except (ValueError, AttributeError) as exc:
+            raise HTTPException(status_code=400, detail=f"{name} must be a valid number.") from exc
+
+    parsed_match = _parse_float(match_score, "match_score")
+    parsed_mismatch = _parse_float(mismatch_score, "mismatch_score")
+    parsed_gap_open = _parse_float(gap_open, "gap_open")
+    parsed_gap_extend = _parse_float(gap_extend, "gap_extend")
+
+    tmp_paths: list[Path] = []
+    try:
+        async def _load_fasta(upload: UploadFile, label: str):
+            contents = await upload.read()
+            with tempfile.NamedTemporaryFile(mode="wb", suffix=".fasta", delete=False) as tmp:
+                tmp.write(contents)
+                tpath = Path(tmp.name)
+            tmp_paths.append(tpath)
+            try:
+                return read_fasta(tpath)
+            except FastaParseError as exc:
+                raise HTTPException(status_code=400, detail=f"FASTA parse error in {label}: {exc}")
+
+        if file_a is not None and file_a.filename:
+            seqs_a = await _load_fasta(file_a, "file_a")
+            if file_b is not None and file_b.filename:
+                seqs_b = await _load_fasta(file_b, "file_b")
+                seq_a_obj = seqs_a[0]
+                seq_b_obj = seqs_b[0]
+            else:
+                if not sequence_id_a or not sequence_id_b:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Provide either file_b, or both sequence_id_a and sequence_id_b "
+                               "to select two sequences from file_a.",
+                    )
+                match_a = [s for s in seqs_a if s.id == sequence_id_a]
+                match_b = [s for s in seqs_a if s.id == sequence_id_b]
+                if not match_a:
+                    raise HTTPException(status_code=404, detail=f"Sequence '{sequence_id_a}' not found.")
+                if not match_b:
+                    raise HTTPException(status_code=404, detail=f"Sequence '{sequence_id_b}' not found.")
+                seq_a_obj = match_a[0]
+                seq_b_obj = match_b[0]
+            raw_a, id_a = seq_a_obj.seq, seq_a_obj.id
+            raw_b, id_b = seq_b_obj.seq, seq_b_obj.id
+        elif sequence_a is not None and sequence_b is not None and sequence_a.strip() and sequence_b.strip():
+            raw_a = sequence_a
+            raw_b = sequence_b
+            id_a = (sequence_id_a or "SEQ_A").strip() or "SEQ_A"
+            id_b = (sequence_id_b or "SEQ_B").strip() or "SEQ_B"
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Provide two FASTA files (file_a, file_b), one multi-FASTA with sequence_id_a/sequence_id_b, or raw sequence_a/sequence_b.",
+            )
+
+        try:
+            return align_sequences(
+                seq_a=raw_a,
+                seq_b=raw_b,
+                mode=mode,
+                match_score=parsed_match,
+                mismatch_score=parsed_mismatch,
+                gap_open=parsed_gap_open,
+                gap_extend=parsed_gap_extend,
+                sequence_a_id=id_a,
+                sequence_b_id=id_b,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+    finally:
+        for p in tmp_paths:
+            p.unlink(missing_ok=True)
+
+
 # Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.is_dir():

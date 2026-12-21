@@ -880,3 +880,81 @@ def test_protein_api_invalid_requests():
         data={"sequence_id": "MISSING"},
     ).status_code == 404
 
+
+# =========================================================================
+# M-ALIGNMENT: /api/v1/align API Tests
+# =========================================================================
+
+
+def test_align_api_two_files_human_vs_mouse_insulin():
+    with open("sample_data/insulin_NM_000207.fasta", "rb") as fa, \
+         open("sample_data/mouse_insulin_NM_008387.fasta", "rb") as fb:
+        res = client.post(
+            "/api/v1/align",
+            files={
+                "file_a": ("human.fasta", fa, "text/plain"),
+                "file_b": ("mouse.fasta", fb, "text/plain"),
+            },
+            data={"mode": "global", "match_score": "2", "mismatch_score": "-1", "gap_open": "-5", "gap_extend": "-1"},
+        )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["mode"] == "global"
+    assert data["percent_identity_aligned"] > 65.0
+    assert data["percent_identity_ungapped"] > 75.0
+    assert len(data["aligned_a"]) == data["aligned_length"]
+    assert len(data["aligned_b"]) == data["aligned_length"]
+    assert len(data["midline"]) == data["aligned_length"]
+
+
+def test_align_api_multi_fasta_and_raw_pair():
+    with open("sample_data/batch_insulin_human_mouse.fasta", "rb") as f:
+        res_multi = client.post(
+            "/api/v1/align",
+            files={"file_a": ("batch.fasta", f, "text/plain")},
+            data={
+                "sequence_id_a": "NM_000207.3",
+                "sequence_id_b": "NM_008387.5",
+                "mode": "global",
+            },
+        )
+    assert res_multi.status_code == 200
+    assert res_multi.json()["percent_identity_aligned"] > 65.0
+
+    # Raw pair local alignment
+    res_raw = client.post(
+        "/api/v1/align",
+        data={
+            "sequence_a": "GGGGATGCGTACGTCCCC",
+            "sequence_b": "TTTTATGCGTACGTAAAA",
+            "sequence_id_a": "RAW_A",
+            "sequence_id_b": "RAW_B",
+            "mode": "local",
+        },
+    )
+    assert res_raw.status_code == 200
+    raw_data = res_raw.json()
+    assert raw_data["mode"] == "local"
+    assert raw_data["aligned_a"] == "ATGCGTACGT"
+    assert raw_data["percent_identity_aligned"] == 100.0
+
+
+def test_align_api_errors():
+    # Missing input
+    assert client.post("/api/v1/align", data={"mode": "global"}).status_code == 400
+    # Invalid mode
+    assert client.post(
+        "/api/v1/align",
+        data={"sequence_a": "ACGT", "sequence_b": "ACGT", "mode": "bogus"},
+    ).status_code == 400
+    # Positive gap penalty rejected
+    assert client.post(
+        "/api/v1/align",
+        data={"sequence_a": "ACGT", "sequence_b": "ACGT", "gap_open": "5"},
+    ).status_code == 400
+    # Exceeds max length guard
+    assert client.post(
+        "/api/v1/align",
+        data={"sequence_a": "A" * 5001, "sequence_b": "ACGT", "mode": "global"},
+    ).status_code == 400
+

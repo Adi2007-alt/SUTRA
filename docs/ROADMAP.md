@@ -114,6 +114,18 @@ least one Tier 1 milestone. Tier 3 depends on Tier 2.
   extinction coefficient, and full provenance). Added `POST /api/v1/protein/analyze`,
   interactive Protein Explorer tab (SW v8), and 16 new unit/preproinsulin/API
   tests (254 passing).
+- [DONE] M-ALIGNMENT: True gapped pairwise sequence alignment (Needleman-Wunsch
+  global & Smith-Waterman local). Preserved `comparison/sequence_compare.py`
+  and `/api/v1/compare` untouched. Added `comparison/alignment.py` using
+  `Bio.Align.PairwiseAligner` (with pure-Python affine-gap DP fallback),
+  configurable match/mismatch/gap_open/gap_extend penalties, 5,000 bp/aa safety
+  guard, both documented identity metrics (`percent_identity_aligned` and
+  `percent_identity_ungapped`), and provenance metadata. Added
+  `POST /api/v1/align`, Compare tab algorithm toggle + wrapped 60-char
+  color-coded alignment viewer (SW v9), and 13 new unit/insulin/API tests
+  (267 passing). Confirmed global alignment of full human vs. mouse insulin
+  mRNAs achieves 69.90% aligned (79.33% ungapped) identity vs. 26.24% naive
+  positional overlap.
 - [DONE] M-MUTATION-LAB: Mutation consequence pipeline (Wildtype vs. Mutant
   DNA -> mRNA -> Protein). Added independent `mutation/` package supporting
   single-edit mode (1-based substitution, insertion, deletion) and WT/MUT pair

@@ -607,52 +607,69 @@
 
   const subModeTwoFilesBtn = document.getElementById("subModeTwoFilesBtn");
   const subModeMultiFastaBtn = document.getElementById("subModeMultiFastaBtn");
+  const subModeRawPairBtn = document.getElementById("subModeRawPairBtn");
   const panelTwoFiles = document.getElementById("panelTwoFiles");
   const panelMultiFasta = document.getElementById("panelMultiFasta");
+  const panelRawPair = document.getElementById("panelRawPair");
+  const compareBtnRawPair = document.getElementById("compareBtnRawPair");
+
+  // Algorithm mode: "positional" | "global" | "local"
+  let currentCompareAlgo = "positional";
+  const algoPositionalBtn = document.getElementById("algoPositionalBtn");
+  const algoGlobalBtn = document.getElementById("algoGlobalBtn");
+  const algoLocalBtn = document.getElementById("algoLocalBtn");
+  const alignScoringBar = document.getElementById("alignScoringBar");
+  const alignResultsCard = document.getElementById("alignResultsCard");
+
+  function setComparisonAlgo(algo) {
+    currentCompareAlgo = algo;
+    [
+      { key: "positional", btn: algoPositionalBtn },
+      { key: "global", btn: algoGlobalBtn },
+      { key: "local", btn: algoLocalBtn },
+    ].forEach(({ key, btn }) => {
+      if (!btn) return;
+      const active = key === algo;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    if (alignScoringBar) {
+      alignScoringBar.style.display = algo === "positional" ? "none" : "flex";
+    }
+    const label = algo === "positional"
+      ? "Compare Sequences"
+      : algo === "global"
+        ? "Run Global Alignment"
+        : "Run Local Alignment";
+    if (compareBtnTwoFiles) compareBtnTwoFiles.textContent = label;
+    if (compareBtnMulti) compareBtnMulti.textContent = label;
+    if (compareBtnRawPair) compareBtnRawPair.textContent = algo === "positional" ? "Align Pasted Pair (Global)" : label;
+  }
+
+  if (algoPositionalBtn) algoPositionalBtn.addEventListener("click", () => setComparisonAlgo("positional"));
+  if (algoGlobalBtn) algoGlobalBtn.addEventListener("click", () => setComparisonAlgo("global"));
+  if (algoLocalBtn) algoLocalBtn.addEventListener("click", () => setComparisonAlgo("local"));
 
   function setComparisonMode(mode) {
     currentCompareMode = mode;
-    if (mode === "multi-fasta") {
-      if (subModeMultiFastaBtn) {
-        subModeMultiFastaBtn.classList.add("active");
-        subModeMultiFastaBtn.setAttribute("aria-selected", "true");
+    [
+      { key: "two-files", btn: subModeTwoFilesBtn, panel: panelTwoFiles },
+      { key: "multi-fasta", btn: subModeMultiFastaBtn, panel: panelMultiFasta },
+      { key: "raw-pair", btn: subModeRawPairBtn, panel: panelRawPair },
+    ].forEach(({ key, btn, panel }) => {
+      const active = key === mode;
+      if (btn) {
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
       }
-      if (subModeTwoFilesBtn) {
-        subModeTwoFilesBtn.classList.remove("active");
-        subModeTwoFilesBtn.setAttribute("aria-selected", "false");
-      }
-      if (panelMultiFasta) panelMultiFasta.style.display = "block";
-      if (panelTwoFiles) panelTwoFiles.style.display = "none";
-    } else {
-      if (subModeTwoFilesBtn) {
-        subModeTwoFilesBtn.classList.add("active");
-        subModeTwoFilesBtn.setAttribute("aria-selected", "true");
-      }
-      if (subModeMultiFastaBtn) {
-        subModeMultiFastaBtn.classList.remove("active");
-        subModeMultiFastaBtn.setAttribute("aria-selected", "false");
-      }
-      if (panelTwoFiles) panelTwoFiles.style.display = "block";
-      if (panelMultiFasta) panelMultiFasta.style.display = "none";
-    }
+      if (panel) panel.style.display = active ? "block" : "none";
+    });
     clearComparisonErrors();
   }
 
-  if (subModeTwoFilesBtn && subModeMultiFastaBtn) {
-    subModeTwoFilesBtn.addEventListener("click", () => setComparisonMode("two-files"));
-    subModeMultiFastaBtn.addEventListener("click", () => setComparisonMode("multi-fasta"));
-
-    [subModeTwoFilesBtn, subModeMultiFastaBtn].forEach((btn) => {
-      btn.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-          e.preventDefault();
-          const target = btn === subModeTwoFilesBtn ? subModeMultiFastaBtn : subModeTwoFilesBtn;
-          target.focus();
-          target.click();
-        }
-      });
-    });
-  }
+  if (subModeTwoFilesBtn) subModeTwoFilesBtn.addEventListener("click", () => setComparisonMode("two-files"));
+  if (subModeMultiFastaBtn) subModeMultiFastaBtn.addEventListener("click", () => setComparisonMode("multi-fasta"));
+  if (subModeRawPairBtn) subModeRawPairBtn.addEventListener("click", () => setComparisonMode("raw-pair"));
 
   async function parseFastaFile(file) {
     const text = await file.text();
@@ -941,6 +958,10 @@
 
     clearComparisonErrors();
     if (compareResultsCard) compareResultsCard.style.display = "none";
+    if (alignResultsCard) alignResultsCard.style.display = "none";
+
+    const useAlign = currentCompareAlgo !== "positional" || currentCompareMode === "raw-pair";
+    const effectiveAlignMode = currentCompareAlgo === "local" ? "local" : "global";
 
     const formData = new FormData();
     let seqAString = null;
@@ -957,7 +978,7 @@
         seqAString = parsedSeqA.seq;
         seqBString = parsedSeqB.seq;
       }
-    } else {
+    } else if (currentCompareMode === "multi-fasta") {
       if (!compareMultiFile) {
         showComparisonError("Please select a multi-FASTA file.");
         return;
@@ -978,15 +999,46 @@
         seqAString = sA.seq;
         seqBString = sB.seq;
       }
+    } else {
+      const rawA = (document.getElementById("rawSeqAInput") || {}).value || "";
+      const rawB = (document.getElementById("rawSeqBInput") || {}).value || "";
+      const idA = (document.getElementById("rawSeqAId") || {}).value || "SEQ_A";
+      const idB = (document.getElementById("rawSeqBId") || {}).value || "SEQ_B";
+      if (!rawA.trim() || !rawB.trim()) {
+        showComparisonError("Please enter both Sequence A and Sequence B.");
+        return;
+      }
+      formData.append("sequence_a", rawA.trim());
+      formData.append("sequence_b", rawB.trim());
+      formData.append("sequence_id_a", idA.trim() || "SEQ_A");
+      formData.append("sequence_id_b", idB.trim() || "SEQ_B");
+    }
+
+    if (useAlign) {
+      formData.append("mode", effectiveAlignMode);
+      const matchVal = (document.getElementById("alignMatchInput") || {}).value || "2";
+      const mismatchVal = (document.getElementById("alignMismatchInput") || {}).value || "-1";
+      const gapOpenVal = (document.getElementById("alignGapOpenInput") || {}).value || "-5";
+      const gapExtendVal = (document.getElementById("alignGapExtendInput") || {}).value || "-1";
+      formData.append("match_score", matchVal);
+      formData.append("mismatch_score", mismatchVal);
+      formData.append("gap_open", gapOpenVal);
+      formData.append("gap_extend", gapExtendVal);
     }
 
     isComparing = true;
     if (compareBtnTwoFiles) compareBtnTwoFiles.disabled = true;
     if (compareBtnMulti) compareBtnMulti.disabled = true;
-    if (compareStatusDiv) compareStatusDiv.textContent = "Running positional sequence comparison...";
+    if (compareBtnRawPair) compareBtnRawPair.disabled = true;
+    if (compareStatusDiv) {
+      compareStatusDiv.textContent = useAlign
+        ? `Running ${effectiveAlignMode} pairwise alignment...`
+        : "Running positional sequence comparison...";
+    }
 
     try {
-      const response = await fetch(`${API_URL}/api/v1/compare`, {
+      const endpoint = useAlign ? `${API_URL}/api/v1/align` : `${API_URL}/api/v1/compare`;
+      const response = await fetch(endpoint, {
         method: "POST",
         body: formData,
       });
@@ -998,14 +1050,22 @@
         return;
       }
 
-      // ALWAYS record lastCompareResult so export works even when positional detail is omitted (>2000 bp)
-      lastCompareResult = data;
-
-      renderComparisonResults(data, seqAString, seqBString);
-      if (compareStatusDiv) compareStatusDiv.textContent = "Comparison complete.";
-      if (compareResultsCard) {
-        compareResultsCard.style.display = "block";
-        compareResultsCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (useAlign) {
+        renderAlignmentResults(data);
+        if (compareStatusDiv) compareStatusDiv.textContent = `${data.algorithm} complete.`;
+        if (alignResultsCard) {
+          alignResultsCard.style.display = "block";
+          alignResultsCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } else {
+        // ALWAYS record lastCompareResult so export works even when positional detail is omitted (>2000 bp)
+        lastCompareResult = data;
+        renderComparisonResults(data, seqAString, seqBString);
+        if (compareStatusDiv) compareStatusDiv.textContent = "Comparison complete.";
+        if (compareResultsCard) {
+          compareResultsCard.style.display = "block";
+          compareResultsCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       }
     } catch (err) {
       showComparisonError(`Backend unreachable at ${API_URL}. Ensure SŪTRA server is running. (${err.message})`);
@@ -1013,11 +1073,111 @@
       isComparing = false;
       updateTwoFilesButtonState();
       validateMultiSelection();
+      if (compareBtnRawPair) compareBtnRawPair.disabled = false;
     }
   }
 
   if (compareBtnTwoFiles) compareBtnTwoFiles.addEventListener("click", executeComparison);
   if (compareBtnMulti) compareBtnMulti.addEventListener("click", executeComparison);
+  if (compareBtnRawPair) compareBtnRawPair.addEventListener("click", executeComparison);
+
+  function renderAlignmentResults(data) {
+    const kicker = document.getElementById("alignAlgoKicker");
+    const title = document.getElementById("alignResultTitle");
+    const badge = document.getElementById("alignResultBadge");
+    if (kicker) kicker.textContent = data.algorithm || "Gapped Pairwise Alignment";
+    if (title) title.textContent = `${data.sequence_a_id} vs ${data.sequence_b_id}`;
+    if (badge) badge.textContent = `${Number(data.percent_identity_aligned).toFixed(2)}%`;
+
+    const statsGrid = document.getElementById("alignStatsGrid");
+    if (statsGrid) {
+      statsGrid.innerHTML = `
+        <div class="stat-box"><div class="label">Alignment Score</div><div class="value">${data.alignment_score}</div></div>
+        <div class="stat-box"><div class="label">Identity (aligned)</div><div class="value">${Number(data.percent_identity_aligned).toFixed(2)}%</div><div style="font-size:11px;color:#64748b;">matches / ${data.aligned_length}</div></div>
+        <div class="stat-box"><div class="label">Identity (ungapped)</div><div class="value">${Number(data.percent_identity_ungapped).toFixed(2)}%</div><div style="font-size:11px;color:#64748b;">matches / ${data.matches + data.mismatches}</div></div>
+        <div class="stat-box"><div class="label">Aligned Length</div><div class="value">${data.aligned_length}</div></div>
+        <div class="stat-box"><div class="label">Matches</div><div class="value" style="color:#16a34a;">${data.matches}</div></div>
+        <div class="stat-box"><div class="label">Mismatches</div><div class="value" style="color:#dc2626;">${data.mismatches}</div></div>
+        <div class="stat-box"><div class="label">Gap Columns</div><div class="value" style="color:#b45309;">${data.gaps}</div></div>
+        <div class="stat-box"><div class="label">Gap Opens</div><div class="value">${data.gap_opens}</div></div>
+      `;
+    }
+
+    const container = document.getElementById("alignBlocksContainer");
+    if (container) {
+      const a = data.aligned_a || "";
+      const b = data.aligned_b || "";
+      const mid = data.midline || "";
+      const blockSize = 60;
+      const labelA = (data.sequence_a_id || "SEQ_A").slice(0, 13);
+      const labelB = (data.sequence_b_id || "SEQ_B").slice(0, 13);
+      let posA = data.start_a > 0 ? data.start_a : 1;
+      let posB = data.start_b > 0 ? data.start_b : 1;
+
+      if (a.length === 0) {
+        container.textContent = "No significant local alignment found (score <= 0).";
+      } else {
+        const htmlBlocks = [];
+        for (let i = 0; i < a.length; i += blockSize) {
+          const sa = a.slice(i, i + blockSize);
+          const sb = b.slice(i, i + blockSize);
+          const sm = mid.slice(i, i + blockSize);
+
+          const nonGapA = sa.replace(/-/g, "").length;
+          const nonGapB = sb.replace(/-/g, "").length;
+          const blockStartA = nonGapA > 0 ? posA : posA;
+          const blockEndA = nonGapA > 0 ? posA + nonGapA - 1 : posA;
+          const blockStartB = nonGapB > 0 ? posB : posB;
+          const blockEndB = nonGapB > 0 ? posB + nonGapB - 1 : posB;
+          posA += nonGapA;
+          posB += nonGapB;
+
+          let rowAHtml = "";
+          let rowMHtml = "";
+          let rowBHtml = "";
+          for (let k = 0; k < sa.length; k++) {
+            const ca = sa[k];
+            const cb = sb[k];
+            const cm = sm[k] || " ";
+            let cls = "al-mismatch";
+            let mCls = "al-mid-mismatch";
+            if (ca === "-" || cb === "-") {
+              cls = "al-gap";
+              mCls = "";
+            } else if (ca === cb) {
+              cls = "al-match";
+              mCls = "al-mid-match";
+            }
+            rowAHtml += `<span class="${cls}">${escHtml(ca)}</span>`;
+            rowBHtml += `<span class="${cls}">${escHtml(cb)}</span>`;
+            rowMHtml += mCls ? `<span class="${mCls}">${escHtml(cm)}</span>` : escHtml(cm);
+          }
+
+          htmlBlocks.push(
+            `<div class="align-block">` +
+              `<div><span class="align-row-label">${escHtml(labelA)}</span><span class="align-coord">${nonGapA > 0 ? blockStartA : "-"}</span>${rowAHtml}<span class="align-coord-end">${nonGapA > 0 ? blockEndA : "-"}</span></div>` +
+              `<div><span class="align-row-label"></span><span class="align-coord"></span>${rowMHtml}</div>` +
+              `<div><span class="align-row-label">${escHtml(labelB)}</span><span class="align-coord">${nonGapB > 0 ? blockStartB : "-"}</span>${rowBHtml}<span class="align-coord-end">${nonGapB > 0 ? blockEndB : "-"}</span></div>` +
+            `</div>`
+          );
+        }
+        container.innerHTML = htmlBlocks.join("");
+      }
+    }
+
+    const provMeta = document.getElementById("alignProvenanceMeta");
+    if (provMeta && data.provenance) {
+      const sp = data.provenance.scoring_parameters || {};
+      provMeta.textContent =
+        `${data.provenance.computed_by} • Match=${sp.match_score}, Mismatch=${sp.mismatch_score}, GapOpen=${sp.gap_open}, GapExtend=${sp.gap_extend}`;
+    }
+    const assumpList = document.getElementById("alignAssumptionsList");
+    if (assumpList && data.provenance) {
+      assumpList.innerHTML = (data.provenance.assumptions || [])
+        .map((x) => `<li>${escHtml(x)}</li>`)
+        .join("");
+    }
+  }
 
   function renderComparisonResults(data, seqAStr, seqBStr) {
     const title = document.getElementById("compareResultTitle");

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SUTRA - DNA Sequence Analysis Dashboard</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1a2634">
+<meta name="theme-color" content="#0f172a">
 <link rel="stylesheet" href="/styles.css">
 <script>
   (function () {
@@ -24,22 +24,57 @@
 <body>
 <a href="#viewAnalysis" class="sr-skip-link" style="position:absolute;left:-9999px;top:0;z-index:9999;background:#0f172a;color:#fff;padding:8px 14px;border-radius:0 0 6px 0;font-size:13px;" onfocus="this.style.left='0'" onblur="this.style.left='-9999px'">Skip to main content</a>
 
-<header>
-  <div class="header-inner" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-    <div class="brand-group">
-      <h1>SŪTRA</h1>
-      <span class="brand-sub">A ZORO Project</span>
+<header class="studio-topbar">
+  <div class="header-inner">
+    <div class="topbar-left">
+      <button type="button" id="sidebarMobileToggleBtn" class="sidebar-mobile-toggle" aria-label="Toggle navigation menu" aria-controls="sutraSidebar" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      </button>
+      <button type="button" id="topbarBrandBtn" class="topbar-brand-link" title="Go to SŪTRA Home Dashboard">
+        <svg class="topbar-logo-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sutraBrandGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#14b8a6"/>
+              <stop offset="100%" stop-color="#6366f1"/>
+            </linearGradient>
+          </defs>
+          <rect x="1.5" y="1.5" width="33" height="33" rx="10" fill="url(#sutraBrandGrad)" fill-opacity="0.16" stroke="url(#sutraBrandGrad)" stroke-width="1.6"/>
+          <path d="M11 7c0 6.5 14 6.5 14 11s-14 4.5-14 11" stroke="#14b8a6" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M25 7c0 6.5-14 6.5-14 11s14 4.5 14 11" stroke="#818cf8" stroke-width="2.3" stroke-linecap="round"/>
+          <line x1="13" y1="11.5" x2="23" y2="11.5" stroke="#5eead4" stroke-width="1.7" stroke-linecap="round"/>
+          <line x1="13" y1="24.5" x2="23" y2="24.5" stroke="#a5b4fc" stroke-width="1.7" stroke-linecap="round"/>
+          <circle cx="18" cy="18" r="2.2" fill="#2dd4bf"/>
+        </svg>
+        <span class="brand-group">
+          <h1>SŪTRA</h1>
+          <span class="brand-sub">A ZORO Project</span>
+        </span>
+      </button>
+      <span class="topbar-crumb" aria-live="polite">
+        <span class="topbar-crumb-dot" aria-hidden="true"></span>
+        <span id="topbarActiveSection">Sequence Analysis</span>
+      </span>
     </div>
-    <p class="tagline" style="margin:0;">Biotechnology &amp; Sequence Analysis Platform</p>
     <div class="header-actions">
+      <button type="button" id="topbarHealthBadge" class="topbar-health-pill" title="Checking local SŪTRA backend status (click to re-check)" aria-live="polite">
+        <span id="topbarHealthDot" class="topbar-health-dot" aria-hidden="true"></span>
+        <span id="topbarHealthText" class="topbar-health-text">Checking</span>
+      </button>
+      <button type="button" id="openCmdPaletteBtn" class="export-btn topbar-cmd-pill" title="Open Quick Jump &amp; Command Palette (Ctrl+K / Cmd+K)" aria-haspopup="dialog" aria-controls="sutraCmdPalette">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <span class="topbar-cmd-text">Quick Jump</span>
+        <span class="cmd-kbd-badge">Ctrl+K</span>
+      </button>
       <div class="mode-toggle-group" role="group" aria-label="Interface Verbosity Mode">
         <button type="button" id="modeLearningBtn" class="mode-toggle-btn active" title="Show plain-English explanations and collapsible calculation method cards">Learning</button>
         <button type="button" id="modeResearchBtn" class="mode-toggle-btn" title="Compact view hiding verbose educational hints">Research</button>
       </div>
       <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle Light or Dark theme" aria-pressed="false" title="Switch between Light and Dark theme"><span id="themeToggleIcon" aria-hidden="true">&#9790;</span><span class="theme-label-text" id="themeToggleLabel">Dark</span></button>
-      <button type="button" id="openCmdPaletteBtn" class="export-btn" title="Open Quick Jump &amp; Command Palette (Ctrl+K / Cmd+K)" aria-haspopup="dialog" aria-controls="sutraCmdPalette">Quick Jump <span class="cmd-kbd-badge">Ctrl+K</span></button>
-      <button type="button" id="openInspectorBtn" class="export-btn" title="Open Universal Biological Inspector Drawer">Inspector</button>
-      <button type="button" id="resetWorkspaceBtn" class="btn-reset-workspace" title="Clear Active Trace, in-memory Trace History, and active tab outputs/errors without deleting saved SQLite History or Data Library records.">Reset Workspace</button>
+      <button type="button" id="openInspectorBtn" class="export-btn topbar-util-btn" title="Open Universal Biological Inspector Drawer">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+        <span class="topbar-util-label">Inspector</span>
+      </button>
+      <button type="button" id="resetWorkspaceBtn" class="btn-reset-workspace" title="Clear Active Trace, in-memory Trace History, and active tab outputs/errors without deleting saved SQLite History or Data Library records."><span class="btn-reset-workspace-label">Reset Workspace</span><span class="topbar-util-icon-only" aria-hidden="true" style="display:none;">&#8634;</span></button>
     </div>
   </div>
 </header>
@@ -54,48 +89,93 @@
   </div>
 </div>
 
-<div class="container">
+<div class="sutra-app-shell">
+  <div id="sidebarBackdrop" class="sutra-sidebar-backdrop" aria-hidden="true"></div>
 
-  <div class="nav-group-bar" aria-label="Navigation Categories">
-    <span style="color:#64748b;font-weight:600;margin-right:2px;">Filter:</span>
-    <button type="button" class="nav-group-chip active" data-nav-group="all">All</button>
-    <button type="button" class="nav-group-chip" data-nav-group="explore">Explore</button>
-    <button type="button" class="nav-group-chip" data-nav-group="analyze">Analyze</button>
-    <button type="button" class="nav-group-chip" data-nav-group="simulate">Simulate</button>
-    <button type="button" class="nav-group-chip" data-nav-group="data">Data &amp; Projects</button>
-    <button type="button" class="nav-group-chip" data-nav-group="reports">Reports</button>
-  </div>
+  <aside id="sutraSidebar" class="sutra-sidebar" aria-label="Workspace Modules Sidebar">
+    <div class="sidebar-top-row">
+      <span class="sidebar-top-label">Modules</span>
+      <button type="button" id="sidebarCollapseBtn" class="sidebar-collapse-btn" aria-expanded="true" title="Collapse sidebar rail">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        <span class="sidebar-collapse-text">Collapse</span>
+      </button>
+    </div>
 
-  <nav class="main-nav" role="tablist" aria-label="Main Navigation" style="flex-wrap:wrap;">
-    <button class="nav-btn" id="navHomeBtn" role="tab" aria-selected="false" aria-controls="viewHome" data-view="home" data-group="explore" tabindex="-1">Home</button>
-    <button class="nav-btn active" id="navAnalysisBtn" role="tab" aria-selected="true" aria-controls="viewAnalysis" data-view="analysis" data-group="analyze" tabindex="0">Sequence Analysis</button>
-    <button class="nav-btn" id="navBiologyBtn" role="tab" aria-selected="false" aria-controls="viewBiology" data-view="biology" data-group="explore" tabindex="-1">Cell &amp; Organism</button>
-    <button class="nav-btn" id="navCompareBtn" role="tab" aria-selected="false" aria-controls="viewCompare" data-view="compare" data-group="analyze" tabindex="-1">Compare</button>
-    <button class="nav-btn" id="navCodonBtn" role="tab" aria-selected="false" aria-controls="viewCodons" data-view="codons" data-group="explore" tabindex="-1">Codon Explorer</button>
-    <button class="nav-btn" id="navRnaBtn" role="tab" aria-selected="false" aria-controls="viewRna" data-view="rna" data-group="simulate" tabindex="-1">Central Dogma / RNA</button>
-    <button class="nav-btn" id="navMutationBtn" role="tab" aria-selected="false" aria-controls="viewMutation" data-view="mutation" data-group="simulate" tabindex="-1">Mutation Lab</button>
-    <button class="nav-btn" id="navDamageBtn" role="tab" aria-selected="false" aria-controls="viewDamage" data-view="damage" data-group="simulate" tabindex="-1">Damage &amp; Repair</button>
-    <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" data-group="analyze" tabindex="-1">Protein Explorer</button>
-    <button class="nav-btn" id="navStructureBtn" role="tab" aria-selected="false" aria-controls="viewStructure" data-view="structure" data-group="explore" tabindex="-1">Structure 3D</button>
-    <button class="nav-btn" id="navPathwaysBtn" role="tab" aria-selected="false" aria-controls="viewPathways" data-view="pathways" data-group="explore" tabindex="-1">Pathways &amp; Graph</button>
-    <button class="nav-btn" id="navReportsBtn" role="tab" aria-selected="false" aria-controls="viewReports" data-view="reports" data-group="reports" tabindex="-1">Reports &amp; Workflows</button>
-    <button class="nav-btn" id="navProjectsBtn" role="tab" aria-selected="false" aria-controls="viewProjects" data-view="projects" data-group="data" tabindex="-1">Projects</button>
-    <button class="nav-btn" id="navDatabasesBtn" role="tab" aria-selected="false" aria-controls="viewDatabases" data-view="databases" data-group="data" tabindex="-1">Databases</button>
-    <button class="nav-btn" id="navHistoryBtn" role="tab" aria-selected="false" aria-controls="viewHistory" data-view="history" data-group="data" tabindex="-1">History</button>
-    <button class="nav-btn" id="navLibraryBtn" role="tab" aria-selected="false" aria-controls="viewLibrary" data-view="library" data-group="data" tabindex="-1">Data Library</button>
-  </nav>
+    <div class="nav-group-bar" aria-label="Navigation Categories">
+      <button type="button" class="nav-group-chip active" data-nav-group="all">All</button>
+      <button type="button" class="nav-group-chip" data-nav-group="explore">Explore</button>
+      <button type="button" class="nav-group-chip" data-nav-group="analyze">Analyze</button>
+      <button type="button" class="nav-group-chip" data-nav-group="simulate">Simulate</button>
+      <button type="button" class="nav-group-chip" data-nav-group="data">Data</button>
+      <button type="button" class="nav-group-chip" data-nav-group="reports">Reports</button>
+    </div>
 
-  <!-- Biological Thread Cross-Link Bar (v0.16.0 M-CELL-ORGANISM) -->
+    <nav class="main-nav" role="tablist" aria-label="Main Navigation">
+      <div class="nav-rail-group" role="presentation">
+        <div class="nav-rail-group-label" role="presentation">Home</div>
+        <button class="nav-btn" id="navHomeBtn" role="tab" aria-selected="false" aria-controls="viewHome" data-view="home" data-group="explore" tabindex="-1">Home</button>
+      </div>
+
+      <div class="nav-rail-group" role="presentation">
+        <div class="nav-rail-group-label" role="presentation">Analyze</div>
+        <button class="nav-btn active" id="navAnalysisBtn" role="tab" aria-selected="true" aria-controls="viewAnalysis" data-view="analysis" data-group="analyze" tabindex="0">Sequence Analysis</button>
+        <button class="nav-btn" id="navCompareBtn" role="tab" aria-selected="false" aria-controls="viewCompare" data-view="compare" data-group="analyze" tabindex="-1">Compare</button>
+        <button class="nav-btn" id="navProteinBtn" role="tab" aria-selected="false" aria-controls="viewProtein" data-view="protein" data-group="analyze" tabindex="-1">Protein Explorer</button>
+      </div>
+
+      <div class="nav-rail-group" role="presentation">
+        <div class="nav-rail-group-label" role="presentation">Explore</div>
+        <button class="nav-btn" id="navBiologyBtn" role="tab" aria-selected="false" aria-controls="viewBiology" data-view="biology" data-group="explore" tabindex="-1">Cell &amp; Organism</button>
+        <button class="nav-btn" id="navCodonBtn" role="tab" aria-selected="false" aria-controls="viewCodons" data-view="codons" data-group="explore" tabindex="-1">Codon Explorer</button>
+        <button class="nav-btn" id="navStructureBtn" role="tab" aria-selected="false" aria-controls="viewStructure" data-view="structure" data-group="explore" tabindex="-1">Structure 3D</button>
+        <button class="nav-btn" id="navPathwaysBtn" role="tab" aria-selected="false" aria-controls="viewPathways" data-view="pathways" data-group="explore" tabindex="-1">Pathways &amp; Graph</button>
+      </div>
+
+      <div class="nav-rail-group" role="presentation">
+        <div class="nav-rail-group-label" role="presentation">Simulate</div>
+        <button class="nav-btn" id="navRnaBtn" role="tab" aria-selected="false" aria-controls="viewRna" data-view="rna" data-group="simulate" tabindex="-1">Central Dogma / RNA</button>
+        <button class="nav-btn" id="navMutationBtn" role="tab" aria-selected="false" aria-controls="viewMutation" data-view="mutation" data-group="simulate" tabindex="-1">Mutation Lab</button>
+        <button class="nav-btn" id="navDamageBtn" role="tab" aria-selected="false" aria-controls="viewDamage" data-view="damage" data-group="simulate" tabindex="-1">Damage &amp; Repair</button>
+      </div>
+
+      <div class="nav-rail-group" role="presentation">
+        <div class="nav-rail-group-label" role="presentation">Data &amp; Projects</div>
+        <button class="nav-btn" id="navProjectsBtn" role="tab" aria-selected="false" aria-controls="viewProjects" data-view="projects" data-group="data" tabindex="-1">Projects</button>
+        <button class="nav-btn" id="navDatabasesBtn" role="tab" aria-selected="false" aria-controls="viewDatabases" data-view="databases" data-group="data" tabindex="-1">Databases</button>
+        <button class="nav-btn" id="navHistoryBtn" role="tab" aria-selected="false" aria-controls="viewHistory" data-view="history" data-group="data" tabindex="-1">History</button>
+        <button class="nav-btn" id="navLibraryBtn" role="tab" aria-selected="false" aria-controls="viewLibrary" data-view="library" data-group="data" tabindex="-1">Data Library</button>
+      </div>
+
+      <div class="nav-rail-group" role="presentation">
+        <div class="nav-rail-group-label" role="presentation">Reports</div>
+        <button class="nav-btn" id="navReportsBtn" role="tab" aria-selected="false" aria-controls="viewReports" data-view="reports" data-group="reports" tabindex="-1">Reports &amp; Workflows</button>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="sutra-main container">
+
+  <!-- Biological Thread Cross-Link Bar (Connected Node-Graph Strip) -->
   <div class="bio-thread-bar" role="navigation" aria-label="Biological Thread">
-    <strong style="color:#0f172a; margin-right:4px;">Biological Thread:</strong>
-    <button type="button" class="bio-thread-link" data-thread-nav="biology">Organism</button> &rarr;
-    <button type="button" class="bio-thread-link" data-thread-nav="biology">Cell</button> &rarr;
-    <button type="button" class="bio-thread-link" data-thread-nav="biology">Organelle</button> &rarr;
-    <button type="button" class="bio-thread-link" data-thread-nav="analysis">DNA/Gene</button> &rarr;
-    <button type="button" class="bio-thread-link" data-thread-nav="rna">RNA</button> &rarr;
-    <button type="button" class="bio-thread-link" data-thread-nav="damage">Damage/Repair</button> &rarr;
-    <button type="button" class="bio-thread-link" data-thread-nav="protein">Protein</button> &rarr;
-    <button type="button" class="bio-thread-link" data-thread-nav="structure">Structure 3D</button>
+    <span class="bio-thread-title">
+      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="3" cy="8" r="2"/><circle cx="13" cy="8" r="2"/><line x1="5" y1="8" x2="11" y2="8"/></svg>
+      Thread
+    </span>
+    <button type="button" class="bio-thread-link" data-thread-nav="biology">Organism</button>
+    <span class="bio-thread-arrow" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="4 2 8 6 4 10"/></svg></span>
+    <button type="button" class="bio-thread-link" data-thread-nav="biology">Cell</button>
+    <span class="bio-thread-arrow" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="4 2 8 6 4 10"/></svg></span>
+    <button type="button" class="bio-thread-link" data-thread-nav="analysis">DNA</button>
+    <span class="bio-thread-arrow" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="4 2 8 6 4 10"/></svg></span>
+    <button type="button" class="bio-thread-link" data-thread-nav="rna">RNA</button>
+    <span class="bio-thread-arrow" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="4 2 8 6 4 10"/></svg></span>
+    <button type="button" class="bio-thread-link" data-thread-nav="protein">Protein</button>
+    <span class="bio-thread-arrow" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="4 2 8 6 4 10"/></svg></span>
+    <button type="button" class="bio-thread-link" data-thread-nav="structure">3D</button>
+    <span class="bio-thread-arrow" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="4 2 8 6 4 10"/></svg></span>
+    <button type="button" class="bio-thread-link" data-thread-nav="pathways">Pathway</button>
+    <span class="bio-thread-arrow" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="4 2 8 6 4 10"/></svg></span>
+    <button type="button" class="bio-thread-link" data-thread-nav="reports">Report</button>
   </div>
 
   <!-- Active Trace Breadcrumb Bar (M-TRACE) -->
@@ -233,10 +313,21 @@
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
           <button type="button" class="export-btn" id="resLoadSampleBtn">Load Synthetic Plasmid/Site Example</button>
-          <input id="resEnzymesInput" type="text" value="EcoRI, BamHI, HindIII, SmaI, HaeIII" placeholder="Enzymes comma-separated (blank = all 24)" style="flex:1;min-width:200px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
-          <label style="font-size:12px;"><input id="resCircularChk" type="checkbox"> Circular</label>
-          <label style="font-size:12px;">Gel % <input id="resGelPct" type="number" min="0.5" max="3.0" step="0.1" value="1.2" style="width:60px;padding:4px;border:1px solid #cbd5e1;border-radius:6px;"></label>
         </div>
+        <details class="sutra-advanced-drawer">
+          <summary>
+            <span class="sutra-advanced-summary-left">
+              <svg class="sutra-advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+              Advanced Options
+            </span>
+            <span class="sutra-advanced-badge">Enzymes &middot; Topology &middot; Gel %</span>
+          </summary>
+          <div class="sutra-advanced-body" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <input id="resEnzymesInput" type="text" value="EcoRI, BamHI, HindIII, SmaI, HaeIII" placeholder="Enzymes comma-separated (blank = all 24)" style="flex:1;min-width:200px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+            <label style="font-size:12px;"><input id="resCircularChk" type="checkbox"> Circular</label>
+            <label style="font-size:12px;">Gel % <input id="resGelPct" type="number" min="0.5" max="3.0" step="0.1" value="1.2" style="width:60px;padding:4px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+          </div>
+        </details>
         <textarea id="resSeqInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;" placeholder="Paste DNA sequence (or leave blank to reuse active Sequence Analysis sequence)..."></textarea>
         <div style="margin-top:8px;"><button type="button" id="resRunBtn" class="btn-primary">Run Restriction Digest</button></div>
         <div id="resError" class="error-msg" style="display:none;margin-top:8px;"></div>
@@ -251,8 +342,19 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px;">
           <label style="font-size:12px;">Forward Primer (5′→3′)<input id="prmFwdInput" type="text" class="mono" placeholder="ATGGCCCTGTGGATGCGCCT" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
           <label style="font-size:12px;">Reverse Primer (5′→3′, optional)<input id="prmRevInput" type="text" class="mono" placeholder="TCAGGTCCCCAGAGGGCCAG" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
-          <label style="font-size:12px;">[Na+] mM<input id="prmNaInput" type="number" min="1" max="1000" value="50" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
         </div>
+        <details class="sutra-advanced-drawer">
+          <summary>
+            <span class="sutra-advanced-summary-left">
+              <svg class="sutra-advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+              Advanced Options
+            </span>
+            <span class="sutra-advanced-badge">Salt [Na+] mM</span>
+          </summary>
+          <div class="sutra-advanced-body">
+            <label style="font-size:12px;display:inline-flex;align-items:center;gap:8px;">[Na+] mM<input id="prmNaInput" type="number" min="1" max="1000" value="50" style="width:110px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+          </div>
+        </details>
         <textarea id="prmTemplateInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;" placeholder="Optional target template DNA (required for amplicon scan or candidate design)..."></textarea>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
           <button type="button" class="export-btn" id="prmLoadSampleBtn">Load Synthetic Example</button>
@@ -287,11 +389,20 @@
           <label style="font-size:12px;">Pattern (optional if preset chosen)<input id="motifPatternInput" type="text" class="mono" placeholder="e.g. TATAWAW or RCCATGG" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
           <label style="font-size:12px;">Mode<select id="motifModeSelect" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"><option value="iupac" selected>IUPAC Degenerate</option><option value="exact">Exact</option><option value="regex">Bounded Regex (ReDoS-safe)</option></select></label>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px;font-size:12px;">
-          <label><input type="checkbox" id="motifIncludeRevChk" checked> Both strands (+ / −)</label>
-          <label><input type="checkbox" id="motifIncludeCpgChk" checked> CpG island heuristic</label>
-          <label><input type="checkbox" id="motifIncludeRepChk" checked> Tandem repeats / homopolymers</label>
-        </div>
+        <details class="sutra-advanced-drawer">
+          <summary>
+            <span class="sutra-advanced-summary-left">
+              <svg class="sutra-advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+              Advanced Options
+            </span>
+            <span class="sutra-advanced-badge">Strands &middot; CpG &middot; Repeats</span>
+          </summary>
+          <div class="sutra-advanced-body" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;">
+            <label><input type="checkbox" id="motifIncludeRevChk" checked> Both strands (+ / −)</label>
+            <label><input type="checkbox" id="motifIncludeCpgChk" checked> CpG island heuristic</label>
+            <label><input type="checkbox" id="motifIncludeRepChk" checked> Tandem repeats / homopolymers</label>
+          </div>
+        </details>
         <textarea id="motifSeqInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;" placeholder="Paste DNA sequence (or leave blank to reuse active Sequence Analysis sequence)..."></textarea>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
           <button type="button" id="motifScanBtn" class="btn-primary">Scan Motifs</button>
@@ -1962,9 +2073,14 @@
       <!-- BOX 1: NCBI -->
       <section class="db-box db-box-accent-ncbi" id="dbBoxNcbi" aria-label="NCBI database">
         <div class="db-box-header">
-          <div>
-            <h3 class="db-box-title">NCBI</h3>
-            <p class="db-box-sub">DNA, RNA &amp; protein sequences (RefSeq / GenBank)</p>
+          <div class="db-box-header-left">
+            <span class="db-box-icon" style="background:rgba(37,99,235,0.12);color:#2563eb;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3c0 6 12 6 12 12s-12 6-12 12"/><path d="M18 3c0 6-12 6-12 12s12 6 12 12"/></svg>
+            </span>
+            <div>
+              <h3 class="db-box-title">NCBI</h3>
+              <p class="db-box-sub">DNA, RNA &amp; protein sequences (RefSeq / GenBank)</p>
+            </div>
           </div>
           <span class="prov-badge prov-retrieved">Sequences</span>
         </div>
@@ -1990,9 +2106,14 @@
       <!-- BOX 2: UniProt -->
       <section class="db-box db-box-accent-uniprot" id="dbBoxUniprot" aria-label="UniProt database">
         <div class="db-box-header">
-          <div>
-            <h3 class="db-box-title">UniProt</h3>
-            <p class="db-box-sub">Proteins &amp; curated functional annotations (active sites, disulfides, domains)</p>
+          <div class="db-box-header-left">
+            <span class="db-box-icon" style="background:rgba(22,163,74,0.12);color:#16a34a;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17c2-9 6-9 8 0s6 9 8 0"/><circle cx="7" cy="9" r="2"/><circle cx="17" cy="14" r="2"/></svg>
+            </span>
+            <div>
+              <h3 class="db-box-title">UniProt</h3>
+              <p class="db-box-sub">Proteins &amp; curated functional annotations (active sites, disulfides, domains)</p>
+            </div>
           </div>
           <span class="prov-badge prov-curated">Curated</span>
         </div>
@@ -2020,9 +2141,14 @@
       <!-- BOX 3: RCSB PDB -->
       <section class="db-box db-box-accent-rcsb" id="dbBoxRcsb" aria-label="RCSB PDB database">
         <div class="db-box-header">
-          <div>
-            <h3 class="db-box-title">RCSB PDB</h3>
-            <p class="db-box-sub">3D structures: proteins, DNA, RNA &amp; macromolecular complexes</p>
+          <div class="db-box-header-left">
+            <span class="db-box-icon" style="background:rgba(8,145,178,0.12);color:#0891b2;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5z"/><path d="M12 12l8-5M12 12v9.5M12 12L4 7"/></svg>
+            </span>
+            <div>
+              <h3 class="db-box-title">RCSB PDB</h3>
+              <p class="db-box-sub">3D structures: proteins, DNA, RNA &amp; macromolecular complexes</p>
+            </div>
           </div>
           <span class="prov-badge prov-experimental">Experimental</span>
         </div>
@@ -2050,9 +2176,14 @@
       <!-- BOX 4: Universal Search -->
       <section class="db-box db-box-accent-univ" id="universalSearchBox" aria-label="Universal Search">
         <div class="db-box-header">
-          <div>
-            <h3 class="db-box-title">Universal Search</h3>
-            <p class="db-box-sub">Search any ID or keyword across all connected biological websites at once</p>
+          <div class="db-box-header-left">
+            <span class="db-box-icon" style="background:rgba(124,58,237,0.12);color:#7c3aed;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/><circle cx="11" cy="11" r="2.2"/></svg>
+            </span>
+            <div>
+              <h3 class="db-box-title">Universal Search</h3>
+              <p class="db-box-sub">Search any ID or keyword across all connected biological websites at once</p>
+            </div>
           </div>
           <span class="prov-badge prov-retrieved">All Websites</span>
         </div>
@@ -2302,10 +2433,10 @@
       <label for="dmgSeqInput" style="font-size:12px; font-weight:600; color:#334155; display:block; margin-bottom:4px;">DNA Sequence (5'→3' or FASTA)</label>
       <textarea id="dmgSeqInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste DNA sequence (ATG...) or FASTA here..."></textarea>
 
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-top:10px;">
-        <div>
+      <div style="margin-top:10px;">
+        <div style="max-width:340px;">
           <label for="dmgTypeSelect" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Damage Type</label>
-          <select id="dmgTypeSelect" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+          <select id="dmgTypeSelect" style="width:100%; padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px;">
             <option value="uv_pyrimidine_dimer">UV Pyrimidine Dimer (physical)</option>
             <option value="oxidation">Oxidation / 8-oxoG (chemical)</option>
             <option value="alkylation">Alkylation / O6-meG (chemical)</option>
@@ -2318,30 +2449,41 @@
             <option value="replication_slippage_indel">Homopolymer Slippage Indel</option>
           </select>
         </div>
-        <div>
-          <label for="dmgIntensitySelect" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Intensity</label>
-          <select id="dmgIntensitySelect" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-            <option value="low">Low (1 site)</option>
-            <option value="medium" selected>Medium (2 sites)</option>
-            <option value="high">High (4 sites)</option>
-          </select>
-        </div>
-        <div>
-          <label for="dmgSeedInput" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Deterministic Seed</label>
-          <input type="number" id="dmgSeedInput" value="42" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-        </div>
-        <div>
-          <label for="dmgGeneticCode" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Genetic Code</label>
-          <select id="dmgGeneticCode" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-            <option value="1" selected>Table 1 — Standard</option>
-            <option value="2">Table 2 — Vertebrate Mito</option>
-            <option value="11">Table 11 — Bacterial/Plastid</option>
-          </select>
-        </div>
-        <div>
-          <label for="dmgPositionsInput" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Optional 1-based Positions</label>
-          <input type="text" id="dmgPositionsInput" placeholder="e.g. 12, 25 (optional)" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-        </div>
+        <details class="sutra-advanced-drawer">
+          <summary>
+            <span class="sutra-advanced-summary-left">
+              <svg class="sutra-advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+              Advanced Options
+            </span>
+            <span class="sutra-advanced-badge">Intensity &middot; Seed &middot; Table &middot; Sites</span>
+          </summary>
+          <div class="sutra-advanced-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
+            <div>
+              <label for="dmgIntensitySelect" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Intensity</label>
+              <select id="dmgIntensitySelect" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+                <option value="low">Low (1 site)</option>
+                <option value="medium" selected>Medium (2 sites)</option>
+                <option value="high">High (4 sites)</option>
+              </select>
+            </div>
+            <div>
+              <label for="dmgSeedInput" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Deterministic Seed</label>
+              <input type="number" id="dmgSeedInput" value="42" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            </div>
+            <div>
+              <label for="dmgGeneticCode" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Genetic Code</label>
+              <select id="dmgGeneticCode" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+                <option value="1" selected>Table 1 — Standard</option>
+                <option value="2">Table 2 — Vertebrate Mito</option>
+                <option value="11">Table 11 — Bacterial/Plastid</option>
+              </select>
+            </div>
+            <div>
+              <label for="dmgPositionsInput" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Optional 1-based Positions</label>
+              <input type="text" id="dmgPositionsInput" placeholder="e.g. 12, 25 (optional)" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            </div>
+          </div>
+        </details>
       </div>
 
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center;">
@@ -2739,17 +2881,26 @@
           <button type="button" id="omicsExportJsonBtn" class="export-btn" disabled>Export JSON</button>
           <button type="button" id="clearOmicsBtn" class="btn-clear-soft">Clear</button>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:8px;">
-          <textarea id="omicsCsvInput" rows="5" class="mono" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder="gene,ctrl_1,ctrl_2,ctrl_3,treat_1,treat_2,treat_3&#10;GENE1,100,110,95,400,420,390"></textarea>
-          <div>
-            <label style="font-size:11.5px;color:#334155;display:block;margin-bottom:4px;">Sample Groups (JSON, optional)</label>
-            <textarea id="omicsGroupsInput" rows="3" class="mono" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder='{"ctrl_1":"ctrl","ctrl_2":"ctrl","ctrl_3":"ctrl","treat_1":"treat","treat_2":"treat","treat_3":"treat"}'></textarea>
-            <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-              <input id="statsRegXInput" type="text" class="mono" placeholder="Reg X: 1,2,3,4,5" style="flex:1;min-width:120px;padding:4px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;">
-              <input id="statsRegYInput" type="text" class="mono" placeholder="Reg Y: 2,4,5,8,10" style="flex:1;min-width:120px;padding:4px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;">
-              <button type="button" id="statsRegRunBtn" class="export-btn" style="font-size:11px;padding:4px 8px;">OLS Fit</button>
+        <div style="margin-bottom:8px;">
+          <textarea id="omicsCsvInput" rows="4" class="mono" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder="gene,ctrl_1,ctrl_2,ctrl_3,treat_1,treat_2,treat_3&#10;GENE1,100,110,95,400,420,390"></textarea>
+          <details class="sutra-advanced-drawer">
+            <summary>
+              <span class="sutra-advanced-summary-left">
+                <svg class="sutra-advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+                Advanced Options
+              </span>
+              <span class="sutra-advanced-badge">Sample Groups JSON &amp; OLS Fit</span>
+            </summary>
+            <div class="sutra-advanced-body">
+              <label style="font-size:11.5px;color:#334155;display:block;margin-bottom:4px;">Sample Groups (JSON, optional)</label>
+              <textarea id="omicsGroupsInput" rows="3" class="mono" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder='{"ctrl_1":"ctrl","ctrl_2":"ctrl","ctrl_3":"ctrl","treat_1":"treat","treat_2":"treat","treat_3":"treat"}'></textarea>
+              <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                <input id="statsRegXInput" type="text" class="mono" placeholder="Reg X: 1,2,3,4,5" style="flex:1;min-width:120px;padding:5px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;">
+                <input id="statsRegYInput" type="text" class="mono" placeholder="Reg Y: 2,4,5,8,10" style="flex:1;min-width:120px;padding:5px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;">
+                <button type="button" id="statsRegRunBtn" class="export-btn" style="font-size:11px;padding:5px 10px;">OLS Fit</button>
+              </div>
             </div>
-          </div>
+          </details>
         </div>
         <div id="omicsStatus" style="font-size:12px;color:#475569;margin-bottom:8px;"></div>
         <div id="omicsPlotsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;">
@@ -2763,17 +2914,143 @@
     </div>
   </div>
 
-  <!-- Unified Home Dashboard View (v0.21.0 M-UNIFIED-UX-SYNC) -->
+  <!-- Unified Home Dashboard View (v1.6.0 Biotech Studio Flagship) -->
   <div id="viewHome" class="view-panel" role="tabpanel" aria-labelledby="navHomeBtn" style="display:none;">
-    <div class="card" style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#ffffff;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-        <div>
-          <h2 style="margin:0;color:#ffffff;font-size:28px;letter-spacing:0.06em;">SŪTRA</h2>
-          <div style="font-size:11.5px;color:#bfdbfe;letter-spacing:0.08em;">A ZORO Project &middot; Unified Computational Biology Workbench</div>
+    <section class="studio-hero" aria-label="SŪTRA Biotech Studio Hero">
+      <canvas id="sutraHeroCanvas" aria-hidden="true"></canvas>
+      <div class="studio-hero-content">
+        <span class="studio-hero-eyebrow">A ZORO Project &middot; Biotech Studio v1.6.0</span>
+        <h2 class="studio-hero-title">SŪTRA <span>Workbench</span></h2>
+        <p class="studio-hero-subtitle">Explore the Thread of Life — from DNA sequence to 3D structure &amp; pathway.</p>
+        <div class="studio-hero-chips" aria-label="Platform capabilities">
+          <span class="studio-hero-chip">16 Engines</span>
+          <span class="studio-hero-chip">113 Endpoints</span>
+          <span class="studio-hero-chip">Offline-First</span>
+          <span class="studio-hero-chip">Open Source</span>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="export-btn" id="homeOpenCmdBtn">Press Ctrl+K / ⌘K to Jump</button>
-          <button type="button" class="export-btn" id="clearHomeBtn">Refresh Dashboard</button>
+        <div class="studio-hero-actions">
+          <button type="button" class="studio-hero-btn-primary" id="homeHeroStartBtn">Start New Analysis</button>
+          <button type="button" class="studio-hero-btn-ghost" id="homeHero3dBtn">Open 3D Lab</button>
+          <button type="button" class="studio-hero-btn-ghost" id="homeOpenCmdBtn">Quick Jump &middot; Ctrl+K</button>
+          <button type="button" class="studio-hero-btn-ghost" id="clearHomeBtn">Refresh</button>
+        </div>
+      </div>
+      <div class="studio-hero-gfx" aria-hidden="true">
+        <svg id="sutraHeroHelixSvg" class="studio-helix-svg" viewBox="0 0 260 220" fill="none">
+          <defs>
+            <linearGradient id="helixStrandA" x1="20" y1="10" x2="240" y2="210" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#2dd4bf"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+            <linearGradient id="helixStrandB" x1="240" y1="10" x2="20" y2="210" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#a5b4fc"/>
+              <stop offset="100%" stop-color="#818cf8"/>
+            </linearGradient>
+          </defs>
+          <!-- Base-pair rungs (A-T teal/amber, G-C sky/rose) -->
+          <line x1="70" y1="30" x2="190" y2="30" stroke="#5eead4" stroke-width="2.6" stroke-opacity="0.72" stroke-linecap="round"/>
+          <line x1="88" y1="54" x2="172" y2="54" stroke="#fbbf24" stroke-width="2.6" stroke-opacity="0.72" stroke-linecap="round"/>
+          <line x1="112" y1="78" x2="148" y2="78" stroke="#38bdf8" stroke-width="2.6" stroke-opacity="0.75" stroke-linecap="round"/>
+          <line x1="110" y1="108" x2="150" y2="108" stroke="#fb7185" stroke-width="2.6" stroke-opacity="0.72" stroke-linecap="round"/>
+          <line x1="84" y1="136" x2="176" y2="136" stroke="#5eead4" stroke-width="2.6" stroke-opacity="0.75" stroke-linecap="round"/>
+          <line x1="86" y1="162" x2="174" y2="162" stroke="#a5b4fc" stroke-width="2.6" stroke-opacity="0.75" stroke-linecap="round"/>
+          <line x1="114" y1="188" x2="146" y2="188" stroke="#fbbf24" stroke-width="2.6" stroke-opacity="0.7" stroke-linecap="round"/>
+          <!-- Complementary Sugar-Phosphate Strands -->
+          <path d="M58 14 C 58 64, 202 64, 202 110 C 202 156, 58 156, 58 206" stroke="url(#helixStrandA)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M202 14 C 202 64, 58 64, 58 110 C 58 156, 202 156, 202 206" stroke="url(#helixStrandB)" stroke-width="5" stroke-linecap="round"/>
+          <!-- Base-pair accent nodes -->
+          <circle class="helix-node-pulse" cx="70" cy="30" r="4.2" fill="#2dd4bf"/>
+          <circle cx="190" cy="30" r="4.2" fill="#a5b4fc"/>
+          <circle cx="88" cy="54" r="3.8" fill="#fbbf24"/>
+          <circle class="helix-node-pulse" cx="172" cy="54" r="3.8" fill="#2dd4bf"/>
+          <circle cx="110" cy="108" r="3.8" fill="#fb7185"/>
+          <circle cx="150" cy="108" r="3.8" fill="#38bdf8"/>
+          <circle class="helix-node-pulse" cx="84" cy="136" r="4.2" fill="#2dd4bf"/>
+          <circle cx="176" cy="136" r="4.2" fill="#818cf8"/>
+          <circle cx="174" cy="162" r="3.8" fill="#38bdf8"/>
+          <circle cx="86" cy="162" r="3.8" fill="#fbbf24"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- One-Box Smart Start Bar + 3 Visual Starter Cards -->
+    <section class="card studio-smartstart-card" aria-label="One-Box Smart Start">
+      <div class="studio-smartstart-row">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--studio-teal);flex-shrink:0;" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <input id="homeSmartStartInput" type="text" placeholder="Paste DNA/protein, drop a FASTA/FASTQ/PDB file, or enter an ID (e.g. NM_000207.3, P01308, 4INS)…" aria-label="Smart Start input">
+        <button type="button" id="homeSmartStartBtn" class="btn-primary" style="padding:7px 14px;font-size:12.5px;white-space:nowrap;">Launch</button>
+      </div>
+      <div class="studio-starter-grid">
+        <button type="button" id="starterInsulinBtn" class="studio-starter-card">
+          <span class="studio-starter-icon" style="background:rgba(13,148,136,0.14);color:var(--studio-teal);" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3c0 6 12 6 12 12s-12 6-12 12"/><path d="M18 3c0 6-12 6-12 12s12 6 12 12"/></svg>
+          </span>
+          <span>
+            <span class="studio-starter-title">Human Insulin NM_000207.3</span>
+            <span class="studio-starter-sub">Fetch RefSeq mRNA &amp; trace CDS</span>
+          </span>
+        </button>
+        <button type="button" id="starterTrnaBtn" class="studio-starter-card">
+          <span class="studio-starter-icon" style="background:rgba(79,70,229,0.14);color:var(--studio-indigo);" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5z"/><path d="M12 12l8-5M12 12v9.5M12 12L4 7"/></svg>
+          </span>
+          <span>
+            <span class="studio-starter-title">1EHZ tRNA 3D Structure</span>
+            <span class="studio-starter-sub">Open interactive 3D cloverleaf</span>
+          </span>
+        </button>
+        <button type="button" id="starterFastqBtn" class="studio-starter-card">
+          <span class="studio-starter-icon" style="background:rgba(2,132,199,0.14);color:var(--studio-sky);" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16"/><rect x="5" y="10" width="3.5" height="8" rx="1"/><rect x="10.2" y="6" width="3.5" height="12" rx="1"/><rect x="15.5" y="12" width="3.5" height="6" rx="1"/></svg>
+          </span>
+          <span>
+            <span class="studio-starter-title">FASTQ Read QC Demo</span>
+            <span class="studio-starter-sub">Phred quality, GC &amp; adapter checks</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Workbench Status Mini-Strip -->
+    <div id="homeKpiStrip" class="studio-kpi-strip" aria-label="Workbench Status">
+      <div class="studio-kpi-tile">
+        <span class="studio-kpi-gfx" style="background:var(--studio-emerald-soft);color:var(--studio-emerald);" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 12h4l2.5-6 4 12 2.5-6H20"/></svg>
+        </span>
+        <div>
+          <div class="studio-kpi-label">Server Status</div>
+          <div class="studio-kpi-val" id="homeKpiServerVal">Checking</div>
+          <div class="studio-kpi-sub" id="homeKpiServerSub">v1.6.0 &middot; 16 engines</div>
+        </div>
+      </div>
+      <div class="studio-kpi-tile">
+        <span class="studio-kpi-gfx" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8" stroke-opacity="0.25"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>
+        </span>
+        <div>
+          <div class="studio-kpi-label">Active Sequence</div>
+          <div class="studio-kpi-val" id="homeKpiSeqVal">None loaded</div>
+          <div class="studio-kpi-sub" id="homeKpiSeqSub">Drop FASTA to start</div>
+        </div>
+      </div>
+      <div class="studio-kpi-tile">
+        <span class="studio-kpi-gfx" style="background:var(--studio-indigo-soft);color:var(--studio-indigo);" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5"/></svg>
+        </span>
+        <div>
+          <div class="studio-kpi-label">3D Viewport</div>
+          <div class="studio-kpi-val" id="homeKpiPdbVal">Ready</div>
+          <div class="studio-kpi-sub">4INS, 1BNA, 1EHZ, 1TUP</div>
+        </div>
+      </div>
+      <div class="studio-kpi-tile">
+        <span class="studio-kpi-gfx" style="background:var(--studio-amber-soft);color:var(--studio-amber);" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7a2 2 0 0 1 2-2h4.6l2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+        </span>
+        <div>
+          <div class="studio-kpi-label">Workspace</div>
+          <div class="studio-kpi-val" id="homeKpiWorkspaceVal">Local SQLite</div>
+          <div class="studio-kpi-sub" id="homeKpiWorkspaceSub">Offline-first storage</div>
         </div>
       </div>
     </div>
@@ -2827,14 +3104,62 @@
     </section>
 
     <div class="home-grid">
-      <button type="button" class="home-action-card" data-home-go="analysis"><strong>1. New Analysis</strong><span>FASTA DNA stats, ORFs, restriction &amp; primers</span></button>
-      <button type="button" class="home-action-card" data-home-go="reports"><strong>2. Upload Data &amp; QC</strong><span>FASTQ Read QC, VCF, GFF/BED, SAM, .tar.gz</span></button>
-      <button type="button" class="home-action-card" data-home-go="databases"><strong>3. Search Biology</strong><span>NCBI, UniProt, RCSB PDB &amp; Universal Search</span></button>
-      <button type="button" class="home-action-card" data-home-go="biology"><strong>4. Explore Cell</strong><span>Prokaryotic, animal &amp; plant cell maps</span></button>
-      <button type="button" class="home-action-card" data-home-go="rna"><strong>5. Explore DNA / RNA</strong><span>Replication fork, splicing &amp; ncRNA</span></button>
-      <button type="button" class="home-action-card" data-home-go="protein"><strong>6. Explore Protein</strong><span>Physicochemical &amp; 2-way 3D residue sync</span></button>
-      <button type="button" class="home-action-card" data-home-go="pathways"><strong>7. Explore Pathways</strong><span>Reactions, Knowledge Graph &amp; Story</span></button>
-      <button type="button" class="home-action-card" data-home-go="projects"><strong>8. Open Project</strong><span>Named workspaces &amp; lossless archives</span></button>
+      <button type="button" class="home-action-card" data-home-go="analysis">
+        <span class="bento-arrow" aria-hidden="true">&rarr;</span>
+        <span class="bento-icon-wrap" style="background:rgba(13,148,136,0.13);color:#0d9488;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3c0 6 12 6 12 12s-12 6-12 12"/><path d="M18 3c0 6-12 6-12 12s12 6 12 12"/><line x1="7.5" y1="8" x2="16.5" y2="8"/><line x1="7.5" y1="16" x2="16.5" y2="16"/></svg>
+        </span>
+        <strong>1. New Analysis</strong><span>FASTA DNA stats, ORFs, restriction &amp; primers</span>
+      </button>
+      <button type="button" class="home-action-card" data-home-go="reports">
+        <span class="bento-arrow" aria-hidden="true">&rarr;</span>
+        <span class="bento-icon-wrap" style="background:rgba(2,132,199,0.13);color:#0284c7;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M8.5 16v-3M12 16v-5M15.5 16v-2"/></svg>
+        </span>
+        <strong>2. Upload Data &amp; QC</strong><span>FASTQ Read QC, VCF, GFF/BED, SAM, .tar.gz</span>
+      </button>
+      <button type="button" class="home-action-card" data-home-go="databases">
+        <span class="bento-arrow" aria-hidden="true">&rarr;</span>
+        <span class="bento-icon-wrap" style="background:rgba(124,58,237,0.13);color:#7c3aed;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M11 7a4 4 0 0 1 4 4"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        </span>
+        <strong>3. Search Biology</strong><span>NCBI, UniProt, RCSB PDB &amp; Universal Search</span>
+      </button>
+      <button type="button" class="home-action-card" data-home-go="biology">
+        <span class="bento-arrow" aria-hidden="true">&rarr;</span>
+        <span class="bento-icon-wrap" style="background:rgba(16,185,129,0.13);color:#059669;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2" fill="currentColor" fill-opacity="0.22"/><circle cx="7.4" cy="8.5" r="1.2" fill="currentColor"/><circle cx="16.8" cy="10" r="1" fill="currentColor"/><circle cx="15.5" cy="16.5" r="1.1" fill="currentColor"/></svg>
+        </span>
+        <strong>4. Explore Cell</strong><span>Prokaryotic, animal &amp; plant cell maps</span>
+      </button>
+      <button type="button" class="home-action-card" data-home-go="rna">
+        <span class="bento-arrow" aria-hidden="true">&rarr;</span>
+        <span class="bento-icon-wrap" style="background:rgba(79,70,229,0.13);color:#4f46e5;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16c3-8 6-8 8 0s5 8 8 0"/><path d="M7 11V6M12 12V6M17 11V6"/></svg>
+        </span>
+        <strong>5. Explore DNA / RNA</strong><span>Replication fork, splicing &amp; ncRNA</span>
+      </button>
+      <button type="button" class="home-action-card" data-home-go="protein">
+        <span class="bento-arrow" aria-hidden="true">&rarr;</span>
+        <span class="bento-icon-wrap" style="background:rgba(14,165,233,0.13);color:#0284c7;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 17c2.5-10 6-10 8 0s5.5 10 8 0"/><circle cx="7" cy="9" r="1.8" fill="currentColor"/><circle cx="17" cy="14" r="1.8" fill="currentColor"/></svg>
+        </span>
+        <strong>6. Explore Protein</strong><span>Physicochemical &amp; 2-way 3D residue sync</span>
+      </button>
+      <button type="button" class="home-action-card" data-home-go="pathways">
+        <span class="bento-arrow" aria-hidden="true">&rarr;</span>
+        <span class="bento-icon-wrap" style="background:rgba(217,119,6,0.13);color:#d97706;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2.4"/><circle cx="12" cy="5.5" r="2.4"/><circle cx="19" cy="12" r="2.4"/><circle cx="12" cy="18.5" r="2.4"/><path d="M7.2 10.3l2.6-2.8M14.2 7.5l2.6 2.8M16.8 13.7l-2.6 2.8M9.8 16.5l-2.6-2.8"/></svg>
+        </span>
+        <strong>7. Explore Pathways</strong><span>Reactions, Knowledge Graph &amp; Story</span>
+      </button>
+      <button type="button" class="home-action-card" data-home-go="projects">
+        <span class="bento-arrow" aria-hidden="true">&rarr;</span>
+        <span class="bento-icon-wrap" style="background:rgba(225,29,72,0.12);color:#e11d48;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h4.2l1.8 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><path d="M7 3h10"/></svg>
+        </span>
+        <strong>8. Open Project</strong><span>Named workspaces &amp; lossless archives</span>
+      </button>
     </div>
     <div class="card" id="homeDrop3dZone" tabindex="0" role="region" aria-label="Quick 3D Structure Drop Zone" style="border:2px dashed #60a5fa;background:#eff6ff;text-align:center;cursor:pointer;transition:background .15s;">
       <strong style="font-size:14px;color:#1e3a8a;">Drop a Custom <code>.pdb</code>, <code>.mmcif</code>, <code>.cif</code>, or <code>.sdf</code> File Here</strong>
@@ -2911,7 +3236,7 @@
   <div id="sutraCmdPalette" class="sutra-cmd-backdrop" role="dialog" aria-modal="true" aria-label="Quick Jump and Command Palette">
     <div class="sutra-cmd-box">
       <div class="sutra-cmd-header">
-        <span aria-hidden="true" style="color:#64748b;font-size:14px;flex-shrink:0;">&#128269;</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" style="color:var(--studio-teal);flex-shrink:0;" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
         <input id="cmdPaletteInput" class="sutra-cmd-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="cmdPaletteResults" placeholder="Jump to module, run action, search enzyme, organism, pathway, project..." autocomplete="off" spellcheck="false">
         <span id="cmdPaletteSpinner" class="sutra-inline-spinner" style="display:none;flex-shrink:0;" title="Indexing SŪTRA catalogs..." aria-label="Indexing catalogs"></span>
         <button type="button" id="closeCmdPaletteBtn" class="export-btn" style="font-size:11px;flex-shrink:0;" aria-label="Close Quick Jump Palette">Esc</button>
@@ -2942,11 +3267,13 @@
     </div>
   </div>
 
+  </main>
 </div>
 
 <div id="sutraToastContainer" class="sutra-toast-container" aria-live="polite" aria-label="Notifications"></div>
 
 <script src="app.js"></script>
+<script src="/ui_gfx.js" defer></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {

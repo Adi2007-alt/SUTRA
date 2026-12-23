@@ -44,8 +44,9 @@ def test_styles_css_extracted_precached_and_gzipped():
     assert '<link rel="stylesheet" href="/styles.css">' in html
     assert "<style>" not in html
     assert "/styles.css" in sw
-    assert 'CACHE_NAME = "sutra-app-shell-v36"' in sw
-    assert SUTRA_VERSION == "1.5.0"
+    m_sw = re.search(r'CACHE_NAME\s*=\s*"sutra-app-shell-v(\d+)"', sw)
+    assert m_sw and int(m_sw.group(1)) >= 36
+    assert tuple(int(x) for x in SUTRA_VERSION.split(".")) >= (1, 5, 0)
 
     resp = client.get("/styles.css", headers={"Accept-Encoding": "gzip"})
     assert resp.status_code == 200

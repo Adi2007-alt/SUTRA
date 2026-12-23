@@ -43,6 +43,10 @@ def check_html_and_js() -> list[str]:
     errs: list[str] = []
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
+    gfx_path = ROOT / "frontend" / "ui_gfx.js"
+    gfx_js = gfx_path.read_text(encoding="utf-8") if gfx_path.is_file() else ""
+    if not gfx_path.is_file():
+        errs.append("Missing frontend/ui_gfx.js")
 
     ids = re.findall(r'\bid="([^"]+)"', html)
     dups = {k: v for k, v in Counter(ids).items() if v > 1}
@@ -55,15 +59,21 @@ def check_html_and_js() -> list[str]:
         if elem_id not in id_set and elem_id not in js_tpl_ids:
             errs.append(f"Dead getElementById reference: {elem_id}")
 
+    for elem_id in sorted(set(re.findall(r'getElementById\("([^"]+)"\)', gfx_js))):
+        if elem_id not in id_set and elem_id not in js_tpl_ids:
+            errs.append(f"Dead getElementById reference in ui_gfx.js: {elem_id}")
+
     for ctrl in re.findall(r'aria-controls="([^"]+)"', html):
         if ctrl not in id_set:
             errs.append(f"Dead aria-controls target: {ctrl}")
 
-    if "rnaSeqInput" in js:
-        errs.append("Regression: stale 'rnaSeqInput' found in frontend/app.js")
+    if "rnaSeqInput" in js or "rnaSeqInput" in gfx_js:
+        errs.append("Regression: stale 'rnaSeqInput' found in frontend JS")
 
     if "function escHtml" not in js:
         errs.append("Missing escHtml() helper in frontend/app.js")
+    if gfx_js and "function escHtml" not in gfx_js:
+        errs.append("Missing escHtml() helper in frontend/ui_gfx.js")
 
     # Service worker checks
     sw = (ROOT / "frontend" / "sw.js").read_text(encoding="utf-8")
@@ -158,7 +168,7 @@ def main() -> int:
 
     print("SŪTRA AUDIT PASSED:")
     print(f"  - Pure-Python engine packages verified: {len(ENGINE_PACKAGES)} (0 layer violations)")
-    print("  - Frontend IDs, aria-controls, getElementById, escHtml, and sw.js precache: OK")
+    print("  - Frontend IDs, aria-controls, getElementById, escHtml (app.js + ui_gfx.js), and sw.js precache: OK")
     print("  - FastAPI /api/v1/* routes ahead of static mount: OK")
     print("  - Privacy/secrets/home-path scan on tracked files: OK")
     return 0

@@ -92,7 +92,8 @@ def check_html_and_js() -> list[str]:
         errs.append("sw.js missing APP_SHELL_FILES array")
     else:
         for rel in re.findall(r'["\']([^"\']+)["\']', shell_m.group(1)):
-            if not (ROOT / "frontend" / rel.lstrip("./")).is_file():
+            clean_rel = rel.split("?", 1)[0].lstrip("./")
+            if not (ROOT / "frontend" / clean_rel).is_file():
                 errs.append(f"sw.js precache file missing: {rel}")
 
     return errs

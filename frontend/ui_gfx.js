@@ -376,6 +376,7 @@
 
     function dismiss() {
       splash.classList.add("is-hidden");
+      splash.hidden = true;
       try {
         window.sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
       } catch (_) {}
@@ -383,9 +384,11 @@
 
     if (seen || REDUCED_MOTION) {
       splash.classList.add("is-hidden");
+      splash.hidden = true;
       return;
     }
 
+    splash.hidden = false;
     splash.classList.remove("is-hidden");
     const timer = window.setTimeout(dismiss, 1050);
     const skipBtn = document.getElementById("sutraSplashSkipBtn");
@@ -464,12 +467,14 @@
       lookBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
         const open = pop.classList.toggle("open");
+        pop.hidden = !open;
         lookBtn.setAttribute("aria-expanded", open ? "true" : "false");
         syncThemeButtons();
       });
       document.addEventListener("click", (ev) => {
         if (pop.classList.contains("open") && !pop.contains(ev.target) && ev.target !== lookBtn) {
           pop.classList.remove("open");
+          pop.hidden = true;
           lookBtn.setAttribute("aria-expanded", "false");
         }
       });
@@ -515,6 +520,8 @@
   function setPresentationMode(active) {
     const on = !!active;
     document.body.classList.toggle("sutra-presentation-mode", on);
+    const bar = document.getElementById("sutraPresentationBar");
+    if (bar) bar.hidden = !on;
     const btn = document.getElementById("presentationModeBtn");
     if (btn) {
       btn.classList.toggle("is-active", on);
@@ -569,12 +576,14 @@
         const splash = document.getElementById("sutraSplash");
         if (splash && !splash.classList.contains("is-hidden")) {
           splash.classList.add("is-hidden");
+          splash.hidden = true;
           try { window.sessionStorage.setItem(SPLASH_SESSION_KEY, "1"); } catch (_) {}
           return;
         }
         const pop = document.getElementById("studioLookPopover");
         if (pop && pop.classList.contains("open")) {
           pop.classList.remove("open");
+          pop.hidden = true;
           document.getElementById("studioLookBtn")?.setAttribute("aria-expanded", "false");
           return;
         }

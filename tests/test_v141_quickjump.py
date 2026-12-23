@@ -41,7 +41,7 @@ def test_quickjump_dom_elements_and_footer_hints():
     assert "Navigate" in html and "Enter Open" in html and "Esc Close" in html
     # Responsive mobile media query for narrow viewports (e.g. 390px)
     css = (ROOT / "frontend" / "styles.css").read_text(encoding="utf-8")
-    assert 'href="/styles.css"' in html
+    assert f'href="/styles.css?v={SUTRA_VERSION}"' in html
     assert "@media (max-width: 520px)" in css
     assert "@media (max-height: 760px)" in css
 

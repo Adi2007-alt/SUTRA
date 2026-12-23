@@ -6,7 +6,7 @@
 <title>SUTRA - DNA Sequence Analysis Dashboard</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=1.7.1">
 <script>
   (function () {
     try {
@@ -29,9 +29,9 @@
 </head>
 <body>
 <div id="sutraTopProgressBar" aria-hidden="true"></div>
-<div id="sutraSplash" class="sutra-splash is-hidden" role="status" aria-label="SŪTRA loading splash">
+<div id="sutraSplash" class="sutra-splash is-hidden" hidden role="status" aria-label="SŪTRA loading splash">
   <div class="sutra-splash-brand">SŪTRA</div>
-  <svg class="sutra-splash-svg" viewBox="0 0 320 44" fill="none" aria-hidden="true">
+  <svg class="sutra-splash-svg" viewBox="0 0 320 44" width="260" height="36" style="max-width:260px;height:auto;" fill="none" aria-hidden="true">
     <path class="sutra-splash-line" d="M10 22 C 60 2, 110 42, 160 22 C 210 2, 260 42, 310 22" stroke="#14b8a6" stroke-width="3" stroke-linecap="round"/>
     <path class="sutra-splash-line" d="M10 22 C 60 42, 110 2, 160 22 C 210 42, 260 2, 310 22" stroke="#818cf8" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
   </svg>
@@ -39,7 +39,7 @@
   <div class="sutra-splash-sig">A ZORO Project</div>
   <button type="button" id="sutraSplashSkipBtn" class="sutra-splash-skip">Skip</button>
 </div>
-<div id="sutraPresentationBar" class="sutra-presentation-bar" role="region" aria-label="Presentation Mode controls">
+<div id="sutraPresentationBar" class="sutra-presentation-bar" hidden role="region" aria-label="Presentation Mode controls">
   <span id="presentationSectionLabel">SŪTRA — Workspace</span>
   <button type="button" id="exitPresentationBtn" class="studio-hud-pill" style="color:#f8fafc;">Exit Presentation (Esc)</button>
 </div>
@@ -99,7 +99,7 @@
         <button type="button" id="studioLookBtn" class="topbar-icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="studioLookPopover" title="Studio Look: Theme, Accent Palette &amp; Density">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         </button>
-        <div id="studioLookPopover" class="studio-look-popover" role="region" aria-label="Studio Look settings">
+        <div id="studioLookPopover" class="studio-look-popover" hidden role="region" aria-label="Studio Look settings">
           <div>
             <div class="studio-look-label">Theme</div>
             <div class="studio-look-seg">
@@ -3533,8 +3533,8 @@
 
 <div id="sutraToastContainer" class="sutra-toast-container" aria-live="polite" aria-label="Notifications"></div>
 
-<script src="app.js"></script>
-<script src="/ui_gfx.js" defer></script>
+<script src="/app.js?v=1.7.1"></script>
+<script src="/ui_gfx.js?v=1.7.1" defer></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {

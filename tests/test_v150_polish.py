@@ -41,7 +41,7 @@ def test_styles_css_extracted_precached_and_gzipped():
     sw = (ROOT / "frontend" / "sw.js").read_text(encoding="utf-8")
 
     assert css_path.is_file()
-    assert '<link rel="stylesheet" href="/styles.css">' in html
+    assert f'<link rel="stylesheet" href="/styles.css?v={SUTRA_VERSION}">' in html
     assert "<style>" not in html
     assert "/styles.css" in sw
     m_sw = re.search(r'CACHE_NAME\s*=\s*"sutra-app-shell-v(\d+)"', sw)

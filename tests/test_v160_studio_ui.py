@@ -42,8 +42,8 @@ def test_v160_no_external_cdns_and_zero_inline_style_tags():
     css = CSS_PATH.read_text(encoding="utf-8")
     gfx = GFX_PATH.read_text(encoding="utf-8")
 
-    assert '<link rel="stylesheet" href="/styles.css">' in html
-    assert '<script src="/ui_gfx.js" defer></script>' in html
+    assert f'<link rel="stylesheet" href="/styles.css?v={SUTRA_VERSION}">' in html
+    assert f'<script src="/ui_gfx.js?v={SUTRA_VERSION}" defer></script>' in html
     assert "<style>" not in html
 
     assert not re.search(r"https?://", css), "External URL found in styles.css"

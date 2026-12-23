@@ -249,8 +249,18 @@ _NO_STORE_PREFIXES = (
 )
 
 
+_APP_SHELL_NO_CACHE_EXACT = frozenset({
+    "/",
+    "/index.html",
+    "/styles.css",
+    "/ui_gfx.js",
+    "/app.js",
+    "/sw.js",
+})
+
+
 def _select_cache_control(path: str, status_code: int) -> Optional[str]:
-    if path == "/sw.js":
+    if path in _APP_SHELL_NO_CACHE_EXACT:
         return "no-cache"
     if path.startswith(_NO_STORE_PREFIXES):
         return "no-store"

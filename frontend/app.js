@@ -10899,6 +10899,9 @@
             });
           };
           addSection("Start Here / Quick Actions", cmdQuickActions);
+          if (Array.isArray(window.__sutraExtraCmdItems) && window.__sutraExtraCmdItems.length) {
+            addSection("Studio Controls & GFX", window.__sutraExtraCmdItems);
+          }
           addSection("Continue / Recent", buildContinueItems());
 
           html += `<div class="sutra-cmd-group">Try Searching / Ask SŪTRA</div>`;
@@ -10917,7 +10920,8 @@
           }
         } else {
           const tokens = ql.split(/\s+/).filter(Boolean);
-          const pool = [...cmdQuickActions, ...buildContinueItems(), ...cmdModules, ...cmdIndexedItems];
+          const extraCmd = Array.isArray(window.__sutraExtraCmdItems) ? window.__sutraExtraCmdItems : [];
+          const pool = [...cmdQuickActions, ...extraCmd, ...buildContinueItems(), ...cmdModules, ...cmdIndexedItems];
           const scored = [];
           const seen = new Set();
           pool.forEach((it) => {

@@ -1,4 +1,4 @@
-"""Tests for SŪTRA v1.6.0 (M-STUDIO-UI-GFX-V160)."""
+"""Tests for SŪTRA v1.6.0 (M-STUDIO-UI-GFX-V160) Biotech Studio Pro UI & GFX."""
 
 from __future__ import annotations
 
@@ -45,7 +45,6 @@ def test_v160_no_external_cdns_and_zero_inline_style_tags():
     assert '<script src="/ui_gfx.js" defer></script>' in html
     assert "<style>" not in html
 
-    # No external http(s) URLs introduced in styles.css or ui_gfx.js
     assert not re.search(r"https?://", css), "External URL found in styles.css"
     assert not re.search(r"https?://", gfx), "External URL found in ui_gfx.js"
 
@@ -55,8 +54,17 @@ def test_v160_shell_hero_gfx_and_progressive_disclosure():
     css = CSS_PATH.read_text(encoding="utf-8")
     gfx = GFX_PATH.read_text(encoding="utf-8")
 
-    # App shell, collapsible sidebar rail, mobile drawer & live health dot
     for elem_id in (
+        "sutraSplash",
+        "sutraSplashSkipBtn",
+        "sutraPresentationBar",
+        "presentationModeBtn",
+        "studioLookBtn",
+        "studioLookPopover",
+        "topbarContextPill",
+        "shortcutsModalBtn",
+        "sutraShortcutsModal",
+        "shortcutsModalCloseBtn",
         "sutraSidebar",
         "sidebarCollapseBtn",
         "sidebarMobileToggleBtn",
@@ -66,6 +74,15 @@ def test_v160_shell_hero_gfx_and_progressive_disclosure():
         "topbarHealthDot",
         "sutraHeroCanvas",
         "sutraHeroHelixSvg",
+        "heroHelixPauseBtn",
+        "heroHelixLabelsBtn",
+        "heroHelixResetBtn",
+        "sutraLiveDogmaRibbon",
+        "dogmaMiniInput",
+        "dogmaRibbonOutput",
+        "sutraCodonWheelCard",
+        "sutraCodonWheelMount",
+        "codonWheelTableSelect",
         "homeSmartStartInput",
         "homeSmartStartBtn",
         "starterInsulinBtn",
@@ -83,16 +100,47 @@ def test_v160_shell_hero_gfx_and_progressive_disclosure():
     adv_drawers = re.findall(r'<details class="sutra-advanced-drawer">', html)
     assert len(adv_drawers) >= 5
 
-    # Design system tokens & skeleton loaders & reduced-motion guards
-    assert "--studio-bg: #f5f7fb;" in css
-    assert "--studio-bg: #090e1a;" in css
+    # Design system tokens: Porcelain Light, Obsidian Dark, 4 Accents, Density, Biological Colors
+    assert "--studio-bg: #f4f7fb;" in css
+    assert "--studio-bg: #060a14;" in css
+    for accent in ("teal", "indigo", "emerald", "amber"):
+        assert f'html[data-accent="{accent}"]' in css
+    assert 'html[data-density="compact"]' in css
+    for bio_tok in (
+        "--nt-a:", "--nt-t:", "--nt-u:", "--nt-g:", "--nt-c:",
+        "--aa-hydrophobic:", "--aa-polar:", "--aa-positive:", "--aa-negative:", "--aa-special:", "--aa-stop:",
+        "--strand-fwd:", "--strand-rev:",
+    ):
+        assert bio_tok in css, f"Missing biological color token: {bio_tok}"
+
+    assert "sutra-presentation-mode" in css and "sutra-presentation-mode" in gfx
+    assert "@media print" in css
     assert ".sutra-skeleton" in css
     assert "@keyframes sutraFadeUp" in css
     assert "@media (prefers-reduced-motion: reduce)" in css
     assert "prefers-reduced-motion: reduce" in gfx
+    assert "sessionStorage" in gfx
     assert "visibilitychange" in gfx
     assert "function escHtml" in gfx
+    assert "renderRadialGauge" in gfx
+    assert "renderBaseBar" in gfx
     assert "renderEmptyState" in gfx
+
+    # All 10 custom SVG empty-state keys present
+    for key in ("dna", "rna", "cell", "protein", "structure", "pathway", "chart", "search", "folder", "microscope"):
+        assert f"    {key}: '<svg" in gfx, f"Missing SVG empty-state illustration: {key}"
+
+    # Quick Jump extras registered
+    for qj_label in (
+        "Toggle Presentation Mode",
+        "Open Interactive Codon Wheel",
+        "Open Live Dogma Playground",
+        "Switch Accent Theme",
+        "Toggle Compact/Comfortable Density",
+        "Toggle Sidebar Rail",
+        "Show Keyboard Shortcuts (?)",
+    ):
+        assert qj_label in gfx, f"Missing Quick Jump extra entry: {qj_label}"
 
     # CSS brace balance check
     assert css.count("{") == css.count("}")
@@ -103,12 +151,10 @@ def test_v160_regression_invariants_preserved():
     js = JS_PATH.read_text(encoding="utf-8")
     gfx = GFX_PATH.read_text(encoding="utf-8")
 
-    # Unique DOM IDs
     ids = re.findall(r'\bid="([^"]+)"', html)
     dups = {k: v for k, v in Counter(ids).items() if v > 1}
     assert not dups, f"Duplicate IDs found: {dups}"
 
-    # Databases tab strictly 4 boxes
     db_start = html.index('id="viewDatabases"')
     db_end = html.index('id="viewHistory"')
     db_boxes = re.findall(
@@ -117,9 +163,7 @@ def test_v160_regression_invariants_preserved():
     )
     assert db_boxes == ["dbBoxNcbi", "dbBoxUniprot", "dbBoxRcsb", "universalSearchBox"]
 
-    # rnaSeqInput remains absent
     assert "rnaSeqInput" not in js
     assert "rnaSeqInput" not in gfx
 
-    # Unified keydown listener parameter in app.js remains named `ev`
     assert re.search(r'document\.addEventListener\("keydown",\s*\(ev\)\s*=>', js)

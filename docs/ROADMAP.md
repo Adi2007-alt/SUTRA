@@ -351,6 +351,13 @@ Every new engine module needs, before merge:
 - [DONE] **Containerization & Launcher**: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `scripts/start_sutra.sh`.
 - [DONE] **CI & Docs**: `.github/workflows/ci.yml`, `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `SUTRA_VERSION` `1.0.0`, SW `v29`.
 
+## Completed in v1.6.0 (M-STUDIO-UI-GFX-V160)
+
+- [DONE] **Biotech Studio Pro Visual System** (`frontend/styles.css`): Porcelain Light (`#f4f7fb`) & Deep Lab Obsidian Dark (`#060a14`), 4-accent laboratory palette (`teal`/`indigo`/`emerald`/`amber`), density switcher, unified biological color tokens (`--nt-*`, `--aa-*`, `--strand-*`), spotlight glow, custom scrollbars, toast progress bar, and `@media print`.
+- [DONE] **Workbench Shell, Splash & Presentation Mode** (`frontend/index.html`, `frontend/ui_gfx.js`): 1-second session-once animated DNA-thread splash, `244px` ↔ `68px` collapsible sidebar rail + mobile frosted drawer, Live Active Context Pill, Studio Look Popover, Presentation Mode (`P`), Keyboard Shortcuts modal (`?`), single-key shortcuts (`P`, `T`, `S`, `?`), and 7 Quick Jump extras.
+- [DONE] **Interactive Offline GFX**: Real-time perspective 3D-projected DNA double helix `<canvas>` (z-depth sorting, drag-to-spin, HUD controls), Live Central Dogma Ribbon, 3-Ring Radial Codon Wheel (NCBI Tables 1/2/11), radial KPI gauges, stacked base bars, 10 custom SVG empty states, 3D observatory bezel with quick-load chips, and 5 progressive-disclosure `<details>` drawers.
+- [DONE] `SUTRA_VERSION` `1.6.0`, SW `v37` (precaching `/ui_gfx.js`), extended `scripts/audit_sutra.py` & `tests/test_v160_studio_ui.py` (`537 passed, 1 warning`).
+
 ## Post-v1.0.0 Future Directions (Non-Goals for v1.0.0)
 
 - Optional `pysam`/htslib adapter for binary BAM/CRAM decoding.

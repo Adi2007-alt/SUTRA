@@ -15,13 +15,33 @@
         ? saved
         : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
       document.documentElement.setAttribute("data-theme", theme);
+      var acc = window.localStorage.getItem("sutra_accent") || "teal";
+      document.documentElement.setAttribute("data-accent", ["teal", "indigo", "emerald", "amber"].indexOf(acc) >= 0 ? acc : "teal");
+      var den = window.localStorage.getItem("sutra_density") === "compact" ? "compact" : "comfortable";
+      document.documentElement.setAttribute("data-density", den);
     } catch (_) {
       document.documentElement.setAttribute("data-theme", "light");
+      document.documentElement.setAttribute("data-accent", "teal");
+      document.documentElement.setAttribute("data-density", "comfortable");
     }
   })();
 </script>
 </head>
 <body>
+<div id="sutraSplash" class="sutra-splash is-hidden" role="status" aria-label="SŪTRA loading splash">
+  <div class="sutra-splash-brand">SŪTRA</div>
+  <svg class="sutra-splash-svg" viewBox="0 0 320 44" fill="none" aria-hidden="true">
+    <path class="sutra-splash-line" d="M10 22 C 60 2, 110 42, 160 22 C 210 2, 260 42, 310 22" stroke="#14b8a6" stroke-width="3" stroke-linecap="round"/>
+    <path class="sutra-splash-line" d="M10 22 C 60 42, 110 2, 160 22 C 210 42, 260 2, 310 22" stroke="#818cf8" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+  </svg>
+  <div class="sutra-splash-tagline">Explore the Thread of Life</div>
+  <div class="sutra-splash-sig">A ZORO Project</div>
+  <button type="button" id="sutraSplashSkipBtn" class="sutra-splash-skip">Skip</button>
+</div>
+<div id="sutraPresentationBar" class="sutra-presentation-bar" role="region" aria-label="Presentation Mode controls">
+  <span id="presentationSectionLabel">SŪTRA — Workspace</span>
+  <button type="button" id="exitPresentationBtn" class="studio-hud-pill" style="color:#f8fafc;">Exit Presentation (Esc)</button>
+</div>
 <a href="#viewAnalysis" class="sr-skip-link" style="position:absolute;left:-9999px;top:0;z-index:9999;background:#0f172a;color:#fff;padding:8px 14px;border-radius:0 0 6px 0;font-size:13px;" onfocus="this.style.left='0'" onblur="this.style.left='-9999px'">Skip to main content</a>
 
 <header class="studio-topbar">
@@ -56,6 +76,10 @@
       </span>
     </div>
     <div class="header-actions">
+      <button type="button" id="topbarContextPill" class="topbar-context-pill" data-ctx-target="home" title="Click to open Universal Inspector or load a sequence">
+        <span class="topbar-context-dot" aria-hidden="true"></span>
+        <span id="topbarContextText">No active record</span>
+      </button>
       <button type="button" id="topbarHealthBadge" class="topbar-health-pill" title="Checking local SŪTRA backend status (click to re-check)" aria-live="polite">
         <span id="topbarHealthDot" class="topbar-health-dot" aria-hidden="true"></span>
         <span id="topbarHealthText" class="topbar-health-text">Checking</span>
@@ -69,7 +93,41 @@
         <button type="button" id="modeLearningBtn" class="mode-toggle-btn active" title="Show plain-English explanations and collapsible calculation method cards">Learning</button>
         <button type="button" id="modeResearchBtn" class="mode-toggle-btn" title="Compact view hiding verbose educational hints">Research</button>
       </div>
-      <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle Light or Dark theme" aria-pressed="false" title="Switch between Light and Dark theme"><span id="themeToggleIcon" aria-hidden="true">&#9790;</span><span class="theme-label-text" id="themeToggleLabel">Dark</span></button>
+      <div class="studio-look-wrap">
+        <button type="button" id="studioLookBtn" class="topbar-icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="studioLookPopover" title="Studio Look: Theme, Accent Palette &amp; Density">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <div id="studioLookPopover" class="studio-look-popover" role="region" aria-label="Studio Look settings">
+          <div>
+            <div class="studio-look-label">Theme</div>
+            <div class="studio-look-seg">
+              <button type="button" class="studio-look-opt" data-set-theme="dark">Obsidian Dark</button>
+              <button type="button" class="studio-look-opt" data-set-theme="light">Porcelain Light</button>
+            </div>
+          </div>
+          <div>
+            <div class="studio-look-label">Laboratory Accent</div>
+            <div class="studio-swatch-row">
+              <button type="button" class="studio-swatch-btn active" data-set-accent="teal"><span class="studio-swatch-dot" style="background:#14b8a6;"></span>Teal</button>
+              <button type="button" class="studio-swatch-btn" data-set-accent="indigo"><span class="studio-swatch-dot" style="background:#818cf8;"></span>Indigo</button>
+              <button type="button" class="studio-swatch-btn" data-set-accent="emerald"><span class="studio-swatch-dot" style="background:#34d399;"></span>Emerald</button>
+              <button type="button" class="studio-swatch-btn" data-set-accent="amber"><span class="studio-swatch-dot" style="background:#fbbf24;"></span>Amber</button>
+            </div>
+          </div>
+          <div>
+            <div class="studio-look-label">View Density</div>
+            <div class="studio-look-seg">
+              <button type="button" class="studio-look-opt active" data-set-density="comfortable">Comfortable</button>
+              <button type="button" class="studio-look-opt" data-set-density="compact">Compact</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="presentationModeBtn" class="topbar-icon-btn" aria-pressed="false" title="Toggle Presentation Mode (Shortcut: P)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+      </button>
+      <button type="button" id="shortcutsModalBtn" class="topbar-icon-btn" title="Keyboard Shortcuts (?)" aria-label="Show keyboard shortcuts">?</button>
+      <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle Light or Dark theme" aria-pressed="false" title="Switch between Light and Dark theme (Shortcut: T)"><span id="themeToggleIcon" aria-hidden="true">&#9790;</span><span class="theme-label-text" id="themeToggleLabel">Dark</span></button>
       <button type="button" id="openInspectorBtn" class="export-btn topbar-util-btn" title="Open Universal Biological Inspector Drawer">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
         <span class="topbar-util-label">Inspector</span>
@@ -2923,17 +2981,23 @@
         <h2 class="studio-hero-title">SŪTRA <span>Workbench</span></h2>
         <p class="studio-hero-subtitle">Explore the Thread of Life — from DNA sequence to 3D structure &amp; pathway.</p>
         <div class="studio-hero-chips" aria-label="Platform capabilities">
-          <span class="studio-hero-chip">16 Engines</span>
-          <span class="studio-hero-chip">113 Endpoints</span>
+          <span class="studio-hero-chip">16 Pure-Python Engines</span>
+          <span class="studio-hero-chip">113 API Endpoints</span>
           <span class="studio-hero-chip">Offline-First</span>
-          <span class="studio-hero-chip">Open Source</span>
+          <span class="studio-hero-chip">MIT Open Source</span>
         </div>
         <div class="studio-hero-actions">
-          <button type="button" class="studio-hero-btn-primary" id="homeHeroStartBtn">Start New Analysis</button>
-          <button type="button" class="studio-hero-btn-ghost" id="homeHero3dBtn">Open 3D Lab</button>
+          <button type="button" class="studio-hero-btn-primary" id="homeHeroStartBtn">Analyze Your Data</button>
+          <button type="button" class="studio-hero-btn-ghost" id="homeHero3dBtn">Explore Biology</button>
           <button type="button" class="studio-hero-btn-ghost" id="homeOpenCmdBtn">Quick Jump &middot; Ctrl+K</button>
           <button type="button" class="studio-hero-btn-ghost" id="clearHomeBtn">Refresh</button>
         </div>
+      </div>
+      <div class="studio-hud-caption">Conceptual 3D Helix GFX &middot; Drag to Spin</div>
+      <div class="studio-hero-hud" role="group" aria-label="3D Helix canvas controls">
+        <button type="button" class="studio-hud-pill" id="heroHelixPauseBtn">Pause</button>
+        <button type="button" class="studio-hud-pill" id="heroHelixLabelsBtn">Base Labels</button>
+        <button type="button" class="studio-hud-pill" id="heroHelixResetBtn">Reset Tilt</button>
       </div>
       <div class="studio-hero-gfx" aria-hidden="true">
         <svg id="sutraHeroHelixSvg" class="studio-helix-svg" viewBox="0 0 260 220" fill="none">
@@ -3054,6 +3118,46 @@
         </div>
       </div>
     </div>
+
+    <!-- Interactive Studio Visuals Deck: Live Central Dogma Ribbon + 3-Ring Radial Codon Wheel -->
+    <div class="studio-visuals-deck" aria-label="Interactive Biology Visuals Deck">
+      <section class="card studio-dogma-card" id="sutraLiveDogmaRibbon" aria-label="Live Central Dogma Mini-Playground">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0;font-size:15px;">Live Central Dogma Ribbon</h3>
+            <p style="margin:2px 0 0;font-size:12px;color:var(--studio-text-subtle);">Edit up to 45 DNA bases to preview live transcription &amp; translation (NCBI Table 1).</p>
+          </div>
+          <button type="button" id="dogmaOpenFullBtn" class="export-btn" style="font-size:11.5px;padding:5px 10px;">Open Full Analysis &rarr;</button>
+        </div>
+        <div class="dogma-presets">
+          <button type="button" class="dogma-preset-btn active" data-dogma-preset="insulin">Insulin Start</button>
+          <button type="button" class="dogma-preset-btn" data-dogma-preset="ambiguous">Ambiguous GCN</button>
+          <button type="button" class="dogma-preset-btn" data-dogma-preset="mutation">Point Mutation</button>
+        </div>
+        <input id="dogmaMiniInput" type="text" maxlength="45" class="mono" style="width:100%;padding:7px 10px;border:1px solid var(--studio-border-strong);border-radius:8px;font-size:12.5px;letter-spacing:0.06em;" aria-label="Short DNA sequence for Live Dogma playground" placeholder="ATGGCCCTGTGGATG...">
+        <div id="dogmaRibbonOutput" class="dogma-ribbon-wrap"></div>
+        <div id="dogmaCodonDetail" class="dogma-codon-detail"></div>
+      </section>
+
+      <section class="card studio-wheel-card" id="sutraCodonWheelCard" aria-label="Interactive 3-Ring Radial Codon Wheel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <h3 style="margin:0;font-size:15px;">Radial Codon Wheel</h3>
+            <p style="margin:2px 0 0;font-size:11.5px;color:var(--studio-text-subtle);">Read 5&prime;&rarr;3&prime; from center outward. Colored by AA class.</p>
+          </div>
+          <select id="codonWheelTableSelect" aria-label="Select genetic code table" style="padding:5px 8px;border:1px solid var(--studio-border-strong);border-radius:8px;font-size:11.5px;background:var(--studio-surface-alt);color:var(--studio-text);">
+            <option value="1" selected>Standard Table 1</option>
+            <option value="2">Vert. Mito Table 2</option>
+            <option value="11">Bacterial Table 11</option>
+          </select>
+        </div>
+        <div class="codon-wheel-layout">
+          <div id="sutraCodonWheelMount" aria-live="polite"></div>
+          <div id="codonWheelReadout" class="codon-wheel-readout"></div>
+        </div>
+      </section>
+    </div>
+
     <section class="card insulin-tour-card" id="insulinTourCard" aria-label="60-Second Guided Insulin Biological Thread Tour">
       <div class="insulin-tour-header">
         <div>
@@ -3247,6 +3351,25 @@
         <span class="sutra-cmd-footer-hints">&#8593;&#8595; Navigate &middot; Enter Open &middot; Esc Close</span>
         <span id="cmdPaletteCount" aria-live="polite">0 items</span>
       </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal (?) -->
+  <div id="sutraShortcutsModal" class="sutra-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+    <div class="sutra-modal-card" style="max-width:520px;height:auto;max-height:80vh;">
+      <div style="padding:14px 18px;border-bottom:1px solid var(--studio-border);display:flex;justify-content:space-between;align-items:center;">
+        <strong id="shortcutsModalTitle" style="font-size:15px;">Keyboard Shortcuts</strong>
+        <button type="button" id="shortcutsModalCloseBtn" class="export-btn" aria-label="Close Keyboard Shortcuts Modal">Close</button>
+      </div>
+      <div class="sutra-shortcuts-grid">
+        <div class="sutra-shortcut-row"><span>Quick Jump Palette</span><kbd class="sutra-kbd">Ctrl+K</kbd></div>
+        <div class="sutra-shortcut-row"><span>Presentation Mode</span><kbd class="sutra-kbd">P</kbd></div>
+        <div class="sutra-shortcut-row"><span>Toggle Dark / Light</span><kbd class="sutra-kbd">T</kbd></div>
+        <div class="sutra-shortcut-row"><span>Toggle Sidebar Rail</span><kbd class="sutra-kbd">S</kbd></div>
+        <div class="sutra-shortcut-row"><span>Shortcuts Help</span><kbd class="sutra-kbd">?</kbd></div>
+        <div class="sutra-shortcut-row"><span>Close Overlay / Exit</span><kbd class="sutra-kbd">Esc</kbd></div>
+      </div>
+      <div style="padding:0 16px 14px;font-size:11.5px;color:var(--studio-text-subtle);">Single-key shortcuts pause automatically while typing inside text inputs, textareas, or dropdowns.</div>
     </div>
   </div>
 

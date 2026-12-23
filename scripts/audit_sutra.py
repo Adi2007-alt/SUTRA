@@ -55,12 +55,13 @@ def check_html_and_js() -> list[str]:
 
     id_set = set(ids)
     js_tpl_ids = set(re.findall(r'\bid="([^"$]+)"', js))
+    gfx_tpl_ids = set(re.findall(r'\bid="([^"$]+)"', gfx_js))
     for elem_id in sorted(set(re.findall(r'getElementById\("([^"]+)"\)', js))):
         if elem_id not in id_set and elem_id not in js_tpl_ids:
             errs.append(f"Dead getElementById reference: {elem_id}")
 
     for elem_id in sorted(set(re.findall(r'getElementById\("([^"]+)"\)', gfx_js))):
-        if elem_id not in id_set and elem_id not in js_tpl_ids:
+        if elem_id not in id_set and elem_id not in js_tpl_ids and elem_id not in gfx_tpl_ids:
             errs.append(f"Dead getElementById reference in ui_gfx.js: {elem_id}")
 
     for ctrl in re.findall(r'aria-controls="([^"]+)"', html):
@@ -74,6 +75,12 @@ def check_html_and_js() -> list[str]:
         errs.append("Missing escHtml() helper in frontend/app.js")
     if gfx_js and "function escHtml" not in gfx_js:
         errs.append("Missing escHtml() helper in frontend/ui_gfx.js")
+
+    css = (ROOT / "frontend" / "styles.css").read_text(encoding="utf-8")
+    if re.search(r"https?://", css):
+        errs.append("External URL detected in frontend/styles.css")
+    if gfx_js and re.search(r"https?://", gfx_js):
+        errs.append("External URL detected in frontend/ui_gfx.js")
 
     # Service worker checks
     sw = (ROOT / "frontend" / "sw.js").read_text(encoding="utf-8")

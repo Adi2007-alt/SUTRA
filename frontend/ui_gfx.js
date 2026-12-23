@@ -1,4 +1,5 @@
-/* SŪTRA v1.6.0 — Biotech Studio UI Shell & Inline-SVG/Canvas GFX Helpers
+/* SŪTRA v1.6.0 — Biotech Studio Pro Interactive Shell, 3D Helix Canvas,
+ * Live Central Dogma Ribbon, 3-Ring Radial Codon Wheel, Radial Gauges & GFX.
  * Classic script (zero ES modules, zero external CDNs, zero external assets).
  * Strictly honors prefers-reduced-motion and escapes all dynamic HTML via escHtml().
  */
@@ -6,6 +7,12 @@
   "use strict";
 
   const SIDEBAR_STORAGE_KEY = "sutra_sidebar_collapsed";
+  const THEME_STORAGE_KEY = "sutra_theme";
+  const ACCENT_STORAGE_KEY = "sutra_accent";
+  const DENSITY_STORAGE_KEY = "sutra_density";
+  const SPLASH_SESSION_KEY = "sutra_splash_seen_v160";
+  const ACCENTS = ["teal", "indigo", "emerald", "amber"];
+
   const REDUCED_MOTION =
     typeof window !== "undefined" &&
     window.matchMedia &&
@@ -21,68 +28,152 @@
   }
 
   /* ----------------------------------------------------------------------
+   * Standard Genetic Code + Chemical Class Helpers (offline-safe fallback)
+   * Honestly labeled as NCBI Translation Tables 1, 2, 11.
+   * ---------------------------------------------------------------------- */
+  const AA_META = {
+    A: { name: "Alanine", code3: "Ala", cls: "hydrophobic", label: "Hydrophobic" },
+    R: { name: "Arginine", code3: "Arg", cls: "positive", label: "Basic (+)" },
+    N: { name: "Asparagine", code3: "Asn", cls: "polar", label: "Polar Uncharged" },
+    D: { name: "Aspartate", code3: "Asp", cls: "negative", label: "Acidic (−)" },
+    C: { name: "Cysteine", code3: "Cys", cls: "special", label: "Special (Thiol)" },
+    E: { name: "Glutamate", code3: "Glu", cls: "negative", label: "Acidic (−)" },
+    Q: { name: "Glutamine", code3: "Gln", cls: "polar", label: "Polar Uncharged" },
+    G: { name: "Glycine", code3: "Gly", cls: "special", label: "Special (Flexible)" },
+    H: { name: "Histidine", code3: "His", cls: "positive", label: "Basic (+)" },
+    I: { name: "Isoleucine", code3: "Ile", cls: "hydrophobic", label: "Hydrophobic" },
+    L: { name: "Leucine", code3: "Leu", cls: "hydrophobic", label: "Hydrophobic" },
+    K: { name: "Lysine", code3: "Lys", cls: "positive", label: "Basic (+)" },
+    M: { name: "Methionine", code3: "Met", cls: "hydrophobic", label: "Hydrophobic / Start" },
+    F: { name: "Phenylalanine", code3: "Phe", cls: "hydrophobic", label: "Hydrophobic (Aromatic)" },
+    P: { name: "Proline", code3: "Pro", cls: "special", label: "Special (Cyclic)" },
+    S: { name: "Serine", code3: "Ser", cls: "polar", label: "Polar Uncharged" },
+    T: { name: "Threonine", code3: "Thr", cls: "polar", label: "Polar Uncharged" },
+    W: { name: "Tryptophan", code3: "Trp", cls: "hydrophobic", label: "Hydrophobic (Aromatic)" },
+    Y: { name: "Tyrosine", code3: "Tyr", cls: "polar", label: "Polar (Aromatic)" },
+    V: { name: "Valine", code3: "Val", cls: "hydrophobic", label: "Hydrophobic" },
+    "*": { name: "Stop", code3: "Ter", cls: "stop", label: "Termination" },
+    X: { name: "Ambiguous", code3: "Xaa", cls: "stop", label: "Ambiguous Codon" },
+  };
+
+  const STD_RNA_TABLE = {
+    UUU: "F", UUC: "F", UUA: "L", UUG: "L",
+    CUU: "L", CUC: "L", CUA: "L", CUG: "L",
+    AUU: "I", AUC: "I", AUA: "I", AUG: "M",
+    GUU: "V", GUC: "V", GUA: "V", GUG: "V",
+    UCU: "S", UCC: "S", UCA: "S", UCG: "S",
+    CCU: "P", CCC: "P", CCA: "P", CCG: "P",
+    ACU: "T", ACC: "T", ACA: "T", ACG: "T",
+    GCU: "A", GCC: "A", GCA: "A", GCG: "A",
+    UAU: "Y", UAC: "Y", UAA: "*", UAG: "*",
+    CAU: "H", CAC: "H", CAA: "Q", CAG: "Q",
+    AAU: "N", AAC: "N", AAA: "K", AAG: "K",
+    GAU: "D", GAC: "D", GAA: "E", GAG: "E",
+    UGU: "C", UGC: "C", UGA: "*", UGG: "W",
+    CGU: "R", CGC: "R", CGA: "R", CGG: "R",
+    AGU: "S", AGC: "S", AGA: "R", AGG: "R",
+    GGU: "G", GGC: "G", GGA: "G", GGG: "G",
+  };
+
+  const TABLE_OVERRIDES = {
+    "1": {},
+    "2": { AGA: "*", AGG: "*", AUA: "M", UGA: "W" },
+    "11": {},
+  };
+  const TABLE_ALT_STARTS = {
+    "1": ["AUG"],
+    "2": ["AUG", "AUA", "AUU", "AUC", "GUG"],
+    "11": ["AUG", "GUG", "UUG", "CUG", "AUU", "AUC", "AUA"],
+  };
+
+  function getAaColorVar(cls) {
+    if (cls === "hydrophobic") return "var(--aa-hydrophobic)";
+    if (cls === "polar") return "var(--aa-polar)";
+    if (cls === "positive") return "var(--aa-positive)";
+    if (cls === "negative") return "var(--aa-negative)";
+    if (cls === "special") return "var(--aa-special)";
+    return "var(--aa-stop)";
+  }
+
+  function getNtColorVar(base) {
+    const b = String(base || "").toUpperCase();
+    if (b === "A") return "var(--nt-a)";
+    if (b === "T") return "var(--nt-t)";
+    if (b === "U") return "var(--nt-u)";
+    if (b === "G") return "var(--nt-g)";
+    if (b === "C") return "var(--nt-c)";
+    return "var(--aa-stop)";
+  }
+
+  function getCssColor(varName, fallback) {
+    try {
+      const v = window.getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      return v || fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function translateCodon(rnaCodon, tableId) {
+    const t = String(tableId || "1");
+    const c = String(rnaCodon || "").toUpperCase();
+    if (TABLE_OVERRIDES[t] && TABLE_OVERRIDES[t][c]) return TABLE_OVERRIDES[t][c];
+    if (STD_RNA_TABLE[c]) return STD_RNA_TABLE[c];
+    // Handle single-N degeneracy cleanly (e.g. GCN -> A)
+    if (c.length === 3 && /^[ACGUN]{3}$/.test(c) && c.includes("N")) {
+      const opts = ["A", "C", "G", "U"];
+      let expanded = [""];
+      for (let i = 0; i < 3; i++) {
+        const ch = c[i];
+        const next = [];
+        const list = ch === "N" ? opts : [ch];
+        expanded.forEach((p) => list.forEach((b) => next.push(p + b)));
+        expanded = next;
+      }
+      const aas = Array.from(new Set(expanded.map((k) => (TABLE_OVERRIDES[t] && TABLE_OVERRIDES[t][k]) || STD_RNA_TABLE[k])));
+      if (aas.length === 1) return aas[0];
+    }
+    return "X";
+  }
+
+  /* ----------------------------------------------------------------------
    * Custom 18x18 Inline-SVG Icons for Sidebar Navigation Modules
    * ---------------------------------------------------------------------- */
   const NAV_ICONS = {
-    home:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9.5"/></svg>',
-    analysis:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3c0 6 12 6 12 12s-12 6-12 12"/><path d="M18 3c0 6-12 6-12 12s12 6 12 12"/><line x1="7.5" y1="7" x2="16.5" y2="7"/><line x1="7.5" y1="12" x2="16.5" y2="12"/><line x1="7.5" y1="17" x2="16.5" y2="17"/></svg>',
-    compare:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M10 9h4M10 15h4"/></svg>',
-    protein:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17c2-9 6-9 8 0s6 9 8 0"/><circle cx="7" cy="9" r="2"/><circle cx="17" cy="14" r="2"/></svg>',
-    biology:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><circle cx="7.5" cy="8.5" r="1"/><circle cx="16.8" cy="9.2" r="1.1"/><circle cx="16" cy="16.2" r="0.9"/></svg>',
-    codons:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>',
-    structure:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5z"/><path d="M12 12l8-5M12 12v9.5M12 12L4 7"/></svg>',
-    pathways:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="5.5" r="2.5"/><circle cx="19" cy="12" r="2.5"/><circle cx="12" cy="18.5" r="2.5"/><path d="M7.2 10.3l2.6-2.8M14.2 7.5l2.6 2.8M16.8 13.7l-2.6 2.8M9.8 16.5l-2.6-2.8"/></svg>',
-    rna:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16c3-8 6-8 8 0s5 8 8 0"/><path d="M7 11V7M12 12V7M17 11V7"/></svg>',
-    mutation:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4.5 13H11l-1 9 8.5-11H12l1-9z"/></svg>',
-    damage:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l7 3v5.7c0 4.6-3 8.5-7 9.7-4-1.2-7-5.1-7-9.7V5.8l7-3z"/><path d="M9.5 12l1.8 1.8 3.6-3.8"/></svg>',
-    projects:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.6l2 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
-    databases:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6.5c0 1.65 3.58 3 8 3s8-1.35 8-3V5.5"/><path d="M4 12v6.5c0 1.65 3.58 3 8 3s8-1.35 8-3V12"/></svg>',
-    history:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
-    library:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h4v18H6a2 2 0 0 1-2-1.5z"/><path d="M10 3h4v18h-4z"/><path d="M14 5l4.2-1 2.2 15.8L16.2 21"/></svg>',
-    reports:
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M8.5 16v-3M12 16v-5M15.5 16v-2"/></svg>',
+    home: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9.5"/></svg>',
+    analysis: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3c0 6 12 6 12 12s-12 6-12 12"/><path d="M18 3c0 6-12 6-12 12s12 6 12 12"/><line x1="7.5" y1="7" x2="16.5" y2="7"/><line x1="7.5" y1="12" x2="16.5" y2="12"/><line x1="7.5" y1="17" x2="16.5" y2="17"/></svg>',
+    compare: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M10 9h4M10 15h4"/></svg>',
+    protein: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17c2-9 6-9 8 0s6 9 8 0"/><circle cx="7" cy="9" r="2"/><circle cx="17" cy="14" r="2"/></svg>',
+    biology: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><circle cx="7.5" cy="8.5" r="1"/><circle cx="16.8" cy="9.2" r="1.1"/><circle cx="16" cy="16.2" r="0.9"/></svg>',
+    codons: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>',
+    structure: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5z"/><path d="M12 12l8-5M12 12v9.5M12 12L4 7"/></svg>',
+    pathways: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="5.5" r="2.5"/><circle cx="19" cy="12" r="2.5"/><circle cx="12" cy="18.5" r="2.5"/><path d="M7.2 10.3l2.6-2.8M14.2 7.5l2.6 2.8M16.8 13.7l-2.6 2.8M9.8 16.5l-2.6-2.8"/></svg>',
+    rna: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16c3-8 6-8 8 0s5 8 8 0"/><path d="M7 11V7M12 12V7M17 11V7"/></svg>',
+    mutation: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4.5 13H11l-1 9 8.5-11H12l1-9z"/></svg>',
+    damage: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l7 3v5.7c0 4.6-3 8.5-7 9.7-4-1.2-7-5.1-7-9.7V5.8l7-3z"/><path d="M9.5 12l1.8 1.8 3.6-3.8"/></svg>',
+    projects: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.6l2 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
+    databases: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6.5c0 1.65 3.58 3 8 3s8-1.35 8-3V5.5"/><path d="M4 12v6.5c0 1.65 3.58 3 8 3s8-1.35 8-3V12"/></svg>',
+    history: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+    library: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h4v18H6a2 2 0 0 1-2-1.5z"/><path d="M10 3h4v18h-4z"/><path d="M14 5l4.2-1 2.2 15.8L16.2 21"/></svg>',
+    reports: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M8.5 16v-3M12 16v-5M15.5 16v-2"/></svg>',
   };
 
   /* ----------------------------------------------------------------------
-   * Custom 64x64 Inline-SVG Empty State Illustrations
+   * 10 Custom 64x64 Inline-SVG Empty State Illustrations
    * ---------------------------------------------------------------------- */
   const EMPTY_SVGS = {
-    dna:
-      '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(13,148,136,0.12)" stroke="rgba(13,148,136,0.3)"/><path d="M18 14c0 12 28 12 28 22S18 46 18 52" stroke="#14b8a6" stroke-width="2.8" stroke-linecap="round"/><path d="M46 14c0 12-28 12-28 22s28 10 28 16" stroke="#818cf8" stroke-width="2.8" stroke-linecap="round"/><line x1="21" y1="20" x2="43" y2="20" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/><line x1="26" y1="28" x2="38" y2="28" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round"/><line x1="26" y1="40" x2="38" y2="40" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="48" x2="43" y2="48" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round"/></svg>',
-    rna:
-      '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(79,70,229,0.12)" stroke="rgba(129,140,248,0.32)"/><path d="M12 38c6-18 14-18 20 0s14 18 20 0" stroke="#818cf8" stroke-width="3" stroke-linecap="round"/><path d="M18 28v-8M25 24v-7M39 24v-7M46 28v-8" stroke="#14b8a6" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="2.2" fill="#2dd4bf"/><circle cx="25" cy="15" r="2.2" fill="#f59e0b"/><circle cx="39" cy="15" r="2.2" fill="#38bdf8"/><circle cx="46" cy="18" r="2.2" fill="#fb7185"/></svg>',
-    cell:
-      '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.3)"/><circle cx="32" cy="32" r="20" stroke="#10b981" stroke-width="2.6"/><circle cx="30" cy="30" r="8" fill="rgba(99,102,241,0.22)" stroke="#6366f1" stroke-width="2.2"/><ellipse cx="44" cy="38" rx="4.5" ry="2.5" transform="rotate(-35 44 38)" fill="rgba(245,158,11,0.35)" stroke="#f59e0b" stroke-width="1.6"/><circle cx="21" cy="42" r="2.4" fill="#14b8a6"/><circle cx="43" cy="21" r="2" fill="#38bdf8"/></svg>',
-    protein:
-      '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(13,148,136,0.12)" stroke="rgba(20,184,166,0.32)"/><path d="M14 40c5-20 12-20 17 0s12 18 19-6" stroke="#14b8a6" stroke-width="3.6" stroke-linecap="round"/><path d="M18 24c6 8 16 14 28 10" stroke="#818cf8" stroke-width="2.2" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="22" cy="23" r="3.5" fill="#38bdf8"/><circle cx="45" cy="33" r="3.5" fill="#f59e0b"/></svg>',
-    structure:
-      '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(2,132,199,0.12)" stroke="rgba(56,189,248,0.32)"/><polygon points="32,12 50,22 50,42 32,52 14,42 14,22" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/><path d="M32 32l18-10M32 32v20M32 32L14 22" stroke="#14b8a6" stroke-width="2"/><circle cx="32" cy="32" r="4" fill="#14b8a6"/></svg>',
-    pathway:
-      '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(99,102,241,0.12)" stroke="rgba(129,140,248,0.3)"/><path d="M18 32h12m4-12l12 12m-12 12l12-12" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="32" r="5" fill="#14b8a6"/><circle cx="32" cy="20" r="5" fill="#818cf8"/><circle cx="32" cy="44" r="5" fill="#f59e0b"/><circle cx="48" cy="32" r="5" fill="#38bdf8"/></svg>',
-    chart:
-      '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(13,148,136,0.1)" stroke="rgba(148,163,184,0.32)"/><path d="M14 46h36" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/><rect x="18" y="32" width="7" height="14" rx="2" fill="#14b8a6"/><rect x="29" y="22" width="7" height="24" rx="2" fill="#818cf8"/><rect x="40" y="16" width="7" height="30" rx="2" fill="#38bdf8"/></svg>',
-    search:
-      '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(79,70,229,0.1)" stroke="rgba(129,140,248,0.28)"/><circle cx="29" cy="29" r="11" stroke="#818cf8" stroke-width="2.8"/><path d="M37.5 37.5L47 47" stroke="#14b8a6" stroke-width="3.2" stroke-linecap="round"/><circle cx="29" cy="29" r="4" fill="rgba(20,184,166,0.3)"/></svg>',
-    folder:
-      '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.28)"/><path d="M12 22a4 4 0 0 1 4-4h10l4 5h18a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V22z" fill="rgba(245,158,11,0.16)" stroke="#f59e0b" stroke-width="2.4"/></svg>',
+    dna: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(13,148,136,0.12)" stroke="rgba(13,148,136,0.3)"/><path d="M18 14c0 12 28 12 28 22S18 46 18 52" stroke="#14b8a6" stroke-width="2.8" stroke-linecap="round"/><path d="M46 14c0 12-28 12-28 22s28 10 28 16" stroke="#818cf8" stroke-width="2.8" stroke-linecap="round"/><line x1="21" y1="20" x2="43" y2="20" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/><line x1="26" y1="28" x2="38" y2="28" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round"/><line x1="26" y1="40" x2="38" y2="40" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="48" x2="43" y2="48" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round"/></svg>',
+    rna: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(79,70,229,0.12)" stroke="rgba(129,140,248,0.32)"/><path d="M12 38c6-18 14-18 20 0s14 18 20 0" stroke="#818cf8" stroke-width="3" stroke-linecap="round"/><path d="M18 28v-8M25 24v-7M39 24v-7M46 28v-8" stroke="#14b8a6" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="2.2" fill="#2dd4bf"/><circle cx="25" cy="15" r="2.2" fill="#f59e0b"/><circle cx="39" cy="15" r="2.2" fill="#38bdf8"/><circle cx="46" cy="18" r="2.2" fill="#fb7185"/></svg>',
+    cell: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.3)"/><circle cx="32" cy="32" r="20" stroke="#10b981" stroke-width="2.6"/><circle cx="30" cy="30" r="8" fill="rgba(99,102,241,0.22)" stroke="#6366f1" stroke-width="2.2"/><ellipse cx="44" cy="38" rx="4.5" ry="2.5" transform="rotate(-35 44 38)" fill="rgba(245,158,11,0.35)" stroke="#f59e0b" stroke-width="1.6"/><circle cx="21" cy="42" r="2.4" fill="#14b8a6"/><circle cx="43" cy="21" r="2" fill="#38bdf8"/></svg>',
+    protein: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(13,148,136,0.12)" stroke="rgba(20,184,166,0.32)"/><path d="M14 40c5-20 12-20 17 0s12 18 19-6" stroke="#14b8a6" stroke-width="3.6" stroke-linecap="round"/><path d="M18 24c6 8 16 14 28 10" stroke="#818cf8" stroke-width="2.2" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="22" cy="23" r="3.5" fill="#38bdf8"/><circle cx="45" cy="33" r="3.5" fill="#f59e0b"/></svg>',
+    structure: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(2,132,199,0.12)" stroke="rgba(56,189,248,0.32)"/><polygon points="32,12 50,22 50,42 32,52 14,42 14,22" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/><path d="M32 32l18-10M32 32v20M32 32L14 22" stroke="#14b8a6" stroke-width="2"/><circle cx="32" cy="32" r="4" fill="#14b8a6"/></svg>',
+    pathway: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(99,102,241,0.12)" stroke="rgba(129,140,248,0.3)"/><path d="M18 32h12m4-12l12 12m-12 12l12-12" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="32" r="5" fill="#14b8a6"/><circle cx="32" cy="20" r="5" fill="#818cf8"/><circle cx="32" cy="44" r="5" fill="#f59e0b"/><circle cx="48" cy="32" r="5" fill="#38bdf8"/></svg>',
+    chart: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(13,148,136,0.1)" stroke="rgba(148,163,184,0.32)"/><path d="M14 46h36" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/><rect x="18" y="32" width="7" height="14" rx="2" fill="#14b8a6"/><rect x="29" y="22" width="7" height="24" rx="2" fill="#818cf8"/><rect x="40" y="16" width="7" height="30" rx="2" fill="#38bdf8"/></svg>',
+    search: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(79,70,229,0.1)" stroke="rgba(129,140,248,0.28)"/><circle cx="29" cy="29" r="11" stroke="#818cf8" stroke-width="2.8"/><path d="M37.5 37.5L47 47" stroke="#14b8a6" stroke-width="3.2" stroke-linecap="round"/><circle cx="29" cy="29" r="4" fill="rgba(20,184,166,0.3)"/></svg>',
+    folder: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.28)"/><path d="M12 22a4 4 0 0 1 4-4h10l4 5h18a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V22z" fill="rgba(245,158,11,0.16)" stroke="#f59e0b" stroke-width="2.4"/></svg>',
+    microscope: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="rgba(14,165,233,0.12)" stroke="rgba(56,189,248,0.32)"/><path d="M27 14h8l4 18-8 3-4-21z" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"/><path d="M35 28a11 11 0 0 1 5 18H18" stroke="#14b8a6" stroke-width="2.8" stroke-linecap="round"/><line x1="20" y1="38" x2="36" y2="38" stroke="#818cf8" stroke-width="2.4" stroke-linecap="round"/><line x1="16" y1="49" x2="48" y2="49" stroke="#64748b" stroke-width="2.8" stroke-linecap="round"/></svg>',
   };
 
-  /* Render a crisp inline-SVG empty state element safely */
   function renderEmptyState(type, title, subtitle, actionLabel, onAction) {
     const svg = EMPTY_SVGS[type] || EMPTY_SVGS.chart;
     const box = document.createElement("div");
@@ -99,18 +190,50 @@
     return box;
   }
 
-  /* Helper: switch views cleanly via existing sidebar button click */
-  function goView(viewName) {
-    const btn = document.querySelector('.sutra-sidebar .nav-btn[data-view="' + viewName + '"]');
-    if (btn) {
-      btn.click();
-    } else {
-      window.location.hash = viewName;
-    }
+  /* ----------------------------------------------------------------------
+   * Radial KPI Gauge & Stacked Base Micro-Bar Helpers (window.SutraGFX)
+   * ---------------------------------------------------------------------- */
+  function renderRadialGauge(percent, label, colorVar) {
+    const p = Math.max(0, Math.min(100, Number(percent) || 0));
+    const r = 18;
+    const circ = 2 * Math.PI * r;
+    const offset = circ * (1 - p / 100);
+    const stroke = colorVar || "var(--accent)";
+    return (
+      '<div class="sutra-radial-gauge" role="img" aria-label="' + escHtml(label + ": " + p.toFixed(1) + "%") + '">' +
+        '<svg viewBox="0 0 46 46" width="46" height="46" aria-hidden="true">' +
+          '<circle cx="23" cy="23" r="' + r + '" fill="none" stroke="var(--studio-surface-muted)" stroke-width="4.5"/>' +
+          '<circle cx="23" cy="23" r="' + r + '" fill="none" stroke="' + escHtml(stroke) + '" stroke-width="4.5" stroke-linecap="round" ' +
+            'stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + offset.toFixed(2) + '" transform="rotate(-90 23 23)"/>' +
+          '<text x="23" y="27" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--studio-text-strong)">' + escHtml(Math.round(p) + "%") + "</text>" +
+        "</svg>" +
+        (label ? '<span style="font-size:10px;color:var(--studio-text-subtle);font-weight:700;">' + escHtml(label) + "</span>" : "") +
+      "</div>"
+    );
+  }
+
+  function renderBaseBar(counts) {
+    const c = counts || {};
+    const keys = ["A", "T", "U", "G", "C"].filter((k) => Number(c[k] || 0) > 0);
+    const total = keys.reduce((s, k) => s + Number(c[k] || 0), 0);
+    if (!total) return "";
+    const segs = keys
+      .map((k) => {
+        const pct = (Number(c[k]) / total) * 100;
+        return '<div class="sutra-base-seg" style="width:' + pct.toFixed(2) + "%;background:" + getNtColorVar(k) + ';" title="' + escHtml(k + ": " + c[k] + " (" + pct.toFixed(1) + "%)") + '"></div>';
+      })
+      .join("");
+    const legend = keys
+      .map((k) => {
+        const pct = (Number(c[k]) / total) * 100;
+        return '<span><strong style="color:' + getNtColorVar(k) + ';">' + escHtml(k) + "</strong> " + escHtml(pct.toFixed(1) + "%") + "</span>";
+      })
+      .join("");
+    return '<div class="sutra-base-bar" aria-label="Base composition bar">' + segs + '</div><div class="sutra-base-legend">' + legend + "</div>";
   }
 
   /* ----------------------------------------------------------------------
-   * Sidebar Rail: Icons, Collapse Persistence, Mobile Drawer & Active Sync
+   * Navigation Helper
    * ---------------------------------------------------------------------- */
   const VIEW_LABELS = {
     home: "Home",
@@ -131,6 +254,268 @@
     reports: "Reports & Workflows",
   };
 
+  function goView(viewName) {
+    const btn = document.querySelector('.sutra-sidebar .nav-btn[data-view="' + viewName + '"]');
+    if (btn) btn.click();
+    else window.location.hash = viewName;
+  }
+
+  /* ----------------------------------------------------------------------
+   * 1-Second Session-Once Brand Splash (#sutraSplash)
+   * ---------------------------------------------------------------------- */
+  function initSplash() {
+    const splash = document.getElementById("sutraSplash");
+    if (!splash) return;
+    let seen = false;
+    try {
+      seen = window.sessionStorage.getItem(SPLASH_SESSION_KEY) === "1";
+    } catch (_) {}
+
+    function dismiss() {
+      splash.classList.add("is-hidden");
+      try {
+        window.sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
+      } catch (_) {}
+    }
+
+    if (seen || REDUCED_MOTION) {
+      splash.classList.add("is-hidden");
+      return;
+    }
+
+    splash.classList.remove("is-hidden");
+    const timer = window.setTimeout(dismiss, 1050);
+    const skipBtn = document.getElementById("sutraSplashSkipBtn");
+    if (skipBtn) {
+      skipBtn.addEventListener("click", () => {
+        window.clearTimeout(timer);
+        dismiss();
+      });
+    }
+    splash.addEventListener("click", (ev) => {
+      if (ev.target === splash) {
+        window.clearTimeout(timer);
+        dismiss();
+      }
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+   * Theme, 4-Accent Palette & View Density Controls + Studio Look Popover
+   * ---------------------------------------------------------------------- */
+  function applyAccent(accent, persist) {
+    const valid = ACCENTS.includes(accent) ? accent : "teal";
+    document.documentElement.setAttribute("data-accent", valid);
+    document.querySelectorAll(".studio-swatch-btn").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-set-accent") === valid);
+    });
+    if (persist) {
+      try { window.localStorage.setItem(ACCENT_STORAGE_KEY, valid); } catch (_) {}
+    }
+    refreshHeroAccentColors();
+  }
+
+  function applyDensity(density, persist) {
+    const valid = density === "compact" ? "compact" : "comfortable";
+    document.documentElement.setAttribute("data-density", valid);
+    document.querySelectorAll("[data-set-density]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-set-density") === valid);
+    });
+    if (persist) {
+      try { window.localStorage.setItem(DENSITY_STORAGE_KEY, valid); } catch (_) {}
+    }
+  }
+
+  function syncThemeButtons() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.querySelectorAll("[data-set-theme]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-set-theme") === (isDark ? "dark" : "light"));
+    });
+  }
+
+  function cycleAccent() {
+    const cur = document.documentElement.getAttribute("data-accent") || "teal";
+    const next = ACCENTS[(ACCENTS.indexOf(cur) + 1) % ACCENTS.length];
+    applyAccent(next, true);
+  }
+
+  function toggleDensity() {
+    const cur = document.documentElement.getAttribute("data-density") || "comfortable";
+    applyDensity(cur === "compact" ? "comfortable" : "compact", true);
+  }
+
+  function initStudioLookControls() {
+    let savedAccent = "teal";
+    let savedDensity = "comfortable";
+    try {
+      savedAccent = window.localStorage.getItem(ACCENT_STORAGE_KEY) || "teal";
+      savedDensity = window.localStorage.getItem(DENSITY_STORAGE_KEY) || "comfortable";
+    } catch (_) {}
+    applyAccent(savedAccent, false);
+    applyDensity(savedDensity, false);
+    syncThemeButtons();
+
+    const lookBtn = document.getElementById("studioLookBtn");
+    const pop = document.getElementById("studioLookPopover");
+    if (lookBtn && pop) {
+      lookBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const open = pop.classList.toggle("open");
+        lookBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        syncThemeButtons();
+      });
+      document.addEventListener("click", (ev) => {
+        if (pop.classList.contains("open") && !pop.contains(ev.target) && ev.target !== lookBtn) {
+          pop.classList.remove("open");
+          lookBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-set-accent]").forEach((b) => {
+      b.addEventListener("click", () => applyAccent(b.getAttribute("data-set-accent"), true));
+    });
+    document.querySelectorAll("[data-set-density]").forEach((b) => {
+      b.addEventListener("click", () => applyDensity(b.getAttribute("data-set-density"), true));
+    });
+    document.querySelectorAll("[data-set-theme]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const want = b.getAttribute("data-set-theme");
+        const cur = document.documentElement.getAttribute("data-theme") || "light";
+        if (want !== cur) {
+          if (typeof window.__sutraToggleTheme === "function") {
+            window.__sutraToggleTheme();
+          } else {
+            document.documentElement.setAttribute("data-theme", want);
+            try { window.localStorage.setItem(THEME_STORAGE_KEY, want); } catch (_) {}
+          }
+        }
+        syncThemeButtons();
+        refreshHeroAccentColors();
+      });
+    });
+
+    // Keep swatch/canvas synced when main themeToggleBtn is clicked
+    document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
+      window.setTimeout(() => {
+        syncThemeButtons();
+        refreshHeroAccentColors();
+      }, 20);
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+   * Presentation Mode & Keyboard Shortcuts Modal (?)
+   * ---------------------------------------------------------------------- */
+  let lastFocusBeforeShortcuts = null;
+
+  function setPresentationMode(active) {
+    const on = !!active;
+    document.body.classList.toggle("sutra-presentation-mode", on);
+    const btn = document.getElementById("presentationModeBtn");
+    if (btn) {
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    const label = document.getElementById("presentationSectionLabel");
+    const activeNav = document.querySelector(".sutra-sidebar .nav-btn.active");
+    const viewName = activeNav ? activeNav.getAttribute("data-view") : "home";
+    if (label) label.textContent = "SŪTRA — " + (VIEW_LABELS[viewName] || "Workspace");
+    if (viewName === "home") refreshHeroCanvasState();
+  }
+
+  function openShortcutsModal() {
+    const modal = document.getElementById("sutraShortcutsModal");
+    if (!modal) return;
+    lastFocusBeforeShortcuts = document.activeElement;
+    modal.style.display = "flex";
+    document.getElementById("shortcutsModalCloseBtn")?.focus();
+  }
+
+  function closeShortcutsModal() {
+    const modal = document.getElementById("sutraShortcutsModal");
+    if (!modal || modal.style.display === "none") return;
+    modal.style.display = "none";
+    if (lastFocusBeforeShortcuts && typeof lastFocusBeforeShortcuts.focus === "function") {
+      try { lastFocusBeforeShortcuts.focus(); } catch (_) {}
+      lastFocusBeforeShortcuts = null;
+    }
+  }
+
+  function isEditableTarget(el) {
+    if (!el) return false;
+    const tag = (el.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+  }
+
+  function initPresentationAndShortcuts() {
+    document.getElementById("presentationModeBtn")?.addEventListener("click", () => {
+      setPresentationMode(!document.body.classList.contains("sutra-presentation-mode"));
+    });
+    document.getElementById("exitPresentationBtn")?.addEventListener("click", () => setPresentationMode(false));
+
+    document.getElementById("shortcutsModalBtn")?.addEventListener("click", openShortcutsModal);
+    document.getElementById("shortcutsModalCloseBtn")?.addEventListener("click", closeShortcutsModal);
+    document.getElementById("sutraShortcutsModal")?.addEventListener("click", (ev) => {
+      if (ev.target && ev.target.id === "sutraShortcutsModal") closeShortcutsModal();
+    });
+
+    // Single-key shortcuts (P, T, S, ?) ignoring editable elements and modifier combos
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        const splash = document.getElementById("sutraSplash");
+        if (splash && !splash.classList.contains("is-hidden")) {
+          splash.classList.add("is-hidden");
+          try { window.sessionStorage.setItem(SPLASH_SESSION_KEY, "1"); } catch (_) {}
+          return;
+        }
+        const pop = document.getElementById("studioLookPopover");
+        if (pop && pop.classList.contains("open")) {
+          pop.classList.remove("open");
+          document.getElementById("studioLookBtn")?.setAttribute("aria-expanded", "false");
+          return;
+        }
+        const scModal = document.getElementById("sutraShortcutsModal");
+        if (scModal && scModal.style.display !== "none") {
+          closeShortcutsModal();
+          return;
+        }
+        if (document.body.classList.contains("sutra-presentation-mode")) {
+          setPresentationMode(false);
+          return;
+        }
+        if (document.body.classList.contains("sidebar-mobile-open")) {
+          setMobileDrawerOpen(false);
+          return;
+        }
+        return;
+      }
+
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (isEditableTarget(ev.target)) return;
+
+      const k = ev.key;
+      if (k === "p" || k === "P") {
+        ev.preventDefault();
+        setPresentationMode(!document.body.classList.contains("sutra-presentation-mode"));
+      } else if (k === "t" || k === "T") {
+        ev.preventDefault();
+        if (typeof window.__sutraToggleTheme === "function") window.__sutraToggleTheme();
+        else document.getElementById("themeToggleBtn")?.click();
+        window.setTimeout(() => { syncThemeButtons(); refreshHeroAccentColors(); }, 20);
+      } else if (k === "s" || k === "S") {
+        ev.preventDefault();
+        applySidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"), true);
+      } else if (k === "?") {
+        ev.preventDefault();
+        openShortcutsModal();
+      }
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+   * Sidebar Rail: Icons, Collapse Persistence, Mobile Drawer & Active Sync
+   * ---------------------------------------------------------------------- */
   function hydrateSidebarIcons() {
     document.querySelectorAll(".sutra-sidebar .nav-btn").forEach((btn) => {
       const view = btn.getAttribute("data-view") || "";
@@ -152,9 +537,7 @@
       colBtn.setAttribute("title", collapsed ? "Expand sidebar rail" : "Collapse sidebar rail");
     }
     if (persist) {
-      try {
-        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
-      } catch (_) {}
+      try { window.localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0"); } catch (_) {}
     }
   }
 
@@ -164,16 +547,39 @@
     if (toggleBtn) toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
+  function updateContextPill() {
+    const pill = document.getElementById("topbarContextPill");
+    const txt = document.getElementById("topbarContextText");
+    if (!pill || !txt) return;
+    const detailTitle = document.getElementById("detailTitle");
+    const structTitle = document.getElementById("structInspectorTitle");
+    const seqText = detailTitle && detailTitle.textContent.trim();
+    const structMatch = structTitle && structTitle.textContent.match(/\b([1-9][A-Z0-9]{3})\b/);
+    if (seqText) {
+      txt.textContent = "Seq: " + seqText.slice(0, 18);
+      pill.setAttribute("data-ctx-target", "analysis");
+      pill.setAttribute("title", "Jump to active sequence: " + seqText);
+    } else if (structMatch) {
+      txt.textContent = "3D: " + structMatch[1];
+      pill.setAttribute("data-ctx-target", "structure");
+      pill.setAttribute("title", "Jump to active 3D structure: " + structMatch[1]);
+    } else {
+      txt.textContent = "No active record";
+      pill.setAttribute("data-ctx-target", "home");
+      pill.setAttribute("title", "Click to open Universal Inspector or load a sequence");
+    }
+  }
+
   function syncActiveChrome(viewName) {
     const activeView = viewName || "analysis";
     const crumb = document.getElementById("topbarActiveSection");
-    if (crumb) {
-      crumb.textContent = VIEW_LABELS[activeView] || "Workspace";
-    }
+    if (crumb) crumb.textContent = VIEW_LABELS[activeView] || "Workspace";
+    const pLabel = document.getElementById("presentationSectionLabel");
+    if (pLabel) pLabel.textContent = "SŪTRA — " + (VIEW_LABELS[activeView] || "Workspace");
     document.querySelectorAll(".bio-thread-link").forEach((link) => {
-      const target = link.getAttribute("data-thread-nav");
-      link.classList.toggle("is-active", target === activeView);
+      link.classList.toggle("is-active", link.getAttribute("data-thread-nav") === activeView);
     });
+    updateContextPill();
     if (activeView === "home") {
       refreshHeroCanvasState();
       updateHomeKpiStrip();
@@ -184,64 +590,49 @@
 
   function initSidebarShell() {
     hydrateSidebarIcons();
-
     let savedCollapsed = false;
-    try {
-      savedCollapsed = window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
-    } catch (_) {}
+    try { savedCollapsed = window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1"; } catch (_) {}
     applySidebarCollapsed(savedCollapsed, false);
 
     document.getElementById("sidebarCollapseBtn")?.addEventListener("click", () => {
       applySidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"), true);
     });
-
     document.getElementById("sidebarMobileToggleBtn")?.addEventListener("click", () => {
       setMobileDrawerOpen(!document.body.classList.contains("sidebar-mobile-open"));
     });
-
-    document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
-      setMobileDrawerOpen(false);
-    });
-
+    document.getElementById("sidebarBackdrop")?.addEventListener("click", () => setMobileDrawerOpen(false));
     document.getElementById("topbarBrandBtn")?.addEventListener("click", () => {
       goView("home");
       setMobileDrawerOpen(false);
     });
+    document.getElementById("topbarContextPill")?.addEventListener("click", () => {
+      const target = document.getElementById("topbarContextPill").getAttribute("data-ctx-target");
+      if (target && target !== "home") goView(target);
+      else document.getElementById("openInspectorBtn")?.click();
+    });
 
-    // Sync active breadcrumb/thread on nav clicks and hash changes
     document.querySelectorAll(".sutra-sidebar .nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const view = btn.getAttribute("data-view");
-        syncActiveChrome(view);
+        syncActiveChrome(btn.getAttribute("data-view"));
         if (window.innerWidth < 1024) setMobileDrawerOpen(false);
       });
     });
 
-    // Also observe active class changes made programmatically by app.js switchView()
-    const observer = new MutationObserver(() => {
-      const activeBtn = document.querySelector(".sutra-sidebar .nav-btn.active");
-      if (activeBtn) {
-        syncActiveChrome(activeBtn.getAttribute("data-view"));
-      }
-    });
     const navEl = document.querySelector(".sutra-sidebar .main-nav");
     if (navEl) {
-      observer.observe(navEl, { attributes: true, subtree: true, attributeFilter: ["class"] });
+      const obs = new MutationObserver(() => {
+        const activeBtn = document.querySelector(".sutra-sidebar .nav-btn.active");
+        if (activeBtn) syncActiveChrome(activeBtn.getAttribute("data-view"));
+      });
+      obs.observe(navEl, { attributes: true, subtree: true, attributeFilter: ["class"] });
     }
-
-    // Close mobile drawer on Escape
-    document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && document.body.classList.contains("sidebar-mobile-open")) {
-        setMobileDrawerOpen(false);
-      }
-    });
 
     const initialActive = document.querySelector(".sutra-sidebar .nav-btn.active");
     syncActiveChrome(initialActive ? initialActive.getAttribute("data-view") : "analysis");
   }
 
   /* ----------------------------------------------------------------------
-   * Live Server Health Dot (Single gentle check on load + manual retry)
+   * Live Server Health Dot
    * ---------------------------------------------------------------------- */
   let healthCache = { ok: null, version: "1.6.0", engines: 16 };
 
@@ -251,15 +642,11 @@
     if (!pill) return;
     pill.classList.toggle("is-ok", state === "ok");
     pill.classList.toggle("is-error", state === "error");
-    if (txt) {
-      txt.textContent = state === "ok" ? "Online" : state === "error" ? "Offline" : "Checking";
-    }
+    if (txt) txt.textContent = state === "ok" ? "Online" : state === "error" ? "Offline" : "Checking";
     pill.setAttribute("title", detail || "Local SŪTRA server status (click to re-check)");
     const kpiServer = document.getElementById("homeKpiServerVal");
     const kpiServerSub = document.getElementById("homeKpiServerSub");
-    if (kpiServer) {
-      kpiServer.textContent = state === "ok" ? "Online" : state === "error" ? "Offline" : "Checking";
-    }
+    if (kpiServer) kpiServer.textContent = state === "ok" ? "Online" : state === "error" ? "Offline" : "Checking";
     if (kpiServerSub && state === "ok") {
       kpiServerSub.textContent = "v" + escHtml(healthCache.version) + " · " + healthCache.engines + " engines";
     }
@@ -271,18 +658,9 @@
       const resp = await fetch("/api/v1/health", { cache: "no-store" });
       if (resp.ok) {
         const data = await resp.json();
-        healthCache = {
-          ok: true,
-          version: data.version || "1.6.0",
-          engines: data.engine_packages || 16,
-        };
-        renderHealthBadge(
-          "ok",
-          "Server Online · v" + healthCache.version + " · " + healthCache.engines + " engines"
-        );
-        if (typeof window.__sutraHideOfflineBanner === "function") {
-          window.__sutraHideOfflineBanner();
-        }
+        healthCache = { ok: true, version: data.version || "1.6.0", engines: data.engine_packages || 16 };
+        renderHealthBadge("ok", "Server Online · v" + healthCache.version + " · " + healthCache.engines + " engines");
+        if (typeof window.__sutraHideOfflineBanner === "function") window.__sutraHideOfflineBanner();
         return true;
       }
       healthCache.ok = false;
@@ -296,92 +674,219 @@
   }
 
   function initHealthDot() {
-    const pill = document.getElementById("topbarHealthBadge");
-    if (pill) pill.addEventListener("click", checkServerHealthOnce);
-    document.getElementById("sutraOfflineRetryBtn")?.addEventListener("click", () => {
-      setTimeout(checkServerHealthOnce, 80);
-    });
+    document.getElementById("topbarHealthBadge")?.addEventListener("click", checkServerHealthOnce);
+    document.getElementById("sutraOfflineRetryBtn")?.addEventListener("click", () => setTimeout(checkServerHealthOnce, 80));
     window.addEventListener("online", checkServerHealthOnce);
-    window.addEventListener("offline", () => {
-      renderHealthBadge("error", "Browser offline");
-    });
+    window.addEventListener("offline", () => renderHealthBadge("error", "Browser offline"));
     checkServerHealthOnce();
   }
 
   /* ----------------------------------------------------------------------
-   * Low-CPU Molecular Network Canvas on #viewHome Hero
-   * Auto-pauses when #viewHome is hidden, tab inactive, or reduced-motion.
+   * Real-Time 3D-Projected Interactive DNA Double Helix (<canvas id="sutraHeroCanvas">)
+   * Perspective projection + z-depth sorting, A-T (2 H-bonds) & G-C (3 H-bonds),
+   * pointer hover tilt, horizontal drag-to-spin, accent-color reactive, HUD pills.
+   * Zero external libraries; honors prefers-reduced-motion & visibilitychange.
    * ---------------------------------------------------------------------- */
-  let heroRafId = null;
-  let heroNodes = [];
-  let heroPointer = { x: -999, y: -999 };
-  let heroCanvasBound = false;
+  const HELIX_SEQ = "ATGCGATACGTTAGCTAG";
+  let helixRafId = null;
+  let helixPaused = false;
+  let helixLabels = false;
+  let helixAngle = 0;
+  let helixTiltX = 0.22;
+  let helixTiltY = 0;
+  let helixDragging = false;
+  let helixLastX = 0;
+  let helixBound = false;
+  let helixParticles = [];
+  let helixColors = { a1: "#14b8a6", a2: "#818cf8" };
 
-  function buildHeroNodes(w, h) {
-    const count = Math.max(18, Math.min(34, Math.floor((w * h) / 14000)));
-    const palette = ["rgba(45,212,191,0.72)", "rgba(129,140,248,0.68)", "rgba(56,189,248,0.62)"];
-    heroNodes = [];
-    for (let i = 0; i < count; i++) {
-      heroNodes.push({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.36,
-        vy: (Math.random() - 0.5) * 0.36,
-        r: 1.8 + Math.random() * 2.4,
-        color: palette[i % palette.length],
+  function refreshHeroAccentColors() {
+    helixColors = {
+      a1: getCssColor("--accent", "#14b8a6"),
+      a2: getCssColor("--accent-2", "#818cf8"),
+    };
+    if (isHomeVisible()) {
+      const c = document.getElementById("sutraHeroCanvas");
+      if (c && c.getContext) draw3dHelixFrame(c, c.getContext("2d"));
+    }
+  }
+
+  function initHelixParticles() {
+    helixParticles = [];
+    for (let i = 0; i < 28; i++) {
+      helixParticles.push({
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.0005,
+        vy: (Math.random() - 0.5) * 0.0005,
+        r: 1 + Math.random() * 2.1,
+        a: 0.16 + Math.random() * 0.34,
       });
     }
   }
 
-  function drawHeroFrame(canvas, ctx, animate) {
+  function project3d(x, y, z, cx, cy, fov, dist) {
+    const scale = fov / (dist + z);
+    return { sx: cx + x * scale, sy: cy + y * scale, scale: scale, z: z };
+  }
+
+  function draw3dHelixFrame(canvas, ctx) {
     const rect = canvas.parentElement.getBoundingClientRect();
-    const w = Math.max(300, Math.floor(rect.width));
-    const h = Math.max(180, Math.floor(rect.height));
+    const w = Math.max(320, Math.floor(rect.width));
+    const h = Math.max(220, Math.floor(rect.height));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
-      buildHeroNodes(w, h);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    for (let i = 0; i < heroNodes.length; i++) {
-      const n = heroNodes[i];
-      if (animate) {
-        n.x += n.vx;
-        n.y += n.vy;
-        if (n.x < 6 || n.x > w - 6) n.vx *= -1;
-        if (n.y < 6 || n.y > h - 6) n.vy *= -1;
-        // Soft pointer attraction
-        const dxp = heroPointer.x - n.x;
-        const dyp = heroPointer.y - n.y;
-        const distp = Math.hypot(dxp, dyp);
-        if (distp > 12 && distp < 130) {
-          n.x += (dxp / distp) * 0.25;
-          n.y += (dyp / distp) * 0.25;
-        }
+    // Subtle ambient drifting particles
+    helixParticles.forEach((p) => {
+      if (!helixPaused && !REDUCED_MOTION) {
+        p.x = (p.x + p.vx + 1) % 1;
+        p.y = (p.y + p.vy + 1) % 1;
       }
-
-      for (let j = i + 1; j < heroNodes.length; j++) {
-        const m = heroNodes[j];
-        const dist = Math.hypot(n.x - m.x, n.y - m.y);
-        if (dist < 118) {
-          const alpha = (1 - dist / 118) * 0.28;
-          ctx.strokeStyle = "rgba(94, 234, 212, " + alpha.toFixed(3) + ")";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(n.x, n.y);
-          ctx.lineTo(m.x, m.y);
-          ctx.stroke();
-        }
-      }
-
-      ctx.fillStyle = n.color;
+      ctx.fillStyle = "rgba(148, 163, 184, " + p.a.toFixed(2) + ")";
       ctx.beginPath();
-      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
       ctx.fill();
+    });
+
+    // Position the 3D helix cleanly on the right side on wide screens
+    const wide = w >= 720;
+    const cx = wide ? w * 0.74 : w * 0.5;
+    const cy = h * 0.5;
+    const radius = wide ? Math.min(72, h * 0.28) : 52;
+    const spanH = h * 0.84;
+    const nPairs = HELIX_SEQ.length;
+    const fov = 320;
+    const camDist = 280;
+
+    const items = [];
+    const strandA = [];
+    const strandB = [];
+    const cosT = Math.cos(helixTiltX);
+    const sinT = Math.sin(helixTiltX);
+
+    function xform(x, y, z) {
+      const xr = x * Math.cos(helixTiltY) - z * Math.sin(helixTiltY);
+      const zr = x * Math.sin(helixTiltY) + z * Math.cos(helixTiltY);
+      const yr = y * cosT - zr * sinT;
+      const zf = y * sinT + zr * cosT;
+      return { x: xr, y: yr, z: zf };
     }
+
+    for (let i = 0; i < nPairs; i++) {
+      const t = i / (nPairs - 1) - 0.5;
+      const theta = helixAngle + i * 0.52;
+      const base = HELIX_SEQ[i];
+      const comp = base === "A" ? "T" : base === "T" ? "A" : base === "G" ? "C" : "G";
+      const isGC = base === "G" || base === "C";
+      const y = t * spanH;
+
+      const p1Raw = xform(Math.cos(theta) * radius, y, Math.sin(theta) * radius);
+      const p2Raw = xform(Math.cos(theta + Math.PI) * radius, y, Math.sin(theta + Math.PI) * radius);
+      const p1 = project3d(p1Raw.x, p1Raw.y, p1Raw.z, cx, cy, fov, camDist);
+      const p2 = project3d(p2Raw.x, p2Raw.y, p2Raw.z, cx, cy, fov, camDist);
+      strandA.push(p1);
+      strandB.push(p2);
+
+      // Rung item for z-depth sorting
+      items.push({
+        kind: "rung",
+        z: (p1.z + p2.z) * 0.5,
+        p1: p1,
+        p2: p2,
+        base: base,
+        comp: comp,
+        hbonds: isGC ? 3 : 2,
+        colorA: isGC ? "#38bdf8" : "#34d399",
+        colorB: isGC ? "#f472b6" : "#fbbf24",
+      });
+      // Phosphate node items
+      items.push({ kind: "node", z: p1.z, p: p1, color: helixColors.a1 });
+      items.push({ kind: "node", z: p2.z, p: p2, color: helixColors.a2 });
+    }
+
+    // Sugar-phosphate backbone spline curves
+    function strokeStrand(pts, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3.2;
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      pts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.sx, pt.sy);
+        else ctx.lineTo(pt.sx, pt.sy);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+    strokeStrand(strandA, helixColors.a1);
+    strokeStrand(strandB, helixColors.a2);
+
+    // Depth sort: back (large z) to front (small z)
+    items.sort((a, b) => b.z - a.z);
+
+    items.forEach((it) => {
+      const depthAlpha = Math.max(0.28, Math.min(1, 0.72 - it.z / 190));
+      if (it.kind === "rung") {
+        const mx = (it.p1.sx + it.p2.sx) * 0.5;
+        const my = (it.p1.sy + it.p2.sy) * 0.5;
+        ctx.save();
+        ctx.globalAlpha = depthAlpha * 0.9;
+        // Half rung A
+        ctx.strokeStyle = it.colorA;
+        ctx.lineWidth = 2.4 * it.p1.scale;
+        ctx.beginPath();
+        ctx.moveTo(it.p1.sx, it.p1.sy);
+        ctx.lineTo(mx, my);
+        ctx.stroke();
+        // Half rung B
+        ctx.strokeStyle = it.colorB;
+        ctx.lineWidth = 2.4 * it.p2.scale;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(it.p2.sx, it.p2.sy);
+        ctx.stroke();
+        // Hydrogen bond dots (2 for A-T, 3 for G-C)
+        for (let b = 0; b < it.hbonds; b++) {
+          const frac = (b + 1) / (it.hbonds + 1);
+          const hx = it.p1.sx + (it.p2.sx - it.p1.sx) * (0.36 + frac * 0.28);
+          const hy = it.p1.sy + (it.p2.sy - it.p1.sy) * (0.36 + frac * 0.28);
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.arc(hx, hy, 1.35 * ((it.p1.scale + it.p2.scale) * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (helixLabels) {
+          ctx.font = "700 9px ui-monospace, Menlo, monospace";
+          ctx.fillStyle = "#f8fafc";
+          ctx.textAlign = "center";
+          ctx.fillText(it.base, (it.p1.sx + mx) * 0.5, (it.p1.sy + my) * 0.5 - 4);
+          ctx.fillText(it.comp, (it.p2.sx + mx) * 0.5, (it.p2.sy + my) * 0.5 - 4);
+        }
+        ctx.restore();
+      } else {
+        const rad = 4.6 * it.p.scale;
+        ctx.save();
+        ctx.globalAlpha = depthAlpha;
+        ctx.shadowBlur = 12 * it.p.scale;
+        ctx.shadowColor = it.color;
+        ctx.fillStyle = it.color;
+        ctx.beginPath();
+        ctx.arc(it.p.sx, it.p.sy, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.globalAlpha = depthAlpha * 0.65;
+        ctx.beginPath();
+        ctx.arc(it.p.sx - rad * 0.28, it.p.sy - rad * 0.28, rad * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    });
   }
 
   function isHomeVisible() {
@@ -390,9 +895,9 @@
   }
 
   function pauseHeroCanvas() {
-    if (heroRafId !== null) {
-      cancelAnimationFrame(heroRafId);
-      heroRafId = null;
+    if (helixRafId !== null) {
+      cancelAnimationFrame(helixRafId);
+      helixRafId = null;
     }
   }
 
@@ -400,24 +905,54 @@
     const canvas = document.getElementById("sutraHeroCanvas");
     if (!canvas || !canvas.getContext) return;
     const ctx = canvas.getContext("2d");
+    const svgFallback = document.getElementById("sutraHeroHelixSvg");
+    if (svgFallback) svgFallback.style.opacity = REDUCED_MOTION ? "0.95" : "0.14";
 
-    if (!heroCanvasBound) {
-      heroCanvasBound = true;
-      const hero = canvas.parentElement;
-      if (hero) {
-        hero.addEventListener("pointermove", (ev) => {
-          const r = hero.getBoundingClientRect();
-          heroPointer.x = ev.clientX - r.left;
-          heroPointer.y = ev.clientY - r.top;
-        });
-        hero.addEventListener("pointerleave", () => {
-          heroPointer.x = -999;
-          heroPointer.y = -999;
-        });
-      }
+    if (!helixBound) {
+      helixBound = true;
+      initHelixParticles();
+      refreshHeroAccentColors();
+
+      canvas.addEventListener("pointerdown", (ev) => {
+        helixDragging = true;
+        helixLastX = ev.clientX;
+      });
+      window.addEventListener("pointermove", (ev) => {
+        if (helixDragging) {
+          const dx = ev.clientX - helixLastX;
+          helixLastX = ev.clientX;
+          helixAngle += dx * 0.014;
+          if (isHomeVisible()) draw3dHelixFrame(canvas, ctx);
+        } else if (isHomeVisible()) {
+          const r = canvas.getBoundingClientRect();
+          const ny = (ev.clientY - r.top) / Math.max(1, r.height) - 0.5;
+          const nx = (ev.clientX - r.left) / Math.max(1, r.width) - 0.5;
+          helixTiltX = 0.22 + ny * 0.26;
+          helixTiltY = nx * 0.16;
+        }
+      });
+      window.addEventListener("pointerup", () => { helixDragging = false; });
+
+      document.getElementById("heroHelixPauseBtn")?.addEventListener("click", (ev) => {
+        helixPaused = !helixPaused;
+        ev.currentTarget.textContent = helixPaused ? "Play" : "Pause";
+        ev.currentTarget.classList.toggle("active", helixPaused);
+      });
+      document.getElementById("heroHelixLabelsBtn")?.addEventListener("click", (ev) => {
+        helixLabels = !helixLabels;
+        ev.currentTarget.classList.toggle("active", helixLabels);
+        if (isHomeVisible()) draw3dHelixFrame(canvas, ctx);
+      });
+      document.getElementById("heroHelixResetBtn")?.addEventListener("click", () => {
+        helixTiltX = 0.22;
+        helixTiltY = 0;
+        helixAngle = 0;
+        if (isHomeVisible()) draw3dHelixFrame(canvas, ctx);
+      });
+
       document.addEventListener("visibilitychange", refreshHeroCanvasState);
       window.addEventListener("resize", () => {
-        if (isHomeVisible()) drawHeroFrame(canvas, ctx, false);
+        if (isHomeVisible()) draw3dHelixFrame(canvas, ctx);
       });
     }
 
@@ -426,22 +961,273 @@
       return;
     }
 
+    draw3dHelixFrame(canvas, ctx);
     if (REDUCED_MOTION) {
       pauseHeroCanvas();
-      drawHeroFrame(canvas, ctx, false);
       return;
     }
-
-    if (heroRafId !== null) return;
+    if (helixRafId !== null) return;
     function tick() {
       if (!isHomeVisible()) {
         pauseHeroCanvas();
         return;
       }
-      drawHeroFrame(canvas, ctx, true);
-      heroRafId = requestAnimationFrame(tick);
+      if (!helixPaused && !helixDragging) helixAngle += 0.011;
+      draw3dHelixFrame(canvas, ctx);
+      helixRafId = requestAnimationFrame(tick);
     }
     tick();
+  }
+
+  /* ----------------------------------------------------------------------
+   * Live Central Dogma Mini-Playground (#sutraLiveDogmaRibbon)
+   * ---------------------------------------------------------------------- */
+  const DOGMA_PRESETS = {
+    insulin: "ATGGCCCTGTGGATGCGCCTCCTGCCCCTG",
+    ambiguous: "ATGGCNTACTGAAAGTTCGAG",
+    mutation: "ATGGCCCTGTGGATGTAGCTCCTGCCC",
+  };
+
+  function initLiveDogmaRibbon() {
+    const mount = document.getElementById("sutraLiveDogmaRibbon");
+    const input = document.getElementById("dogmaMiniInput");
+    const out = document.getElementById("dogmaRibbonOutput");
+    const detail = document.getElementById("dogmaCodonDetail");
+    if (!mount || !input || !out) return;
+
+    let selectedIdx = 0;
+
+    function render() {
+      const raw = String(input.value || "").toUpperCase().replace(/[^ATGCN]/g, "").slice(0, 45);
+      if (input.value !== raw) input.value = raw;
+      if (raw.length < 3) {
+        out.innerHTML = '<div style="font-size:12px;color:var(--studio-text-subtle);">Enter at least 3 DNA bases (A, T, G, C, N) to preview transcription &amp; translation.</div>';
+        if (detail) detail.innerHTML = "";
+        return;
+      }
+      const rna = raw.replace(/T/g, "U");
+      const codons = [];
+      for (let i = 0; i + 3 <= raw.length; i += 3) {
+        const dnaC = raw.slice(i, i + 3);
+        const rnaC = rna.slice(i, i + 3);
+        const aa = translateCodon(rnaC, "1");
+        const meta = AA_META[aa] || AA_META.X;
+        codons.push({ idx: codons.length, dnaC: dnaC, rnaC: rnaC, aa: aa, meta: meta, isStart: rnaC === "AUG", isStop: aa === "*", isAmb: rnaC.includes("N") });
+      }
+      if (selectedIdx >= codons.length) selectedIdx = 0;
+
+      const dnaRow = codons
+        .map((c) => {
+          const letters = c.dnaC.split("").map((b) => '<span class="dogma-nt" style="background:' + getNtColorVar(b) + ';">' + escHtml(b) + "</span>").join("");
+          return '<button type="button" class="dogma-codon-group' + (c.idx === selectedIdx ? " is-selected" : "") + '" data-dg-idx="' + c.idx + '" title="Select codon ' + escHtml(c.dnaC) + '">' + letters + "</button>";
+        })
+        .join("");
+
+      const rnaRow = codons
+        .map((c) => {
+          const letters = c.rnaC.split("").map((b) => '<span class="dogma-nt" style="background:' + getNtColorVar(b) + ';">' + escHtml(b) + "</span>").join("");
+          return '<button type="button" class="dogma-codon-group' + (c.idx === selectedIdx ? " is-selected" : "") + '" data-dg-idx="' + c.idx + '" title="Select mRNA codon ' + escHtml(c.rnaC) + '">' + letters + "</button>";
+        })
+        .join("");
+
+      const aaRow = codons
+        .map((c) => {
+          const badge = c.isStart ? "START" : c.isStop ? "STOP" : c.isAmb ? "AMB" : c.meta.code3;
+          return '<button type="button" class="dogma-aa-bead' + (c.idx === selectedIdx ? " is-selected" : "") + '" style="background:' + getAaColorVar(c.meta.cls) + ';" data-dg-idx="' + c.idx + '">' +
+            "<span>" + escHtml(c.aa) + "</span><small>" + escHtml(badge) + "</small></button>";
+        })
+        .join("");
+
+      out.innerHTML =
+        '<div class="dogma-track"><span class="dogma-track-label">5\' DNA</span>' + dnaRow + "</div>" +
+        '<div class="dogma-track"><span class="dogma-track-label">mRNA</span>' + rnaRow + "</div>" +
+        '<div class="dogma-track"><span class="dogma-track-label">Protein</span>' + aaRow + "</div>";
+
+      out.querySelectorAll("[data-dg-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedIdx = Number(btn.getAttribute("data-dg-idx")) || 0;
+          render();
+        });
+      });
+
+      const cur = codons[selectedIdx];
+      if (detail && cur) {
+        const role = cur.isStart ? "Start Codon (Initiation)" : cur.isStop ? "Stop Codon (Termination)" : cur.isAmb ? "Degenerate / Ambiguous Codon" : "Sense Codon";
+        detail.innerHTML =
+          '<div><strong>Codon ' + (cur.idx + 1) + ":</strong> <code>" + escHtml(cur.dnaC) + "</code> &rarr; <code>" + escHtml(cur.rnaC) + "</code> &rarr; <strong>" + escHtml(cur.meta.name) + " (" + escHtml(cur.aa) + " / " + escHtml(cur.meta.code3) + ")</strong> &middot; " + escHtml(cur.meta.label) + " &middot; <em>" + escHtml(role) + "</em></div>" +
+          '<button type="button" class="export-btn" id="dogmaInspectCodonBtn" style="font-size:11px;padding:3px 9px;">Open RNA Lab &rarr;</button>';
+        document.getElementById("dogmaInspectCodonBtn")?.addEventListener("click", () => sendSequenceToRna(raw));
+      }
+    }
+
+    function sendSequenceToRna(seq) {
+      goView("rna");
+      const rnaIn = document.getElementById("rnaDnaInput");
+      if (rnaIn) {
+        rnaIn.value = seq;
+        document.getElementById("rnaRunBtn")?.click();
+      }
+    }
+
+    input.addEventListener("input", render);
+    document.querySelectorAll(".dogma-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".dogma-preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const key = btn.getAttribute("data-dogma-preset");
+        if (DOGMA_PRESETS[key]) {
+          input.value = DOGMA_PRESETS[key];
+          selectedIdx = key === "ambiguous" ? 1 : key === "mutation" ? 5 : 0;
+          render();
+        }
+      });
+    });
+    document.getElementById("dogmaOpenFullBtn")?.addEventListener("click", () => {
+      sendSequenceToRna(input.value || DOGMA_PRESETS.insulin);
+    });
+
+    input.value = DOGMA_PRESETS.insulin;
+    render();
+  }
+
+  /* ----------------------------------------------------------------------
+   * Interactive 3-Ring Radial Codon Wheel (Sunburst SVG GFX)
+   * Pure offline SVG with NCBI Tables 1, 2, 11 selector & live readout.
+   * ---------------------------------------------------------------------- */
+  function arcPath(cx, cy, rIn, rOut, a0, a1) {
+    const x1 = cx + rOut * Math.cos(a0);
+    const y1 = cy + rOut * Math.sin(a0);
+    const x2 = cx + rOut * Math.cos(a1);
+    const y2 = cy + rOut * Math.sin(a1);
+    const x3 = cx + rIn * Math.cos(a1);
+    const y3 = cy + rIn * Math.sin(a1);
+    const x4 = cx + rIn * Math.cos(a0);
+    const y4 = cy + rIn * Math.sin(a0);
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    return [
+      "M", x1.toFixed(2), y1.toFixed(2),
+      "A", rOut, rOut, 0, large, 1, x2.toFixed(2), y2.toFixed(2),
+      "L", x3.toFixed(2), y3.toFixed(2),
+      "A", rIn, rIn, 0, large, 0, x4.toFixed(2), y4.toFixed(2),
+      "Z",
+    ].join(" ");
+  }
+
+  function initCodonWheel() {
+    const mount = document.getElementById("sutraCodonWheelMount");
+    const tableSel = document.getElementById("codonWheelTableSelect");
+    const readout = document.getElementById("codonWheelReadout");
+    if (!mount) return;
+
+    const bases = ["A", "U", "G", "C"];
+    let tableId = (tableSel && tableSel.value) || "1";
+    let activeCodon = "AUG";
+
+    function updateReadout(rnaC) {
+      if (!readout) return;
+      const dnaC = rnaC.replace(/U/g, "T");
+      const aa = translateCodon(rnaC, tableId);
+      const meta = AA_META[aa] || AA_META.X;
+      const isStart = (TABLE_ALT_STARTS[tableId] || ["AUG"]).includes(rnaC);
+      const isStop = aa === "*";
+      const role = rnaC === "AUG" ? "Primary Start" : isStart ? "Alt. Start" : isStop ? "Stop" : "Sense";
+      readout.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<div><strong style="font-size:14px;">' + escHtml(rnaC) + '</strong> <span style="color:var(--studio-text-subtle);">(DNA: ' + escHtml(dnaC) + ')</span> &rarr; <strong style="color:' + getAaColorVar(meta.cls) + ';">' + escHtml(meta.name) + " (" + escHtml(aa) + ")</strong></div>" +
+          '<span class="prov-badge prov-curated">' + escHtml(role) + "</span>" +
+        "</div>" +
+        '<div style="margin-top:4px;font-size:11.5px;color:var(--studio-text-subtle);">Class: ' + escHtml(meta.label) + " &middot; Table " + escHtml(tableId) + " (NCBI standard mapping)</div>" +
+        '<div style="display:flex;gap:6px;margin-top:7px;">' +
+          '<button type="button" class="export-btn" id="wheelInspectBtn" style="font-size:11px;padding:3px 9px;">Inspect</button>' +
+          '<button type="button" class="export-btn" id="wheelSendRnaBtn" style="font-size:11px;padding:3px 9px;">Send to RNA Lab</button>' +
+        "</div>";
+      document.getElementById("wheelInspectBtn")?.addEventListener("click", () => {
+        if (typeof window.__sutraOpenInspector === "function") {
+          window.__sutraOpenInspector({
+            entity_type: "CODON",
+            id: rnaC,
+            title: rnaC + " -> " + meta.name + " (" + aa + ")",
+            subtitle: "NCBI Translation Table " + tableId + " · " + meta.label,
+            values: { "RNA Codon": rnaC, "DNA Codon": dnaC, "Amino Acid": meta.name + " (" + meta.code3 + ")", Class: meta.label, Role: role },
+            evidence_type: "curated_reference",
+          });
+        }
+      });
+      document.getElementById("wheelSendRnaBtn")?.addEventListener("click", () => {
+        goView("rna");
+        const rnaIn = document.getElementById("rnaDnaInput");
+        if (rnaIn) {
+          rnaIn.value = "ATG" + dnaC + "TAA";
+          document.getElementById("rnaRunBtn")?.click();
+        }
+      });
+    }
+
+    function renderWheel() {
+      const cx = 160;
+      const cy = 160;
+      const parts = ['<svg class="codon-wheel-svg" viewBox="0 0 320 320" role="img" aria-label="Interactive 3-Ring Radial Codon Wheel">'];
+      const qStep = (Math.PI * 2) / 4;
+      const sStep = qStep / 4;
+      const tStep = sStep / 4;
+
+      bases.forEach((b1, i1) => {
+        const a10 = -Math.PI / 2 + i1 * qStep;
+        const a11 = a10 + qStep;
+        const mid1 = (a10 + a11) * 0.5;
+        parts.push('<path class="wheel-wedge" d="' + arcPath(cx, cy, 26, 62, a10, a11) + '" fill="' + getNtColorVar(b1) + '" opacity="0.88" data-wb1="' + b1 + '"><title>1st base: ' + b1 + "</title></path>");
+        parts.push('<text x="' + (cx + 44 * Math.cos(mid1)).toFixed(1) + '" y="' + (cy + 44 * Math.sin(mid1) + 4).toFixed(1) + '" text-anchor="middle" font-size="13" font-weight="900" fill="#060a14" pointer-events="none">' + b1 + "</text>");
+
+        bases.forEach((b2, i2) => {
+          const a20 = a10 + i2 * sStep;
+          const a21 = a20 + sStep;
+          const mid2 = (a20 + a21) * 0.5;
+          parts.push('<path class="wheel-wedge" d="' + arcPath(cx, cy, 63, 102, a20, a21) + '" fill="' + getNtColorVar(b2) + '" opacity="0.72"><title>Bases 1-2: ' + b1 + b2 + "</title></path>");
+          parts.push('<text x="' + (cx + 83 * Math.cos(mid2)).toFixed(1) + '" y="' + (cy + 83 * Math.sin(mid2) + 3.5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#060a14" pointer-events="none">' + b2 + "</text>");
+
+          bases.forEach((b3, i3) => {
+            const a30 = a20 + i3 * tStep;
+            const a31 = a30 + tStep;
+            const mid3 = (a30 + a31) * 0.5;
+            const codon = b1 + b2 + b3;
+            const aa = translateCodon(codon, tableId);
+            const meta = AA_META[aa] || AA_META.X;
+            const isSel = codon === activeCodon;
+            parts.push('<path class="wheel-wedge' + (isSel ? " is-active" : "") + '" d="' + arcPath(cx, cy, 103, 148, a30, a31) + '" fill="' + getAaColorVar(meta.cls) + '" data-codon="' + codon + '"><title>' + codon + " -> " + meta.name + " (" + aa + ")</title></path>");
+            parts.push('<text x="' + (cx + 126 * Math.cos(mid3)).toFixed(1) + '" y="' + (cy + 126 * Math.sin(mid3) + 3).toFixed(1) + '" text-anchor="middle" font-size="7.2" font-weight="900" fill="#060a14" pointer-events="none">' + aa + "</text>");
+          });
+        });
+      });
+
+      parts.push('<circle cx="160" cy="160" r="24" fill="var(--studio-surface)" stroke="var(--studio-border-strong)"/>');
+      parts.push('<text x="160" y="158" text-anchor="middle" font-size="9" font-weight="800" fill="var(--studio-text-strong)">T' + escHtml(tableId) + "</text>");
+      parts.push('<text x="160" y="168" text-anchor="middle" font-size="6.8" font-weight="700" fill="var(--studio-text-subtle)">5\'→3\'</text>');
+      parts.push("</svg>");
+      mount.innerHTML = parts.join("");
+
+      mount.querySelectorAll("[data-codon]").forEach((w) => {
+        const c = w.getAttribute("data-codon");
+        w.addEventListener("mouseenter", () => updateReadout(c));
+        w.addEventListener("click", () => {
+          activeCodon = c;
+          mount.querySelectorAll(".wheel-wedge.is-active").forEach((x) => x.classList.remove("is-active"));
+          w.classList.add("is-active");
+          updateReadout(c);
+        });
+      });
+      updateReadout(activeCodon);
+    }
+
+    if (tableSel) {
+      tableSel.addEventListener("change", () => {
+        tableId = tableSel.value || "1";
+        renderWheel();
+      });
+    }
+
+    // Gently hydrate table metadata from backend if reachable (never blocks UI)
+    fetch("/api/v1/codons", { cache: "force-cache" }).catch(() => {});
+    renderWheel();
   }
 
   /* ----------------------------------------------------------------------
@@ -453,7 +1239,6 @@
       document.getElementById("openCmdPaletteBtn")?.click();
       return;
     }
-    // PDB 4-char code (e.g. 4INS, 1EHZ, 1BNA, 1TUP)
     if (/^[1-9][A-Za-z0-9]{3}$/.test(q)) {
       goView("databases");
       const inp = document.getElementById("dbRcsbInput");
@@ -461,7 +1246,6 @@
       document.getElementById("dbRcsbFetchBtn")?.click();
       return;
     }
-    // RefSeq / GenBank accession (e.g. NM_000207.3, NP_000198.1)
     if (/^[NX][MRGP]_\d+(\.\d+)?$/i.test(q)) {
       goView("databases");
       const inp = document.getElementById("dbNcbiInput");
@@ -469,7 +1253,6 @@
       document.getElementById("dbNcbiFetchBtn")?.click();
       return;
     }
-    // UniProt accession (e.g. P01308)
     if (/^[OPQ][0-9][A-Z0-9]{3}[0-9]$/i.test(q)) {
       goView("databases");
       const inp = document.getElementById("dbUniprotInput");
@@ -477,7 +1260,6 @@
       document.getElementById("dbUniprotFetchBtn")?.click();
       return;
     }
-    // Pasted raw DNA/RNA sequence
     const compact = q.replace(/^>[^\n]*\n?/, "").replace(/\s+/g, "").toUpperCase();
     if (compact.length >= 12 && /^[ACGTUNRYKMSWBDHV]+$/.test(compact)) {
       goView("rna");
@@ -488,7 +1270,6 @@
       }
       return;
     }
-    // Pasted raw protein sequence
     if (compact.length >= 12 && /^[ACDEFGHIKLMNPQRSTVWY*]+$/.test(compact)) {
       goView("protein");
       const pIn = document.getElementById("protSeqInput");
@@ -498,7 +1279,6 @@
       }
       return;
     }
-    // Fallback: open Quick Jump pre-filled with the query
     document.getElementById("openCmdPaletteBtn")?.click();
     setTimeout(() => {
       const cmdIn = document.getElementById("cmdPaletteInput");
@@ -511,7 +1291,6 @@
 
   let kpiFetchedOnce = false;
   async function updateHomeKpiStrip() {
-    // Active sequence stat from Sequence Analysis DOM (if populated)
     const seqVal = document.getElementById("homeKpiSeqVal");
     const seqSub = document.getElementById("homeKpiSeqSub");
     const detailTitle = document.getElementById("detailTitle");
@@ -519,20 +1298,16 @@
       seqVal.textContent = detailTitle.textContent.trim().slice(0, 18);
       if (seqSub) seqSub.textContent = "Loaded in Analysis";
     }
-    // Active PDB code from Structure 3D DOM
     const pdbVal = document.getElementById("homeKpiPdbVal");
     const structTitle = document.getElementById("structInspectorTitle");
     const structMeta = document.getElementById("structSelectedResInfo");
     if (pdbVal) {
       const txt = (structTitle && structTitle.textContent) || "";
       const m = txt.match(/\b([1-9][A-Z0-9]{3})\b/);
-      if (m) {
-        pdbVal.textContent = m[1];
-      } else if (structMeta && structMeta.textContent.trim()) {
-        pdbVal.textContent = "Active 3D";
-      }
+      if (m) pdbVal.textContent = m[1];
+      else if (structMeta && structMeta.textContent.trim()) pdbVal.textContent = "Active 3D";
     }
-    // Softly fetch project/history counts once when Home is opened
+    updateContextPill();
     if (kpiFetchedOnce) return;
     kpiFetchedOnce = true;
     try {
@@ -557,8 +1332,7 @@
 
   function initHomeEnhancements() {
     document.getElementById("homeHeroStartBtn")?.addEventListener("click", () => goView("analysis"));
-    document.getElementById("homeHero3dBtn")?.addEventListener("click", () => goView("structure"));
-
+    document.getElementById("homeHero3dBtn")?.addEventListener("click", () => goView("biology"));
     const ssInput = document.getElementById("homeSmartStartInput");
     const ssBtn = document.getElementById("homeSmartStartBtn");
     if (ssBtn && ssInput) {
@@ -571,7 +1345,6 @@
       });
     }
 
-    // 3 Visual Starter Cards
     document.getElementById("starterInsulinBtn")?.addEventListener("click", () => {
       goView("databases");
       const inp = document.getElementById("dbNcbiInput");
@@ -591,61 +1364,147 @@
   }
 
   /* ----------------------------------------------------------------------
-   * Subtle 3D Viewer Recessed Bezel Corner Badge + Initial SVG Empty States
+   * Cursor-Tracking Spotlight Glow on Bento Cards (rAF throttled)
+   * ---------------------------------------------------------------------- */
+  function initSpotlightGlow() {
+    if (REDUCED_MOTION) return;
+    document.querySelectorAll(".home-action-card, .studio-starter-card").forEach((card) => {
+      let raf = null;
+      card.addEventListener("pointermove", (ev) => {
+        if (raf) return;
+        const cx = ev.clientX;
+        const cy = ev.clientY;
+        raf = requestAnimationFrame(() => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty("--mx", (cx - r.left).toFixed(1) + "px");
+          card.style.setProperty("--my", (cy - r.top).toFixed(1) + "px");
+          raf = null;
+        });
+      });
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+   * 3D Observatory Frame Badge & Quick-Load Chips + Initial SVG Empty States
    * ---------------------------------------------------------------------- */
   function initWorkspacePolish() {
-    // Floating corner hint badge inside Structure 3D viewport (never interferes with WebGL)
     const viewerBox = document.getElementById("structViewerBox");
-    if (viewerBox && !viewerBox.querySelector(".struct-viewer-badge")) {
-      const badge = document.createElement("div");
-      badge.className = "struct-viewer-badge";
-      badge.innerHTML =
-        '<span class="struct-viewer-badge-dot" aria-hidden="true"></span>' +
-        "<span>Interactive WebGL &middot; Drag to Rotate &middot; Scroll to Zoom</span>";
-      viewerBox.appendChild(badge);
+    if (viewerBox) {
+      if (!viewerBox.querySelector(".struct-viewer-badge")) {
+        const badge = document.createElement("div");
+        badge.className = "struct-viewer-badge";
+        badge.innerHTML =
+          '<span class="struct-viewer-badge-dot" aria-hidden="true"></span>' +
+          "<span>Interactive WebGL &middot; Drag Rotate &middot; Scroll Zoom</span>";
+        viewerBox.appendChild(badge);
+      }
+      if (!viewerBox.querySelector(".struct-viewer-quickchips")) {
+        const bar = document.createElement("div");
+        bar.className = "struct-viewer-quickchips";
+        ["1BNA", "1EHZ", "4INS"].forEach((pdb) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "struct-quickchip-btn";
+          b.textContent = pdb;
+          b.setAttribute("title", "Quick-load PDB " + pdb);
+          b.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const target = document.querySelector('.struct-live-pdb-btn[data-pdb="' + pdb + '"]');
+            if (target) target.click();
+          });
+          bar.appendChild(b);
+        });
+        viewerBox.appendChild(bar);
+      }
     }
 
-    // Non-destructive inline-SVG empty states on panels that begin empty
     const targets = [
-      {
-        id: "annotSvgWrap",
-        type: "dna",
-        title: "No Annotation Track Rendered",
-        sub: "Load a sequence in Analysis or click Render / Refresh Track to inspect ORFs and restriction sites.",
-      },
-      {
-        id: "motifResults",
-        type: "search",
-        title: "Ready to Scan Motifs",
-        sub: "Pick a preset chip or enter an IUPAC pattern to highlight motifs, CpG islands, and repeats.",
-      },
-      {
-        id: "omicsPcaSvgWrap",
-        type: "chart",
-        title: "PCA Scatter Plot",
-        sub: "Load the synthetic demo matrix or upload CSV/TSV counts to explore principal components.",
-      },
-      {
-        id: "omicsVolcanoSvgWrap",
-        type: "chart",
-        title: "Volcano Plot",
-        sub: "Exploratory Welch t-test fold-change vs. Benjamini-Hochberg adjusted p-value appears here.",
-      },
+      { id: "annotSvgWrap", type: "dna", title: "No Annotation Track Rendered", sub: "Load a sequence in Analysis or click Render / Refresh Track to inspect ORFs and restriction sites." },
+      { id: "motifResults", type: "search", title: "Ready to Scan Motifs", sub: "Pick a preset chip or enter an IUPAC pattern to highlight motifs, CpG islands, and repeats." },
+      { id: "omicsPcaSvgWrap", type: "chart", title: "PCA Scatter Plot", sub: "Load the synthetic demo matrix or upload CSV/TSV counts to explore principal components." },
+      { id: "omicsVolcanoSvgWrap", type: "chart", title: "Volcano Plot", sub: "Exploratory Welch t-test fold-change vs. Benjamini-Hochberg adjusted p-value appears here." },
     ];
     targets.forEach((t) => {
       const el = document.getElementById(t.id);
-      if (el && !el.innerHTML.trim()) {
-        el.appendChild(renderEmptyState(t.type, t.title, t.sub));
-      }
+      if (el && !el.innerHTML.trim()) el.appendChild(renderEmptyState(t.type, t.title, t.sub));
     });
+  }
+
+  /* ----------------------------------------------------------------------
+   * Register Studio Controls & GFX Actions in Ctrl+K Quick Jump Palette
+   * ---------------------------------------------------------------------- */
+  function registerQuickJumpExtras() {
+    window.__sutraExtraCmdItems = [
+      {
+        icon: "PRS", group: "Studio Controls & GFX", tag: "Mode",
+        label: "Toggle Presentation Mode",
+        subtitle: "Spotlight active view in clean widescreen stage (Shortcut: P)",
+        keywords: "presentation mode fullscreen stage spotlight focus p",
+        run: () => setPresentationMode(!document.body.classList.contains("sutra-presentation-mode")),
+      },
+      {
+        icon: "WHL", group: "Studio Controls & GFX", tag: "GFX",
+        label: "Open Interactive Codon Wheel",
+        subtitle: "Jump to 3-ring radial sunburst genetic code wheel on Home",
+        keywords: "codon wheel sunburst radial genetic code table 1 2 11",
+        run: () => {
+          goView("home");
+          window.setTimeout(() => document.getElementById("sutraCodonWheelCard")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+        },
+      },
+      {
+        icon: "DGM", group: "Studio Controls & GFX", tag: "GFX",
+        label: "Open Live Dogma Playground",
+        subtitle: "Interactive DNA -> mRNA -> Amino Acid beads ribbon on Home",
+        keywords: "live dogma ribbon playground dna rna protein translate",
+        run: () => {
+          goView("home");
+          window.setTimeout(() => document.getElementById("sutraLiveDogmaRibbon")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+        },
+      },
+      {
+        icon: "ACC", group: "Studio Controls & GFX", tag: "Theme",
+        label: "Switch Accent Theme",
+        subtitle: "Cycle accent palette: Teal / Indigo / Emerald / Amber",
+        keywords: "accent theme color palette teal indigo emerald amber",
+        run: cycleAccent,
+      },
+      {
+        icon: "DNS", group: "Studio Controls & GFX", tag: "UI",
+        label: "Toggle Compact/Comfortable Density",
+        subtitle: "Adjust card padding, row height, and section spacing",
+        keywords: "density compact comfortable spacing layout",
+        run: toggleDensity,
+      },
+      {
+        icon: "NAV", group: "Studio Controls & GFX", tag: "UI",
+        label: "Toggle Sidebar Rail",
+        subtitle: "Expand or collapse left navigation rail (Shortcut: S)",
+        keywords: "sidebar rail collapse expand navigation s",
+        run: () => applySidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"), true),
+      },
+      {
+        icon: "KBD", group: "Studio Controls & GFX", tag: "Help",
+        label: "Show Keyboard Shortcuts (?)",
+        subtitle: "View tactile keycap map for Ctrl+K, P, T, S, ?, Esc",
+        keywords: "keyboard shortcuts hotkeys help modal ?",
+        run: openShortcutsModal,
+      },
+    ];
   }
 
   /* Public API */
   window.SutraGFX = {
     escHtml: escHtml,
     renderEmptyState: renderEmptyState,
+    renderRadialGauge: renderRadialGauge,
+    renderBaseBar: renderBaseBar,
     refreshHeroCanvas: refreshHeroCanvasState,
     checkHealth: checkServerHealthOnce,
+    setPresentationMode: setPresentationMode,
+    setAccent: function (a) { applyAccent(a, true); },
+    setDensity: function (d) { applyDensity(d, true); },
+    openShortcuts: openShortcutsModal,
     toggleSidebar: function () {
       applySidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"), true);
     },
@@ -653,9 +1512,16 @@
   };
 
   function boot() {
+    registerQuickJumpExtras();
+    initSplash();
+    initStudioLookControls();
+    initPresentationAndShortcuts();
     initSidebarShell();
     initHealthDot();
     initHomeEnhancements();
+    initLiveDogmaRibbon();
+    initCodonWheel();
+    initSpotlightGlow();
     initWorkspacePolish();
     refreshHeroCanvasState();
   }

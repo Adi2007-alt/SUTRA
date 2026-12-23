@@ -57,11 +57,13 @@ def test_v160_shell_hero_gfx_and_progressive_disclosure():
     for elem_id in (
         "sutraSplash",
         "sutraSplashSkipBtn",
+        "sutraTopProgressBar",
         "sutraPresentationBar",
         "presentationModeBtn",
         "studioLookBtn",
         "studioLookPopover",
         "topbarContextPill",
+        "topbarBarcodeSlot",
         "shortcutsModalBtn",
         "sutraShortcutsModal",
         "shortcutsModalCloseBtn",
@@ -77,9 +79,17 @@ def test_v160_shell_hero_gfx_and_progressive_disclosure():
         "heroHelixPauseBtn",
         "heroHelixLabelsBtn",
         "heroHelixResetBtn",
+        "featuredSpecimensDeck",
+        "sutraScaleExplorer",
+        "scaleViewport",
+        "scaleRangeInput",
+        "scaleStopsWrap",
+        "scaleJumpBtn",
         "sutraLiveDogmaRibbon",
         "dogmaMiniInput",
         "dogmaRibbonOutput",
+        "dogmaSyncHelixBtn",
+        "hbondDetailNote",
         "sutraCodonWheelCard",
         "sutraCodonWheelMount",
         "codonWheelTableSelect",
@@ -91,6 +101,14 @@ def test_v160_shell_hero_gfx_and_progressive_disclosure():
         "homeKpiStrip",
     ):
         assert f'id="{elem_id}"' in html, f"Missing v1.6.0 element: {elem_id}"
+
+    # 5 Featured Bio-Specimen cards & 3 H-Bond schematic cards
+    specimen_cards = re.findall(r'class="studio-specimen-card"', html)
+    assert len(specimen_cards) == 5
+    hbond_cards = re.findall(r'data-hbond-pair="', html)
+    assert len(hbond_cards) == 3
+    for mode in ("Double Helix", "Wave", "Lattice"):
+        assert mode in html
 
     # 8 Bento cards with inline-SVG mini-illustrations
     bento_icons = re.findall(r'class="bento-icon-wrap"', html)
@@ -124,6 +142,10 @@ def test_v160_shell_hero_gfx_and_progressive_disclosure():
     assert "function escHtml" in gfx
     assert "renderRadialGauge" in gfx
     assert "renderBaseBar" in gfx
+    assert "renderDnaBarcode" in gfx
+    assert "animateNumber" in gfx
+    assert "setHeroSequence" in gfx
+    assert "setHeroMode" in gfx
     assert "renderEmptyState" in gfx
 
     # All 10 custom SVG empty-state keys present
@@ -133,6 +155,8 @@ def test_v160_shell_hero_gfx_and_progressive_disclosure():
     # Quick Jump extras registered
     for qj_label in (
         "Toggle Presentation Mode",
+        "Open Scale of Life Explorer",
+        "Open Live Dogma & H-Bond Lab",
         "Open Interactive Codon Wheel",
         "Open Live Dogma Playground",
         "Switch Accent Theme",

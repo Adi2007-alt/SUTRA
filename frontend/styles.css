@@ -5579,6 +5579,7 @@ kbd.sutra-kbd {
   .sutra-sidebar-backdrop,
   .bio-thread-bar,
   .sutra-splash,
+  #sutraTopProgressBar,
   #sutraHeroCanvas,
   .sutra-presentation-bar,
   .sutra-toast-container,
@@ -5613,5 +5614,510 @@ kbd.sutra-kbd {
   svg {
     max-width: 100% !important;
     break-inside: avoid;
+  }
+}
+
+/* =========================================================================
+   v1.6.0 Flagship Additions: Top Progress Bar, Iridescent Rim, Glass Tooltips,
+   Featured Bio-Specimens, Scale of Life Explorer, DNA Barcode, H-Bond Cards
+   ========================================================================= */
+
+/* Ultra-thin Top Shimmer Loading Progress Bar */
+#sutraTopProgressBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0%;
+  height: 2.5px;
+  z-index: 9500;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), #38bdf8, var(--accent));
+  background-size: 220% 100%;
+  box-shadow: 0 0 10px var(--accent-glow);
+  transition: width 0.28s ease, opacity 0.28s ease;
+}
+#sutraTopProgressBar.is-active {
+  opacity: 1;
+  animation: sutraProgressShimmer 1.3s linear infinite;
+}
+@keyframes sutraProgressShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+
+/* Subtle Iridescent Gradient Border on Hero & Featured Specimens */
+.studio-hero,
+.studio-specimen-card {
+  position: relative;
+}
+.studio-hero::after,
+.studio-specimen-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--accent-glow), rgba(148, 163, 184, 0.14), rgba(129, 140, 248, 0.42), rgba(56, 189, 248, 0.18));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.72;
+}
+.studio-specimen-card::before {
+  opacity: 0.28;
+  transition: opacity 0.2s ease;
+}
+.studio-specimen-card:hover::before {
+  opacity: 0.92;
+}
+
+/* Floating Glass Tooltip */
+.sutra-glass-tooltip {
+  position: fixed;
+  z-index: 9400;
+  pointer-events: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(6, 10, 20, 0.88);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.42);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.sutra-glass-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Top-bar DNA Barcode Slot inside Active Specimen Pill */
+.topbar-barcode-slot {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.topbar-barcode-slot:empty {
+  display: none;
+}
+
+/* DNA Barcode Fingerprint Strip */
+.sutra-dna-barcode-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-surface-alt);
+}
+.sutra-dna-barcode-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--studio-text-subtle);
+  white-space: nowrap;
+}
+.sutra-dna-barcode-svg {
+  display: block;
+  flex: 1;
+  min-width: 120px;
+  height: 18px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* Hero HUD Mode Switch Group */
+.studio-hud-mode-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(6, 10, 20, 0.72);
+  backdrop-filter: blur(8px);
+}
+.studio-hud-mode-btn {
+  padding: 3px 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.studio-hud-mode-btn:hover {
+  color: #ffffff;
+}
+.studio-hud-mode-btn.active {
+  background: var(--accent);
+  color: #042f2e;
+}
+
+/* Featured Bio-Specimens Deck (5 Visual Cards) */
+.studio-specimens-section {
+  margin: 14px 0;
+}
+.studio-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.studio-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--studio-text-strong);
+}
+.studio-section-sub {
+  font-size: 11.5px;
+  color: var(--studio-text-subtle);
+}
+.studio-specimens-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 11px;
+}
+.studio-specimen-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 11px;
+  border-radius: 14px;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-surface);
+  color: var(--studio-text);
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: var(--studio-shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  background-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent 65%);
+}
+html[data-theme="dark"] .studio-specimen-card {
+  background-color: rgba(13, 20, 36, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(2, 6, 23, 0.36);
+}
+.studio-specimen-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 14px 30px rgba(2, 6, 23, 0.22);
+}
+.studio-specimen-art {
+  width: 100%;
+  height: 76px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: radial-gradient(circle at 30% 25%, rgba(20, 184, 166, 0.2), rgba(6, 10, 20, 0.92));
+}
+.studio-specimen-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.studio-specimen-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.studio-specimen-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--studio-border-strong);
+  background: var(--studio-surface-alt);
+  color: var(--studio-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+.studio-specimen-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--studio-text-strong);
+  line-height: 1.25;
+}
+.studio-specimen-desc {
+  font-size: 11px;
+  color: var(--studio-text-subtle);
+  margin-top: 3px;
+  line-height: 1.35;
+  flex: 1;
+}
+.studio-specimen-cta {
+  margin-top: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Interactive Scale of Life Zoom Explorer */
+.scale-explorer-card {
+  margin: 14px 0;
+  padding: 16px 18px;
+}
+.scale-explorer-grid {
+  display: grid;
+  grid-template-columns: minmax(250px, 340px) 1fr;
+  gap: 16px;
+  align-items: center;
+  margin-top: 10px;
+}
+.scale-viewport {
+  position: relative;
+  height: 164px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background:
+    radial-gradient(circle at 25% 20%, var(--accent-soft), transparent 58%),
+    radial-gradient(circle at 80% 80%, rgba(129, 140, 248, 0.18), transparent 56%),
+    #060a14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 28px rgba(0, 0, 0, 0.55);
+}
+.scale-viewport svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.scale-dim-badge {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.scale-bar-gfx {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+.scale-bar-line {
+  height: 3px;
+  border-radius: 99px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+  transition: width 0.25s ease;
+}
+.scale-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.scale-layer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.scale-layer-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--studio-text-strong);
+}
+.scale-layer-role {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--studio-text-subtle);
+  line-height: 1.45;
+}
+.scale-range-input {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.scale-stops {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.scale-stop-btn {
+  padding: 5px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-surface-alt);
+  color: var(--studio-text-subtle);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.25;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.scale-stop-btn strong {
+  display: block;
+  font-size: 9.5px;
+  color: var(--studio-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+.scale-stop-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--studio-text-strong);
+}
+
+/* Base-Pair H-Bond Schematic Cards inside Live Dogma Playground */
+.hbond-deck {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.hbond-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 6px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-surface-alt);
+  color: var(--studio-text);
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease;
+}
+.hbond-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+.hbond-card.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.hbond-svg {
+  width: 100%;
+  max-width: 132px;
+  height: 44px;
+  display: block;
+}
+.hbond-card-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--studio-text-strong);
+}
+.hbond-card-sub {
+  font-size: 9.5px;
+  color: var(--studio-text-subtle);
+}
+.hbond-detail-note {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--studio-text-subtle);
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--studio-surface-alt);
+  border-left: 3px solid var(--accent);
+}
+
+/* Connected Horizontal Node-Stepper Beam on Guided 6-Step Insulin Tour */
+.insulin-tour-steps {
+  position: relative;
+}
+.insulin-tour-step {
+  position: relative;
+}
+@media (min-width: 980px) {
+  .insulin-tour-steps {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+  .insulin-tour-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 18px;
+    right: -10px;
+    width: 10px;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.45;
+    pointer-events: none;
+  }
+}
+
+/* Responsive adjustments for new v1.6.0 sections */
+@media (max-width: 1160px) {
+  .studio-specimens-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 820px) {
+  .scale-explorer-grid {
+    grid-template-columns: 1fr;
+  }
+  .scale-stops {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .studio-specimens-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .studio-specimens-grid {
+    grid-template-columns: 1fr;
+  }
+  .hbond-deck {
+    grid-template-columns: 1fr;
+  }
+  .scale-stops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sutraTopProgressBar.is-active,
+  .sutra-toast::after {
+    animation: none !important;
+  }
+  .studio-specimen-card,
+  .scale-bar-line,
+  .hbond-card {
+    transition: none !important;
   }
 }

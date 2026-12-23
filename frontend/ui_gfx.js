@@ -233,6 +233,109 @@
   }
 
   /* ----------------------------------------------------------------------
+   * DNA Barcode Fingerprint SVG Strip & Ease-Out Number Counter
+   * ---------------------------------------------------------------------- */
+  function renderDnaBarcode(seq, opts) {
+    const clean = String(seq || "").toUpperCase().replace(/[^ATUGCN]/g, "");
+    if (!clean) return "";
+    const cfg = opts || {};
+    const maxBars = Math.min(clean.length, Number(cfg.maxBars) || 64);
+    const height = Number(cfg.height) || 18;
+    const width = Number(cfg.width) || Math.max(48, maxBars * 4);
+    const barW = width / maxBars;
+    const compact = !!cfg.compact;
+    const rects = [];
+    for (let i = 0; i < maxBars; i++) {
+      const idx = maxBars < clean.length ? Math.floor((i * clean.length) / maxBars) : i;
+      const b = clean[idx];
+      rects.push(
+        '<rect x="' + (i * barW).toFixed(2) + '" y="0" width="' + Math.max(1.2, barW - (compact ? 0 : 0.45)).toFixed(2) +
+        '" height="' + height + '" fill="' + getNtColorVar(b) + '"/>'
+      );
+    }
+    const svg =
+      '<svg class="' + (compact ? "" : "sutra-dna-barcode-svg") + '" viewBox="0 0 ' + width + " " + height + '" ' +
+      (compact ? 'width="' + width + '" height="' + height + '" ' : 'preserveAspectRatio="none" ') +
+      'role="img" aria-label="DNA Barcode fingerprint (' + escHtml(clean.length) + ' nt)">' +
+      rects.join("") + "</svg>";
+    if (compact) return svg;
+    return (
+      '<div class="sutra-dna-barcode-wrap">' +
+        '<span class="sutra-dna-barcode-label">DNA Barcode &middot; ' + escHtml(clean.length) + ' nt</span>' +
+        svg +
+      "</div>"
+    );
+  }
+
+  function animateNumber(el, target, opts) {
+    if (!el) return;
+    const cfg = opts || {};
+    const to = Number(target) || 0;
+    const from = Number(cfg.from != null ? cfg.from : 0);
+    const duration = Math.max(120, Number(cfg.duration) || 520);
+    const decimals = Number(cfg.decimals) || 0;
+    const suffix = String(cfg.suffix || "");
+    const prefix = String(cfg.prefix || "");
+    if (REDUCED_MOTION) {
+      el.textContent = prefix + to.toFixed(decimals) + suffix;
+      return;
+    }
+    const t0 = performance.now();
+    function step(now) {
+      const p = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const val = from + (to - from) * eased;
+      el.textContent = prefix + val.toFixed(decimals) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ----------------------------------------------------------------------
+   * Ultra-Thin Top Loading Progress Shimmer Bar (#sutraTopProgressBar)
+   * Tracks in-flight fetch() calls cleanly without altering responses.
+   * ---------------------------------------------------------------------- */
+  function initTopProgressBar() {
+    const bar = document.getElementById("sutraTopProgressBar");
+    if (!bar || typeof window.fetch !== "function" || window.__sutraFetchWrapped) return;
+    window.__sutraFetchWrapped = true;
+    const origFetch = window.fetch.bind(window);
+    let activeCount = 0;
+    let finishTimer = null;
+
+    function startBar() {
+      if (finishTimer) {
+        window.clearTimeout(finishTimer);
+        finishTimer = null;
+      }
+      activeCount += 1;
+      bar.classList.add("is-active");
+      bar.style.width = Math.min(82, 22 + activeCount * 16) + "%";
+    }
+
+    function endBar() {
+      activeCount = Math.max(0, activeCount - 1);
+      if (activeCount > 0) return;
+      bar.style.width = "100%";
+      finishTimer = window.setTimeout(() => {
+        bar.classList.remove("is-active");
+        bar.style.width = "0%";
+      }, 240);
+    }
+
+    window.fetch = function () {
+      const arg0 = arguments[0];
+      const urlStr = typeof arg0 === "string" ? arg0 : (arg0 && arg0.url) || "";
+      const track = urlStr.indexOf("/api/") !== -1 && urlStr.indexOf("/api/v1/health") === -1;
+      if (track) startBar();
+      return origFetch.apply(window, arguments).then(
+        (res) => { if (track) endBar(); return res; },
+        (err) => { if (track) endBar(); throw err; }
+      );
+    };
+  }
+
+  /* ----------------------------------------------------------------------
    * Navigation Helper
    * ---------------------------------------------------------------------- */
   const VIEW_LABELS = {
@@ -550,23 +653,34 @@
   function updateContextPill() {
     const pill = document.getElementById("topbarContextPill");
     const txt = document.getElementById("topbarContextText");
+    const bcSlot = document.getElementById("topbarBarcodeSlot");
     if (!pill || !txt) return;
     const detailTitle = document.getElementById("detailTitle");
     const structTitle = document.getElementById("structInspectorTitle");
+    const dogmaIn = document.getElementById("dogmaMiniInput");
     const seqText = detailTitle && detailTitle.textContent.trim();
     const structMatch = structTitle && structTitle.textContent.match(/\b([1-9][A-Z0-9]{3})\b/);
+    const activeSeq = (heroSeq || (dogmaIn && dogmaIn.value) || "").toUpperCase().replace(/[^ATUGCN]/g, "");
     if (seqText) {
       txt.textContent = "Seq: " + seqText.slice(0, 18);
       pill.setAttribute("data-ctx-target", "analysis");
       pill.setAttribute("title", "Jump to active sequence: " + seqText);
+      if (bcSlot) bcSlot.innerHTML = renderDnaBarcode(activeSeq || HELIX_SEQ_DEFAULT, { compact: true, width: 38, height: 10, maxBars: 18 });
     } else if (structMatch) {
       txt.textContent = "3D: " + structMatch[1];
       pill.setAttribute("data-ctx-target", "structure");
       pill.setAttribute("title", "Jump to active 3D structure: " + structMatch[1]);
+      if (bcSlot) bcSlot.innerHTML = "";
+    } else if (activeSeq.length >= 6) {
+      txt.textContent = "Helix: " + activeSeq.slice(0, 9) + (activeSeq.length > 9 ? "…" : "");
+      pill.setAttribute("data-ctx-target", "home");
+      pill.setAttribute("title", "Active DNA thread (" + activeSeq.length + " nt) — click to inspect");
+      if (bcSlot) bcSlot.innerHTML = renderDnaBarcode(activeSeq, { compact: true, width: 38, height: 10, maxBars: 18 });
     } else {
       txt.textContent = "No active record";
       pill.setAttribute("data-ctx-target", "home");
       pill.setAttribute("title", "Click to open Universal Inspector or load a sequence");
+      if (bcSlot) bcSlot.innerHTML = "";
     }
   }
 
@@ -683,11 +797,13 @@
 
   /* ----------------------------------------------------------------------
    * Real-Time 3D-Projected Interactive DNA Double Helix (<canvas id="sutraHeroCanvas">)
-   * Perspective projection + z-depth sorting, A-T (2 H-bonds) & G-C (3 H-bonds),
-   * pointer hover tilt, horizontal drag-to-spin, accent-color reactive, HUD pills.
+   * Modes: Double Helix | Wave | Lattice, z-depth sorting, sequence-driven colors,
+   * A-T (2 H-bonds) & G-C (3 H-bonds), pointer tilt, drag-to-spin, accent-reactive.
    * Zero external libraries; honors prefers-reduced-motion & visibilitychange.
    * ---------------------------------------------------------------------- */
-  const HELIX_SEQ = "ATGCGATACGTTAGCTAG";
+  const HELIX_SEQ_DEFAULT = "ATGCGATACGTTAGCTAG";
+  let heroSeq = HELIX_SEQ_DEFAULT;
+  let heroMode = "helix"; // "helix" | "wave" | "lattice"
   let helixRafId = null;
   let helixPaused = false;
   let helixLabels = false;
@@ -699,11 +815,42 @@
   let helixBound = false;
   let helixParticles = [];
   let helixColors = { a1: "#14b8a6", a2: "#818cf8" };
+  let heroNtPalette = { A: "#34d399", T: "#fbbf24", U: "#f59e0b", G: "#38bdf8", C: "#f472b6", N: "#94a3b8" };
+
+  function setHeroSequence(seq) {
+    const clean = String(seq || "").toUpperCase().replace(/[^ATUGCN]/g, "").slice(0, 32);
+    heroSeq = clean.length >= 4 ? clean : HELIX_SEQ_DEFAULT;
+    updateContextPill();
+    if (isHomeVisible()) {
+      const c = document.getElementById("sutraHeroCanvas");
+      if (c && c.getContext) draw3dHelixFrame(c, c.getContext("2d"));
+    }
+  }
+
+  function setHeroMode(mode) {
+    const allowed = ["helix", "wave", "lattice"];
+    heroMode = allowed.includes(mode) ? mode : "helix";
+    document.querySelectorAll(".studio-hud-mode-btn").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-hero-mode") === heroMode);
+    });
+    if (isHomeVisible()) {
+      const c = document.getElementById("sutraHeroCanvas");
+      if (c && c.getContext) draw3dHelixFrame(c, c.getContext("2d"));
+    }
+  }
 
   function refreshHeroAccentColors() {
     helixColors = {
       a1: getCssColor("--accent", "#14b8a6"),
       a2: getCssColor("--accent-2", "#818cf8"),
+    };
+    heroNtPalette = {
+      A: getCssColor("--nt-a", "#34d399"),
+      T: getCssColor("--nt-t", "#fbbf24"),
+      U: getCssColor("--nt-u", "#f59e0b"),
+      G: getCssColor("--nt-g", "#38bdf8"),
+      C: getCssColor("--nt-c", "#f472b6"),
+      N: getCssColor("--aa-stop", "#94a3b8"),
     };
     if (isHomeVisible()) {
       const c = document.getElementById("sutraHeroCanvas");
@@ -760,7 +907,7 @@
     const cy = h * 0.5;
     const radius = wide ? Math.min(72, h * 0.28) : 52;
     const spanH = h * 0.84;
-    const nPairs = HELIX_SEQ.length;
+    const nPairs = heroSeq.length;
     const fov = 320;
     const camDist = 280;
 
@@ -778,22 +925,109 @@
       return { x: xr, y: yr, z: zf };
     }
 
-    for (let i = 0; i < nPairs; i++) {
-      const t = i / (nPairs - 1) - 0.5;
-      const theta = helixAngle + i * 0.52;
-      const base = HELIX_SEQ[i];
-      const comp = base === "A" ? "T" : base === "T" ? "A" : base === "G" ? "C" : "G";
-      const isGC = base === "G" || base === "C";
-      const y = t * spanH;
+    function compBase(b) {
+      if (b === "A") return "T";
+      if (b === "T" || b === "U") return "A";
+      if (b === "G") return "C";
+      if (b === "C") return "G";
+      return "N";
+    }
 
-      const p1Raw = xform(Math.cos(theta) * radius, y, Math.sin(theta) * radius);
-      const p2Raw = xform(Math.cos(theta + Math.PI) * radius, y, Math.sin(theta + Math.PI) * radius);
+    if (heroMode === "lattice") {
+      // 3D Molecular Crystal / Bio-Lattice projection using sequence colors
+      const cols = 5;
+      const rows = 4;
+      const stepX = wide ? 36 : 26;
+      const stepY = 38;
+      const latPts = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = r * cols + c;
+          const b = heroSeq[idx % nPairs];
+          const lx = (c - (cols - 1) / 2) * stepX;
+          const ly = (r - (rows - 1) / 2) * stepY;
+          const lz = Math.sin(helixAngle + c * 0.8 + r * 0.9) * 34;
+          const rotX = lx * Math.cos(helixAngle * 0.55) - lz * Math.sin(helixAngle * 0.55);
+          const rotZ = lx * Math.sin(helixAngle * 0.55) + lz * Math.cos(helixAngle * 0.55);
+          const tf = xform(rotX, ly, rotZ);
+          const pr = project3d(tf.x, tf.y, tf.z, cx, cy, fov, camDist);
+          latPts.push({ p: pr, r: r, c: c, base: b, color: heroNtPalette[b] || helixColors.a1 });
+        }
+      }
+      ctx.save();
+      latPts.forEach((a, i) => {
+        latPts.forEach((b, j) => {
+          if (j <= i) return;
+          const distGrid = Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
+          if (distGrid === 1) {
+            ctx.strokeStyle = helixColors.a1;
+            ctx.globalAlpha = Math.max(0.14, 0.45 - ((a.p.z + b.p.z) * 0.5) / 260);
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(a.p.sx, a.p.sy);
+            ctx.lineTo(b.p.sx, b.p.sy);
+            ctx.stroke();
+          }
+        });
+      });
+      ctx.restore();
+      latPts.sort((a, b) => b.p.z - a.p.z).forEach((pt) => {
+        const alpha = Math.max(0.32, Math.min(1, 0.78 - pt.p.z / 180));
+        const rad = 5.4 * pt.p.scale;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.shadowBlur = 12 * pt.p.scale;
+        ctx.shadowColor = pt.color;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.p.sx, pt.p.sy, rad, 0, Math.PI * 2);
+        ctx.fill();
+        if (helixLabels) {
+          ctx.shadowBlur = 0;
+          ctx.font = "800 8px ui-monospace, Menlo, monospace";
+          ctx.fillStyle = "#060a14";
+          ctx.textAlign = "center";
+          ctx.fillText(pt.base, pt.p.sx, pt.p.sy + 3);
+        }
+        ctx.restore();
+      });
+      return;
+    }
+
+    for (let i = 0; i < nPairs; i++) {
+      const t = i / Math.max(1, nPairs - 1) - 0.5;
+      const theta = helixAngle + i * (heroMode === "wave" ? 0.42 : 0.52);
+      const base = heroSeq[i];
+      const comp = compBase(base);
+      const isGC = base === "G" || base === "C";
+      let x1, y1, z1, x2, y2, z2;
+      if (heroMode === "wave") {
+        // Horizontal ribbon wave harmonic
+        const spanW = wide ? w * 0.42 : w * 0.76;
+        x1 = t * spanW;
+        x2 = t * spanW;
+        y1 = Math.sin(theta) * (radius * 0.68);
+        y2 = Math.sin(theta + Math.PI) * (radius * 0.68);
+        z1 = Math.cos(theta) * (radius * 0.48);
+        z2 = Math.cos(theta + Math.PI) * (radius * 0.48);
+      } else {
+        const y = t * spanH;
+        x1 = Math.cos(theta) * radius;
+        y1 = y;
+        z1 = Math.sin(theta) * radius;
+        x2 = Math.cos(theta + Math.PI) * radius;
+        y2 = y;
+        z2 = Math.sin(theta + Math.PI) * radius;
+      }
+
+      const p1Raw = xform(x1, y1, z1);
+      const p2Raw = xform(x2, y2, z2);
       const p1 = project3d(p1Raw.x, p1Raw.y, p1Raw.z, cx, cy, fov, camDist);
       const p2 = project3d(p2Raw.x, p2Raw.y, p2Raw.z, cx, cy, fov, camDist);
       strandA.push(p1);
       strandB.push(p2);
 
-      // Rung item for z-depth sorting
+      // Rung item for z-depth sorting (sequence-driven colors)
       items.push({
         kind: "rung",
         z: (p1.z + p2.z) * 0.5,
@@ -802,8 +1036,8 @@
         base: base,
         comp: comp,
         hbonds: isGC ? 3 : 2,
-        colorA: isGC ? "#38bdf8" : "#34d399",
-        colorB: isGC ? "#f472b6" : "#fbbf24",
+        colorA: heroNtPalette[base] || "#38bdf8",
+        colorB: heroNtPalette[comp] || "#f472b6",
       });
       // Phosphate node items
       items.push({ kind: "node", z: p1.z, p: p1, color: helixColors.a1 });
@@ -949,6 +1183,9 @@
         helixAngle = 0;
         if (isHomeVisible()) draw3dHelixFrame(canvas, ctx);
       });
+      document.querySelectorAll(".studio-hud-mode-btn").forEach((b) => {
+        b.addEventListener("click", () => setHeroMode(b.getAttribute("data-hero-mode")));
+      });
 
       document.addEventListener("visibilitychange", refreshHeroCanvasState);
       window.addEventListener("resize", () => {
@@ -1041,7 +1278,11 @@
       out.innerHTML =
         '<div class="dogma-track"><span class="dogma-track-label">5\' DNA</span>' + dnaRow + "</div>" +
         '<div class="dogma-track"><span class="dogma-track-label">mRNA</span>' + rnaRow + "</div>" +
-        '<div class="dogma-track"><span class="dogma-track-label">Protein</span>' + aaRow + "</div>";
+        '<div class="dogma-track"><span class="dogma-track-label">Protein</span>' + aaRow + "</div>" +
+        renderDnaBarcode(raw, { maxBars: 45, height: 18 });
+
+      // Live sequence-driven 3D Hero Helix color sync
+      setHeroSequence(raw);
 
       out.querySelectorAll("[data-dg-idx]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1085,9 +1326,168 @@
     document.getElementById("dogmaOpenFullBtn")?.addEventListener("click", () => {
       sendSequenceToRna(input.value || DOGMA_PRESETS.insulin);
     });
+    document.getElementById("dogmaSyncHelixBtn")?.addEventListener("click", () => {
+      setHeroSequence(input.value || DOGMA_PRESETS.insulin);
+      document.getElementById("sutraHeroCanvas")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    // Clickable Base-Pair H-Bond Schematic cards (purine double ring vs pyrimidine single ring)
+    const hbondNotes = {
+      at: "A=T (Watson–Crick DNA): Purine Adenine (2 rings) pairs with Pyrimidine Thymine (1 ring) via 2 hydrogen bonds.",
+      gc: "G≡C (Watson–Crick DNA): Purine Guanine (2 rings) pairs with Pyrimidine Cytosine (1 ring) via 3 hydrogen bonds — higher thermal stability (Tm).",
+      au: "A=U (RNA / transcription): Purine Adenine pairs with Pyrimidine Uracil (lacks 5-methyl group) via 2 hydrogen bonds.",
+    };
+    const hbondNoteEl = document.getElementById("hbondDetailNote");
+    document.querySelectorAll(".hbond-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".hbond-card").forEach((c) => c.classList.remove("is-active"));
+        card.classList.add("is-active");
+        const k = card.getAttribute("data-hbond-pair") || "at";
+        if (hbondNoteEl) hbondNoteEl.textContent = hbondNotes[k] || hbondNotes.at;
+      });
+    });
 
     input.value = DOGMA_PRESETS.insulin;
     render();
+  }
+
+  /* ----------------------------------------------------------------------
+   * Interactive "Scale of Life" Zoom Explorer (#sutraScaleExplorer)
+   * 7 biological scale stops spanning 10 orders of magnitude (0.34 nm -> 1.7 m).
+   * Conceptual educational vector schematics (not cryo-EM or MD renders).
+   * ---------------------------------------------------------------------- */
+  const SCALE_LAYERS = [
+    {
+      dim: "0.34 nm", barLabel: "0.34 nm rise", barW: "64px", short: "Nucleotide",
+      title: "Single Nucleotide (Base + Sugar + Phosphate)",
+      role: "Individual A, T/U, G, or C monomer stacked 0.34 nm apart along the sugar-phosphate backbone.",
+      view: "analysis", cta: "Jump into Sequence Lab →",
+      svg: '<svg viewBox="0 0 320 164" fill="none" aria-hidden="true"><circle cx="90" cy="82" r="20" fill="rgba(20,184,166,0.25)" stroke="#14b8a6" stroke-width="2.6"/><text x="90" y="87" text-anchor="middle" fill="#5eead4" font-size="13" font-weight="800">P</text><polygon points="150,60 176,78 166,108 134,108 124,78" fill="rgba(129,140,248,0.24)" stroke="#818cf8" stroke-width="2.4"/><text x="150" y="88" text-anchor="middle" fill="#c7d2fe" font-size="10" font-weight="800">5C</text><polygon points="204,64 234,54 256,72 256,96 234,112 204,100" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2.4"/><text x="230" y="87" text-anchor="middle" fill="#bae6fd" font-size="12" font-weight="800">G</text><line x1="110" y1="82" x2="124" y2="82" stroke="#cbd5e1" stroke-width="2.4"/><line x1="176" y1="82" x2="204" y2="82" stroke="#cbd5e1" stroke-width="2.4"/></svg>',
+    },
+    {
+      dim: "2 nm", barLabel: "2 nm width", barW: "56px", short: "DNA Helix",
+      title: "B-DNA Double Helix (Antiparallel Strands)",
+      role: "Two complementary antiparallel strands twisted around a central axis with major/minor grooves (~3.4 nm/turn).",
+      view: "rna", cta: "Jump into DNA / RNA Lab →",
+      svg: '<svg viewBox="0 0 320 164" fill="none" aria-hidden="true"><path d="M52 54 C 98 20, 142 144, 188 82 C 226 30, 260 130, 286 78" stroke="#14b8a6" stroke-width="4.2" stroke-linecap="round"/><path d="M52 110 C 98 144, 142 20, 188 82 C 226 134, 260 34, 286 86" stroke="#818cf8" stroke-width="4.2" stroke-linecap="round"/><line x1="88" y1="54" x2="88" y2="112" stroke="#34d399" stroke-width="2.4"/><line x1="116" y1="68" x2="116" y2="96" stroke="#fbbf24" stroke-width="2.4"/><line x1="158" y1="62" x2="158" y2="104" stroke="#38bdf8" stroke-width="2.4"/><line x1="216" y1="58" x2="216" y2="108" stroke="#f472b6" stroke-width="2.4"/><line x1="246" y1="64" x2="246" y2="102" stroke="#34d399" stroke-width="2.4"/></svg>',
+    },
+    {
+      dim: "5 nm", barLabel: "5 nm span", barW: "50px", short: "Protein",
+      title: "Folded Protein Domain (e.g. Insulin 4INS)",
+      role: "Polypeptide chains folded into α-helices, β-sheets, and disulfide-stabilized functional 3D assemblies.",
+      view: "structure", cta: "Jump into Structure 3D →",
+      svg: '<svg viewBox="0 0 320 164" fill="none" aria-hidden="true"><path d="M68 106 C 90 36, 128 36, 142 98 C 156 142, 198 128, 212 72 C 224 28, 254 58, 264 104" stroke="#38bdf8" stroke-width="6.5" stroke-linecap="round"/><path d="M98 70 C 122 124, 178 44, 232 96" stroke="#14b8a6" stroke-width="4" stroke-dasharray="5 4" stroke-linecap="round"/><circle cx="164" cy="84" r="9" fill="#fbbf24" fill-opacity="0.88"/><text x="164" y="88" text-anchor="middle" fill="#060a14" font-size="8" font-weight="900">Zn</text></svg>',
+    },
+    {
+      dim: "25 nm", barLabel: "25 nm core", barW: "58px", short: "Ribosome",
+      title: "Ribosome (Translation Nanomachine)",
+      role: "Ribonucleoprotein complex (large + small subunits) decoding mRNA codons into growing polypeptide chains.",
+      view: "codons", cta: "Jump into Codon Explorer →",
+      svg: '<svg viewBox="0 0 320 164" fill="none" aria-hidden="true"><ellipse cx="160" cy="68" rx="64" ry="34" fill="rgba(129,140,248,0.28)" stroke="#818cf8" stroke-width="2.6"/><ellipse cx="160" cy="112" rx="48" ry="20" fill="rgba(20,184,166,0.28)" stroke="#14b8a6" stroke-width="2.4"/><path d="M56 96 H264" stroke="#fbbf24" stroke-width="2.8" stroke-dasharray="6 4"/><circle cx="160" cy="88" r="7" fill="#f472b6"/><circle cx="176" cy="40" r="5" fill="#34d399"/><circle cx="192" cy="30" r="5" fill="#38bdf8"/><path d="M160 88 C 166 64, 170 50, 192 30" stroke="#cbd5e1" stroke-width="2"/></svg>',
+    },
+    {
+      dim: "1 µm", barLabel: "1 µm length", barW: "68px", short: "Mitochondrion",
+      title: "Mitochondrion (ATP & Table 2 Genome)",
+      role: "Double-membrane organelle running oxidative phosphorylation and carrying its own circular mtDNA.",
+      view: "biology", cta: "Jump into Cell Explorer →",
+      svg: '<svg viewBox="0 0 320 164" fill="none" aria-hidden="true"><ellipse cx="160" cy="82" rx="88" ry="44" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="3"/><path d="M90 82 C 102 48, 120 116, 134 82 C 148 48, 166 116, 180 82 C 194 48, 212 116, 228 82" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/><circle cx="118" cy="64" r="6" fill="none" stroke="#14b8a6" stroke-width="2"/><circle cx="204" cy="98" r="5" fill="none" stroke="#38bdf8" stroke-width="2"/></svg>',
+    },
+    {
+      dim: "20 µm", barLabel: "20 µm Ø", barW: "62px", short: "Cell",
+      title: "Eukaryotic Cell (Compartmentalized System)",
+      role: "Plasma membrane housing nucleus, mitochondria, ER, ribosomes, and coordinated metabolic pathways.",
+      view: "biology", cta: "Jump into Cell Maps →",
+      svg: '<svg viewBox="0 0 320 164" fill="none" aria-hidden="true"><circle cx="160" cy="82" r="58" fill="rgba(16,185,129,0.14)" stroke="#10b981" stroke-width="2.8"/><circle cx="146" cy="80" r="22" fill="rgba(99,102,241,0.28)" stroke="#818cf8" stroke-width="2.4"/><circle cx="146" cy="80" r="8" fill="#a5b4fc"/><ellipse cx="192" cy="98" rx="14" ry="7" transform="rotate(-24 192 98)" fill="rgba(245,158,11,0.45)" stroke="#fbbf24" stroke-width="1.6"/><circle cx="122" cy="112" r="5" fill="#14b8a6"/><circle cx="188" cy="54" r="4.5" fill="#38bdf8"/></svg>',
+    },
+    {
+      dim: "1.7 m", barLabel: "1.7 m scale", barW: "72px", short: "Organism",
+      title: "Whole Organism & Pathway Network",
+      role: "Emergent physiology linking genomic variants, cell signaling, endocrine insulin control, and phenotypes.",
+      view: "pathways", cta: "Jump into Pathways →",
+      svg: '<svg viewBox="0 0 320 164" fill="none" aria-hidden="true"><circle cx="90" cy="82" r="14" fill="rgba(20,184,166,0.28)" stroke="#14b8a6" stroke-width="2.4"/><circle cx="160" cy="40" r="14" fill="rgba(129,140,248,0.28)" stroke="#818cf8" stroke-width="2.4"/><circle cx="160" cy="124" r="14" fill="rgba(245,158,11,0.26)" stroke="#fbbf24" stroke-width="2.4"/><circle cx="230" cy="82" r="14" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2.4"/><path d="M103 74 L147 48 M173 48 L217 74 M217 90 L173 116 M147 116 L103 90 M104 82 L216 82" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/></svg>',
+    },
+  ];
+
+  function initScaleExplorer() {
+    const root = document.getElementById("sutraScaleExplorer");
+    const slider = document.getElementById("scaleRangeInput");
+    const viewport = document.getElementById("scaleViewport");
+    const dimBadge = document.getElementById("scaleDimBadge");
+    const barLine = document.getElementById("scaleBarLine");
+    const barText = document.getElementById("scaleBarText");
+    const titleEl = document.getElementById("scaleLayerTitle");
+    const roleEl = document.getElementById("scaleLayerRole");
+    const jumpBtn = document.getElementById("scaleJumpBtn");
+    const stopsWrap = document.getElementById("scaleStopsWrap");
+    if (!root || !slider || !viewport || !stopsWrap) return;
+
+    let currentIdx = 1; // default: 2 nm DNA Helix
+
+    stopsWrap.innerHTML = SCALE_LAYERS.map(
+      (l, i) =>
+        '<button type="button" class="scale-stop-btn" data-scale-idx="' + i + '">' +
+          "<strong>" + escHtml(l.dim) + "</strong>" +
+          escHtml(l.short) +
+        "</button>"
+    ).join("");
+
+    function renderScale(idx) {
+      currentIdx = Math.max(0, Math.min(SCALE_LAYERS.length - 1, Number(idx) || 0));
+      const layer = SCALE_LAYERS[currentIdx];
+      slider.value = String(currentIdx);
+      viewport.innerHTML =
+        layer.svg +
+        '<span class="scale-dim-badge" id="scaleDimBadge">' + escHtml(layer.dim) + "</span>" +
+        '<div class="scale-bar-gfx"><div class="scale-bar-line" id="scaleBarLine" style="width:' + escHtml(layer.barW) + ';"></div><span id="scaleBarText">' + escHtml(layer.barLabel) + "</span></div>";
+      if (titleEl) titleEl.textContent = layer.title;
+      if (roleEl) roleEl.textContent = layer.role;
+      if (jumpBtn) jumpBtn.textContent = layer.cta;
+      stopsWrap.querySelectorAll(".scale-stop-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.getAttribute("data-scale-idx")) === currentIdx);
+      });
+    }
+
+    slider.addEventListener("input", () => renderScale(slider.value));
+    stopsWrap.querySelectorAll(".scale-stop-btn").forEach((b) => {
+      b.addEventListener("click", () => renderScale(b.getAttribute("data-scale-idx")));
+    });
+    if (jumpBtn) {
+      jumpBtn.addEventListener("click", () => goView(SCALE_LAYERS[currentIdx].view));
+    }
+    if (dimBadge || barLine || barText) { /* initial refs overwritten cleanly */ }
+    renderScale(currentIdx);
+  }
+
+  /* ----------------------------------------------------------------------
+   * Featured Bio-Specimens Deck (5 visual cards)
+   * ---------------------------------------------------------------------- */
+  function initFeaturedSpecimens() {
+    document.querySelectorAll("[data-specimen-id]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const sid = card.getAttribute("data-specimen-id");
+        if (sid === "insulin") {
+          goView("databases");
+          const inp = document.getElementById("dbNcbiInput");
+          if (inp) inp.value = "NM_000207.3";
+          document.getElementById("dbNcbiFetchBtn")?.click();
+        } else if (sid === "trna") {
+          goView("structure");
+          document.querySelector('.struct-live-pdb-btn[data-pdb="1EHZ"]')?.click();
+        } else if (sid === "bdna") {
+          goView("structure");
+          document.querySelector('.struct-live-pdb-btn[data-pdb="1BNA"]')?.click();
+        } else if (sid === "uvdamage") {
+          goView("damage");
+          document.querySelector('[data-damage-type="uv_cpd"]')?.click();
+        } else if (sid === "fastq") {
+          goView("reports");
+          document.querySelector('#repSubNavBar [data-rep-sub="formats"]')?.click();
+          window.setTimeout(() => {
+            document.querySelector('.io-sample-btn[data-io-sample="fastq"]')?.click();
+          }, 80);
+        }
+      });
+    });
   }
 
   /* ----------------------------------------------------------------------
@@ -1368,7 +1768,7 @@
    * ---------------------------------------------------------------------- */
   function initSpotlightGlow() {
     if (REDUCED_MOTION) return;
-    document.querySelectorAll(".home-action-card, .studio-starter-card").forEach((card) => {
+    document.querySelectorAll(".home-action-card, .studio-starter-card, .studio-specimen-card").forEach((card) => {
       let raf = null;
       card.addEventListener("pointermove", (ev) => {
         if (raf) return;
@@ -1453,6 +1853,26 @@
         },
       },
       {
+        icon: "SCL", group: "Studio Controls & GFX", tag: "GFX",
+        label: "Open Scale of Life Explorer",
+        subtitle: "Zoom from 0.34 nm nucleotide to 1.7 m organism",
+        keywords: "scale of life zoom explorer nanometer cell ribosome mitochondrion",
+        run: () => {
+          goView("home");
+          window.setTimeout(() => document.getElementById("sutraScaleExplorer")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+        },
+      },
+      {
+        icon: "DGM", group: "Studio Controls & GFX", tag: "GFX",
+        label: "Open Live Dogma & H-Bond Lab",
+        subtitle: "Interactive DNA -> mRNA -> Protein beads, DNA Barcode & H-Bond cards",
+        keywords: "live dogma ribbon h-bond hbond dna barcode playground translate",
+        run: () => {
+          goView("home");
+          window.setTimeout(() => document.getElementById("sutraLiveDogmaRibbon")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+        },
+      },
+      {
         icon: "DGM", group: "Studio Controls & GFX", tag: "GFX",
         label: "Open Live Dogma Playground",
         subtitle: "Interactive DNA -> mRNA -> Amino Acid beads ribbon on Home",
@@ -1499,6 +1919,10 @@
     renderEmptyState: renderEmptyState,
     renderRadialGauge: renderRadialGauge,
     renderBaseBar: renderBaseBar,
+    renderDnaBarcode: renderDnaBarcode,
+    animateNumber: animateNumber,
+    setHeroSequence: setHeroSequence,
+    setHeroMode: setHeroMode,
     refreshHeroCanvas: refreshHeroCanvasState,
     checkHealth: checkServerHealthOnce,
     setPresentationMode: setPresentationMode,
@@ -1512,6 +1936,7 @@
   };
 
   function boot() {
+    initTopProgressBar();
     registerQuickJumpExtras();
     initSplash();
     initStudioLookControls();
@@ -1519,6 +1944,8 @@
     initSidebarShell();
     initHealthDot();
     initHomeEnhancements();
+    initFeaturedSpecimens();
+    initScaleExplorer();
     initLiveDogmaRibbon();
     initCodonWheel();
     initSpotlightGlow();

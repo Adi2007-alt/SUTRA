@@ -17,6 +17,7 @@ import os
 import re
 import tarfile
 import xml.etree.ElementTree as ET
+import zlib
 from typing import Any
 
 MAX_DECOMPRESSED_BYTES = 50 * 1024 * 1024  # 50 MB
@@ -179,14 +180,19 @@ def parse_yaml_safe(text: str) -> dict[str, Any]:
 def decompress_gzip_safe(data: bytes, *, max_bytes: int = MAX_DECOMPRESSED_BYTES) -> bytes:
     """Decompress gzip bytes while enforcing a strict uncompressed size cap (gzip-bomb guard)."""
     out = bytearray()
-    with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as gz:
-        while True:
-            chunk = gz.read(65536)
-            if not chunk:
-                break
-            if len(out) + len(chunk) > max_bytes:
-                raise ValueError(f"GZIP uncompressed payload exceeds safety cap ({max_bytes // (1024 * 1024)} MB).")
-            out.extend(chunk)
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as gz:
+            while True:
+                chunk = gz.read(65536)
+                if not chunk:
+                    break
+                if len(out) + len(chunk) > max_bytes:
+                    raise ValueError(f"GZIP uncompressed payload exceeds safety cap ({max_bytes // (1024 * 1024)} MB).")
+                out.extend(chunk)
+    except ValueError:
+        raise
+    except (gzip.BadGzipFile, EOFError, OSError, zlib.error) as exc:
+        raise ValueError(f"Invalid or corrupted gzip/tar.gz archive: {type(exc).__name__}.") from exc
     return bytes(out)
 
 
@@ -201,27 +207,32 @@ def extract_tar_gz_safe(
     files: dict[str, bytes] = {}
     total_size = 0
 
-    with tarfile.open(fileobj=io.BytesIO(raw_tar), mode="r:") as tf:
-        members = tf.getmembers()
-        if len(members) > max_entries:
-            raise ValueError(f"TAR archive contains too many entries ({len(members)} > {max_entries}).")
+    try:
+        with tarfile.open(fileobj=io.BytesIO(raw_tar), mode="r:") as tf:
+            members = tf.getmembers()
+            if len(members) > max_entries:
+                raise ValueError(f"TAR archive contains too many entries ({len(members)} > {max_entries}).")
 
-        for m in members:
-            if m.issym() or m.islnk() or m.ischr() or m.isblk() or m.isfifo() or m.isdev():
-                raise ValueError(f"Unsafe TAR entry rejected (link/device not allowed): {m.name}")
-            if not m.isfile():
-                continue
-            raw_name = m.name.replace("\\", "/")
-            if raw_name.startswith("/") or ":" in raw_name:
-                raise ValueError(f"Unsafe TAR path rejected (absolute/drive path): {m.name}")
-            norm = os.path.normpath(raw_name).replace("\\", "/")
-            if norm == ".." or norm.startswith("../") or "/../" in norm or norm.startswith("/"):
-                raise ValueError(f"Unsafe TAR path rejected (Tar-Slip traversal): {m.name}")
-            total_size += m.size
-            if total_size > max_bytes:
-                raise ValueError(f"TAR uncompressed content exceeds safety cap ({max_bytes // (1024 * 1024)} MB).")
-            extracted = tf.extractfile(m)
-            if extracted is not None:
-                files[norm] = extracted.read()
+            for m in members:
+                if m.issym() or m.islnk() or m.ischr() or m.isblk() or m.isfifo() or m.isdev():
+                    raise ValueError(f"Unsafe TAR entry rejected (link/device not allowed): {m.name}")
+                if not m.isfile():
+                    continue
+                raw_name = m.name.replace("\\", "/")
+                if raw_name.startswith("/") or ":" in raw_name:
+                    raise ValueError(f"Unsafe TAR path rejected (absolute/drive path): {m.name}")
+                norm = os.path.normpath(raw_name).replace("\\", "/")
+                if norm == ".." or norm.startswith("../") or "/../" in norm or norm.startswith("/"):
+                    raise ValueError(f"Unsafe TAR path rejected (Tar-Slip traversal): {m.name}")
+                total_size += m.size
+                if total_size > max_bytes:
+                    raise ValueError(f"TAR uncompressed content exceeds safety cap ({max_bytes // (1024 * 1024)} MB).")
+                extracted = tf.extractfile(m)
+                if extracted is not None:
+                    files[norm] = extracted.read()
+    except ValueError:
+        raise
+    except (tarfile.TarError, EOFError, OSError, zlib.error) as exc:
+        raise ValueError(f"Invalid or corrupted gzip/tar.gz archive: {type(exc).__name__}.") from exc
 
     return files

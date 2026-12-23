@@ -3,6 +3,17 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.8.1] — 2026-12-23 (M-QA-BUGFIX-CI-V181)
+
+### Fixed & Hardened
+- **CI Workflow & Bare `pytest` Imports (`pytest.ini`, `.github/workflows/ci.yml`):** Added root `pytest.ini` (`pythonpath = .`, `testpaths = tests`) so both bare `pytest` and `python -m pytest` resolve project packages reliably on clean clones (fixes `ModuleNotFoundError` for `comparison`/`api` on bare `pytest`). Updated CI workflow to set `MPLBACKEND: Agg`, invoke `python -m pytest tests/ -v`, and run `node --check` on both `frontend/app.js` and `frontend/ui_gfx.js`.
+- **[HIGH] Corrupt `.gz` / `.tar.gz` HTTP 500 → HTTP 400 (`file_io/structured.py`):** Wrapped `decompress_gzip_safe` and `extract_tar_gz_safe` to catch `(gzip.BadGzipFile, EOFError, OSError, zlib.error)` and `tarfile.TarError`, raising clean `ValueError` messages with zero server path leaks. Verified `/api/v1/io/parse` and `/api/v1/qc/fastq` return HTTP `400` on malformed, fake, and truncated archives.
+- **[MEDIUM] `GET /favicon.ico` 404 (`frontend/index.html`, `api/main.py`):** Added `<link rel="icon" type="image/svg+xml" href="/icon.svg">` to `<head>` and registered `GET /favicon.ico` ahead of the static mount serving `frontend/icon.svg` with `image/svg+xml` and `Cache-Control: no-cache` (HTTP `200`).
+- **[MEDIUM] Dark-Mode Hardcoded Light Backgrounds (`frontend/styles.css`, `frontend/app.js`):** Added `html[data-theme="dark"]` theme-aware overrides for `.method-card-learn`, `.sutra-cmd-group`, `.sutra-cmd-chip`, `.prot-hydro-canvas-wrap`, `.prot-residue-btn.selected`, and confirmed legacy light panels across the workbench. Updated `drawHydropathyChart()` in `frontend/app.js` to render legible dark-mode grid/axis/curve colors (`#5eead4` curve, `#cbd5e1` ticks) and redraw automatically on theme toggle.
+- **[MEDIUM] Hero 3D Helix Overlapping Text on `<=720px` (`frontend/styles.css`, `frontend/ui_gfx.js`):** Under `@media (max-width: 720px)`, moved `#sutraHeroCanvas` and `.studio-hero-gfx` out of absolute full-card overlay into normal stacked `grid-row: 2` flow (`height: 240px`) directly below the Hero headline, subtitle, Smart Start bar, and CTAs; updated `draw3dHelixFrame()` to center inside the stacked canvas rect while keeping `background: transparent` and the `1280px+` desktop side-by-side layout intact.
+- **[LOW] Temp-Path Leak, DB 2×2 Grid, Toast Placement & Cache Headers (`api/main.py`, `frontend/index.html`, `frontend/styles.css`):** Added `_sanitize_fasta_error()` across all `FastaParseError` handlers so empty/invalid FASTA HTTP `400` responses report the sanitized upload filename instead of `/tmp/...`. Shortened UniProt/RCSB button labels to `Fetch & Open` (preserving destination `title` tooltips), slimmed `#univTargetSelect`, enforced `white-space: nowrap` on `.db-box-header .prov-badge`, moved `.sutra-toast-container` to bottom-right (`bottom: 20px; right: 20px`) clearing the `56px` sticky top bar, and added explicit `Cache-Control: no-cache` for `/manifest.json`, `/codon_data.json`, `/icon.svg`, `/icon-maskable.svg`, and `/favicon.ico`.
+- **Version, SW Cache & Regression Tests:** Bumped `core/version.py` → `1.8.1`, `frontend/sw.js` → `sutra-app-shell-v42`, `?v=1.8.1` asset query strings, relaxed `test_v180_declutter.py` version assertion to track `SUTRA_VERSION`, and added `tests/test_v181_qa_fixes.py` (`560 passed, 1 warning`, `styles.css` braces `1377/1377`).
+
 ## [1.8.0] — 2026-12-23 (M-DECLUTTER-IA-LAYOUT-V180)
 
 ### Changed & Polished

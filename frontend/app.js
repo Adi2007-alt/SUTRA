@@ -3464,7 +3464,10 @@
     protAnalyzeBtn.addEventListener("click", () => runProteinAnalysis(true));
   }
 
+  let _lastProtHydroData = null;
+
   function drawHydropathyChart(hydro) {
+    _lastProtHydroData = hydro || null;
     const canvas = document.getElementById("protHydroCanvas");
     if (!canvas || !canvas.getContext) return;
     const ctx = canvas.getContext("2d");
@@ -3472,9 +3475,17 @@
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const gridColor = isDark ? "rgba(148, 163, 184, 0.22)" : "#e2e8f0";
+    const axisColor = isDark ? "#94a3b8" : "#64748b";
+    const tickColor = isDark ? "#cbd5e1" : "#475569";
+    const lineColor = isDark ? "#5eead4" : "#0f172a";
+    const posFill = isDark ? "rgba(251, 191, 36, 0.34)" : "rgba(217, 119, 6, 0.25)";
+    const negFill = isDark ? "rgba(45, 212, 191, 0.34)" : "rgba(13, 148, 136, 0.25)";
+
     const profile = (hydro && hydro.profile) || [];
     if (!profile.length) {
-      ctx.fillStyle = "#64748b";
+      ctx.fillStyle = tickColor;
       ctx.font = "13px sans-serif";
       ctx.fillText("No hydropathy profile points available.", 20, h / 2);
       return;
@@ -3492,9 +3503,9 @@
     const zeroY = toY(0);
 
     // Background grid
-    ctx.strokeStyle = "#e2e8f0";
+    ctx.strokeStyle = gridColor;
     ctx.lineWidth = 1;
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = tickColor;
     ctx.font = "11px sans-serif";
     [-4, -2, 0, 2, 4].forEach((tick) => {
       const y = toY(tick);
@@ -3506,7 +3517,7 @@
     });
 
     // Zero baseline
-    ctx.strokeStyle = "#64748b";
+    ctx.strokeStyle = axisColor;
     ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.moveTo(padL, zeroY);
@@ -3523,13 +3534,13 @@
       if (pt.score == null) return;
       const x = toX(i);
       const y = toY(pt.score);
-      ctx.fillStyle = pt.score >= 0 ? "rgba(217, 119, 6, 0.25)" : "rgba(13, 148, 136, 0.25)";
+      ctx.fillStyle = pt.score >= 0 ? posFill : negFill;
       const top = Math.min(y, zeroY);
       const bh = Math.abs(zeroY - y);
       ctx.fillRect(x - barW / 2, top, barW, bh);
     });
 
-    ctx.strokeStyle = "#0f172a";
+    ctx.strokeStyle = lineColor;
     ctx.lineWidth = 2;
     ctx.beginPath();
     let started = false;
@@ -3543,7 +3554,7 @@
     ctx.stroke();
 
     // X-axis ticks
-    ctx.fillStyle = "#475569";
+    ctx.fillStyle = tickColor;
     ctx.font = "11px sans-serif";
     const step = Math.max(1, Math.ceil(n / 10));
     for (let i = 0; i < n; i += step) {
@@ -12340,6 +12351,9 @@
           try {
             window.localStorage.setItem(THEME_STORAGE_KEY, chosen);
           } catch (_) {}
+        }
+        if (typeof _lastProtHydroData !== "undefined" && _lastProtHydroData) {
+          drawHydropathyChart(_lastProtHydroData);
         }
       }
 

@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SUTRA - DNA Sequence Analysis Dashboard</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
-<link rel="stylesheet" href="/styles.css?v=1.8.0">
+<link rel="stylesheet" href="/styles.css?v=1.8.1">
 <script>
   (function () {
     try {
@@ -233,9 +234,9 @@
       </div>
     </nav>
     <div class="sidebar-footer">
-      <button type="button" id="sidebarAboutBtn" class="sidebar-footer-btn" aria-haspopup="true" aria-expanded="false" aria-controls="sidebarAboutPopover" title="About SŪTRA system info">v1.8.0 &middot; Offline-First &middot; About</button>
+      <button type="button" id="sidebarAboutBtn" class="sidebar-footer-btn" aria-haspopup="true" aria-expanded="false" aria-controls="sidebarAboutPopover" title="About SŪTRA system info">v1.8.1 &middot; Offline-First &middot; About</button>
       <div id="sidebarAboutPopover" class="sidebar-about-popover" hidden role="region" aria-label="About SŪTRA">
-        <div class="sidebar-about-title">SŪTRA v1.8.0</div>
+        <div class="sidebar-about-title">SŪTRA v1.8.1</div>
         <div class="sidebar-about-sub">A ZORO Project &middot; MIT License</div>
         <ul class="sidebar-about-stats">
           <li><strong>16</strong> pure-Python engine packages</li>
@@ -2191,7 +2192,7 @@
           <span class="prov-badge prov-retrieved">Sequences</span>
         </div>
         <div class="db-fetch-row">
-          <input type="text" id="dbNcbiInput" class="form-select mono" placeholder="e.g. NM_000207.3, NP_000198.1, NC_000011.10">
+          <input type="text" id="dbNcbiInput" class="form-select mono" placeholder="e.g. NM_000207.3, NP_000198.1">
           <button type="button" id="dbNcbiFetchBtn" style="padding:8px 14px; font-size:13px; white-space:nowrap;">Fetch &amp; Open</button>
         </div>
         <div class="db-example-row">
@@ -2225,7 +2226,7 @@
         </div>
         <div class="db-fetch-row">
           <input type="text" id="dbUniprotInput" class="form-select mono" placeholder="e.g. P01308, P13073, P04637">
-          <button type="button" id="dbUniprotFetchBtn" style="padding:8px 14px; font-size:13px; white-space:nowrap;">Fetch &amp; Open in Protein Explorer</button>
+          <button type="button" id="dbUniprotFetchBtn" title="Fetch &amp; Open in Protein Explorer" style="padding:8px 14px; font-size:13px; white-space:nowrap;">Fetch &amp; Open</button>
         </div>
         <div class="db-example-row">
           <span>Try:</span>
@@ -2260,7 +2261,7 @@
         </div>
         <div class="db-fetch-row">
           <input type="text" id="dbRcsbInput" class="form-select mono" placeholder="e.g. 4INS, 1BNA, 1EHZ, 1TUP">
-          <button type="button" id="dbRcsbFetchBtn" style="padding:8px 14px; font-size:13px; white-space:nowrap;">Fetch &amp; Open in Structure 3D</button>
+          <button type="button" id="dbRcsbFetchBtn" title="Fetch &amp; Open in Structure 3D" style="padding:8px 14px; font-size:13px; white-space:nowrap;">Fetch &amp; Open</button>
         </div>
         <div class="db-example-row">
           <span>Try:</span>
@@ -2294,8 +2295,8 @@
           <span class="prov-badge prov-retrieved">All Websites</span>
         </div>
         <div class="db-fetch-row">
-          <input type="text" id="univSearchInput" class="form-select" placeholder="e.g. insulin, P01308, 4INS, aspirin...">
-          <select id="univTargetSelect" class="form-select" style="width:145px; font-size:12px;" aria-label="Search Target">
+          <input type="text" id="univSearchInput" class="form-select" placeholder="e.g. insulin, P01308, 4INS">
+          <select id="univTargetSelect" class="form-select" style="width:128px; flex-shrink:0; font-size:12px;" aria-label="Search Target">
             <option value="all" selected>All Websites</option>
             <option value="ncbi">NCBI</option>
             <option value="uniprot">UniProt</option>
@@ -3339,7 +3340,7 @@
     <div id="homeKpiStrip" class="studio-kpi-strip" aria-label="Workbench Status">
       <div class="studio-kpi-tile studio-declutter-hidden" aria-hidden="true">
         <div class="studio-kpi-val" id="homeKpiServerVal">Checking</div>
-        <div class="studio-kpi-sub" id="homeKpiServerSub">v1.8.0 &middot; 16 engines</div>
+        <div class="studio-kpi-sub" id="homeKpiServerSub">v1.8.1 &middot; 16 engines</div>
       </div>
       <div class="studio-kpi-tile">
         <span class="studio-kpi-gfx" aria-hidden="true">
@@ -3536,8 +3537,8 @@
 
 <div id="sutraToastContainer" class="sutra-toast-container" aria-live="polite" aria-label="Notifications"></div>
 
-<script src="/app.js?v=1.8.0"></script>
-<script src="/ui_gfx.js?v=1.8.0" defer></script>
+<script src="/app.js?v=1.8.1"></script>
+<script src="/ui_gfx.js?v=1.8.1" defer></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {

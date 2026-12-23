@@ -22,7 +22,7 @@ client = TestClient(app)
 
 
 def test_v180_version_sw_v41_and_cache_busting():
-    assert SUTRA_VERSION == "1.8.0"
+    assert tuple(int(x) for x in SUTRA_VERSION.split(".")) >= (1, 8, 0)
     sw = SW_PATH.read_text(encoding="utf-8")
     m = re.search(r'CACHE_NAME\s*=\s*"sutra-app-shell-v(\d+)"', sw)
     assert m and int(m.group(1)) >= 41
@@ -33,9 +33,9 @@ def test_v180_version_sw_v41_and_cache_busting():
     assert "location.reload" not in sw
 
     html = HTML_PATH.read_text(encoding="utf-8")
-    assert '<link rel="stylesheet" href="/styles.css?v=1.8.0">' in html
-    assert '<script src="/app.js?v=1.8.0"></script>' in html
-    assert '<script src="/ui_gfx.js?v=1.8.0" defer></script>' in html
+    assert f'<link rel="stylesheet" href="/styles.css?v={SUTRA_VERSION}">' in html
+    assert f'<script src="/app.js?v={SUTRA_VERSION}"></script>' in html
+    assert f'<script src="/ui_gfx.js?v={SUTRA_VERSION}" defer></script>' in html
 
     for path in ("/", "/index.html", "/styles.css", "/ui_gfx.js", "/app.js", "/sw.js"):
         resp = client.get(path)

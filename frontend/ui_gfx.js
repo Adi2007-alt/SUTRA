@@ -966,9 +966,10 @@
   }
 
   function draw3dHelixFrame(canvas, ctx) {
-    const rect = canvas.parentElement.getBoundingClientRect();
-    const w = Math.max(320, Math.floor(rect.width));
-    const h = Math.max(220, Math.floor(rect.height));
+    const isStacked = window.matchMedia && window.matchMedia("(max-width: 720px)").matches;
+    const rect = isStacked ? canvas.getBoundingClientRect() : canvas.parentElement.getBoundingClientRect();
+    const w = Math.max(240, Math.floor(rect.width));
+    const h = Math.max(200, Math.floor(rect.height));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
       canvas.width = Math.floor(w * dpr);
@@ -989,13 +990,14 @@
       ctx.fill();
     });
 
-    // Position the 3D helix cleanly inside .studio-hero-gfx on wide screens
-    const wide = w >= 720;
+    // Position the 3D helix cleanly inside .studio-hero-gfx on wide screens,
+    // or centered in its dedicated stacked viewport on <=720px screens.
+    const wide = !isStacked && w >= 720;
     const gfxEl = canvas.parentElement ? canvas.parentElement.querySelector(".studio-hero-gfx") : null;
     let cx = wide ? w * 0.74 : w * 0.5;
     let cy = h * 0.5;
-    let radius = wide ? Math.min(64, h * 0.27) : 48;
-    let spanH = h * 0.8;
+    let radius = wide ? Math.min(64, h * 0.27) : Math.min(54, w * 0.2, h * 0.27);
+    let spanH = wide ? h * 0.8 : h * 0.82;
     if (wide && gfxEl) {
       const gr = gfxEl.getBoundingClientRect();
       if (gr.width > 80 && gr.height > 80) {

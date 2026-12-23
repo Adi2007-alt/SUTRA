@@ -8107,3 +8107,230 @@ html[data-theme="dark"] .studio-hero-smartstart {
     transition: none !important;
   }
 }
+
+/* =========================================================================
+   v1.8.1 (M-QA-BUGFIX-CI-V181):
+   Dark-mode overrides for legacy light panels, <=720px Hero 3D Helix
+   stacking below hero text, Databases 2x2 grid badge/input polish, and
+   non-overlapping bottom-right toast notifications.
+   ========================================================================= */
+
+/* 1. Dark-mode theme-aware overrides for hardcoded light backgrounds */
+html[data-theme="dark"] .method-card-learn {
+  background: rgba(30, 58, 138, 0.24) !important;
+  border-color: rgba(96, 165, 250, 0.36) !important;
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] .method-card-learn summary {
+  color: var(--text-accent-sky) !important;
+}
+html[data-theme="dark"] .method-card-learn code {
+  background: var(--text-code-bg) !important;
+  color: var(--text-code) !important;
+}
+
+html[data-theme="dark"] .sutra-cmd-group {
+  background: #0d1424 !important;
+  color: var(--text-eyebrow) !important;
+  border-bottom: 1px solid var(--studio-border) !important;
+}
+html[data-theme="dark"] .sutra-cmd-chips {
+  border-bottom: 1px solid var(--studio-border) !important;
+}
+html[data-theme="dark"] .sutra-cmd-chip {
+  background: var(--studio-surface-alt) !important;
+  border-color: var(--studio-border-strong) !important;
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] .sutra-cmd-chip:hover,
+html[data-theme="dark"] .sutra-cmd-chip:focus {
+  background: rgba(56, 189, 248, 0.16) !important;
+  border-color: var(--text-accent-sky) !important;
+  color: var(--text-heading) !important;
+}
+
+html[data-theme="dark"] .prot-hydro-canvas-wrap {
+  background: var(--studio-surface-alt) !important;
+  border-color: var(--studio-border-strong) !important;
+}
+html[data-theme="dark"] .prot-residue-strip,
+html[data-theme="dark"] .prot-comp-row,
+html[data-theme="dark"] .prot-inspector-item {
+  background: var(--studio-surface-alt) !important;
+  border-color: var(--studio-border) !important;
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] .prot-residue-btn {
+  border-color: var(--studio-border-strong) !important;
+}
+html[data-theme="dark"] .prot-residue-btn.selected {
+  outline: 2px solid #5eead4 !important;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.25) !important;
+}
+
+/* Additional confirmed light-card/panel dark-mode overrides */
+html[data-theme="dark"] .db-box-title {
+  color: var(--text-heading) !important;
+}
+html[data-theme="dark"] .db-adv-details,
+html[data-theme="dark"] .damage-pw-card,
+html[data-theme="dark"] .damage-track-seq,
+html[data-theme="dark"] .svg-anim-box,
+html[data-theme="dark"] .struct-disclaimer-box,
+html[data-theme="dark"] .struct-res-strip,
+html[data-theme="dark"] .struct-base-picker,
+html[data-theme="dark"] .provider-chip,
+html[data-theme="dark"] .lib-dropzone,
+html[data-theme="dark"] .identity-badge-large,
+html[data-theme="dark"] .identity-meter-section,
+html[data-theme="dark"] .info-callout,
+html[data-theme="dark"] .positional-container,
+html[data-theme="dark"] .codon-controls-bar,
+html[data-theme="dark"] .filter-pill,
+html[data-theme="dark"] .grid-header-col,
+html[data-theme="dark"] .grid-header-row,
+html[data-theme="dark"] .grid-cell-block,
+html[data-theme="dark"] .synonymous-pill,
+html[data-theme="dark"] .rna-track-wrapper,
+html[data-theme="dark"] .mut-notation-chip,
+html[data-theme="dark"] .align-blocks-container,
+html[data-theme="dark"] .align-scoring-bar,
+html[data-theme="dark"] .uc-pill,
+html[data-theme="dark"] .uc-side-card,
+html[data-theme="dark"] .uc-delta-card,
+html[data-theme="dark"] .workflow-quick-strip {
+  background: var(--studio-surface-alt) !important;
+  border-color: var(--studio-border) !important;
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] .hist-dest-select,
+html[data-theme="dark"] .facet-pill,
+html[data-theme="dark"] .base-pill,
+html[data-theme="dark"] .rna-codon-col,
+html[data-theme="dark"] .mut-codon-col,
+html[data-theme="dark"] .trace-step-btn,
+html[data-theme="dark"] .uc-3d-box,
+html[data-theme="dark"] .quick-strip-btn,
+html[data-theme="dark"] .rna-input-textarea:focus {
+  background: var(--studio-surface) !important;
+  border-color: var(--studio-border-strong) !important;
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] .damage-pw-card:hover,
+html[data-theme="dark"] .provider-chip:hover,
+html[data-theme="dark"] .trace-bar,
+html[data-theme="dark"] .trace-handoff-btn {
+  background: rgba(30, 58, 138, 0.24) !important;
+  border-color: rgba(96, 165, 250, 0.36) !important;
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] .mut-codon-col.aa-changed {
+  background: rgba(153, 27, 27, 0.26) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+}
+html[data-theme="dark"] .mut-codon-col.is-ambiguous {
+  background: var(--studio-surface-muted) !important;
+}
+html[data-theme="dark"] .chem-nonpolar_aliphatic {
+  background: #1e293b !important;
+  color: var(--text-primary) !important;
+}
+
+/* 2. Databases 2x2 grid polish at 1280px (no wrapping badges, no crushed inputs) */
+.db-box-header {
+  align-items: center;
+}
+.db-box-header .prov-badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.db-fetch-row {
+  flex-wrap: nowrap;
+}
+.db-fetch-row input[type="text"] {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .db-fetch-row {
+    flex-wrap: wrap;
+  }
+  .db-fetch-row input[type="text"] {
+    flex: 1 1 100%;
+  }
+}
+
+/* 3. Toast notification placement: bottom-right so topbar controls stay unobstructed */
+.sutra-toast-container {
+  top: auto !important;
+  bottom: 20px !important;
+  right: 20px !important;
+}
+@media (max-width: 520px) {
+  .sutra-toast-container {
+    bottom: 12px !important;
+    right: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+}
+
+/* 4. <=720px Hero 3D Helix stacked cleanly below headline, Smart Start & CTAs */
+@media (max-width: 720px) {
+  .studio-hero {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    padding: 18px 16px !important;
+    min-height: auto !important;
+  }
+  .studio-hero-content {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  #sutraHeroCanvas {
+    position: relative !important;
+    inset: auto !important;
+    grid-row: 2;
+    grid-column: 1;
+    width: 100% !important;
+    height: 240px !important;
+    min-height: 240px !important;
+    display: block !important;
+    background: transparent !important;
+    z-index: 2 !important;
+    border-radius: 14px;
+  }
+  .studio-hero-gfx {
+    display: flex !important;
+    position: relative !important;
+    grid-row: 2;
+    grid-column: 1;
+    width: 100% !important;
+    height: 240px !important;
+    min-height: 240px !important;
+    z-index: 1 !important;
+    border-radius: 14px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 42%, #132544 0%, var(--hero-viewport-bg) 100%);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+  .studio-hud-caption {
+    grid-row: 3;
+    grid-column: 1;
+    position: static !important;
+    text-align: center;
+    text-shadow: none !important;
+    color: var(--hero-subtitle) !important;
+    margin: 0 !important;
+  }
+  .studio-hero-hud-wrap {
+    grid-row: 4;
+    grid-column: 1;
+    position: static !important;
+    align-items: center !important;
+  }
+  .studio-hero-hud-wrap .studio-hero-hud {
+    justify-content: center;
+  }
+}

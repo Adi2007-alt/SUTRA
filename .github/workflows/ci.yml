@@ -9,6 +9,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg
     strategy:
       fail-fast: false
       matrix:
@@ -34,10 +36,12 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run pytest suite
-        run: pytest tests/ -v
+        run: python -m pytest tests/ -v
 
       - name: Check frontend JavaScript syntax
-        run: node --check frontend/app.js
+        run: |
+          node --check frontend/app.js
+          node --check frontend/ui_gfx.js
 
       - name: Run SŪTRA static & architecture integrity audit
         run: python scripts/audit_sutra.py

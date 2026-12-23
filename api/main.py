@@ -22,7 +22,7 @@ from typing import Any, Optional
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -186,6 +186,13 @@ def _sanitize_upload_filename(filename: Optional[str], fallback: str = "upload")
     return base[:120] if base else fallback
 
 
+def _sanitize_fasta_error(exc: Exception, tmp_path: Path, upload_filename: Optional[str]) -> str:
+    """Replace server temp paths in FASTA parse errors with sanitized upload filename."""
+    safe_name = _sanitize_upload_filename(upload_filename, fallback="uploaded file")
+    msg = str(exc).replace(str(tmp_path), safe_name)
+    return re.sub(r"/tmp/[^\s,;)]+", safe_name, msg)
+
+
 async def _read_upload_bounded(upload: UploadFile, max_bytes: Optional[int] = None) -> bytes:
     """Read an uploaded file up to max_bytes, raising HTTP 413 if exceeded."""
     limit = MAX_UPLOAD_BYTES if max_bytes is None else max_bytes
@@ -256,6 +263,11 @@ _APP_SHELL_NO_CACHE_EXACT = frozenset({
     "/ui_gfx.js",
     "/app.js",
     "/sw.js",
+    "/manifest.json",
+    "/codon_data.json",
+    "/icon.svg",
+    "/icon-maskable.svg",
+    "/favicon.ico",
 })
 
 
@@ -500,7 +512,10 @@ async def analyze_fasta(file: UploadFile = File(...)) -> dict:
         try:
             sequences = read_fasta(tmp_path)
         except FastaParseError as exc:
-            raise HTTPException(status_code=400, detail=f"FASTA parse error: {exc}")
+            raise HTTPException(
+                status_code=400,
+                detail=f"FASTA parse error: {_sanitize_fasta_error(exc, tmp_path, file.filename)}",
+            )
 
         validation = validate_sequences(sequences)
         if validation.has_errors():
@@ -543,7 +558,10 @@ async def analyze_fasta_detail(file: UploadFile = File(...), sequence_id: str = 
         try:
             sequences = read_fasta(tmp_path)
         except FastaParseError as exc:
-            raise HTTPException(status_code=400, detail=f"FASTA parse error: {exc}")
+            raise HTTPException(
+                status_code=400,
+                detail=f"FASTA parse error: {_sanitize_fasta_error(exc, tmp_path, file.filename)}",
+            )
 
         if sequence_id:
             matching = [s for s in sequences if s.id == sequence_id]
@@ -639,7 +657,10 @@ async def compare_sequences_endpoint(
         try:
             sequences_a = read_fasta(tmp_path_a)
         except FastaParseError as exc:
-            raise HTTPException(status_code=400, detail=f"FASTA parse error in file_a: {exc}")
+            raise HTTPException(
+                status_code=400,
+                detail=f"FASTA parse error in file_a: {_sanitize_fasta_error(exc, tmp_path_a, file_a.filename)}",
+            )
 
         if file_b is not None and file_b.filename:
             # Mode 1: two separate files
@@ -650,7 +671,10 @@ async def compare_sequences_endpoint(
             try:
                 sequences_b = read_fasta(tmp_path_b)
             except FastaParseError as exc:
-                raise HTTPException(status_code=400, detail=f"FASTA parse error in file_b: {exc}")
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"FASTA parse error in file_b: {_sanitize_fasta_error(exc, tmp_path_b, file_b.filename)}",
+                )
 
             seq_a = sequences_a[0]
             seq_b = sequences_b[0]
@@ -959,7 +983,10 @@ async def transcribe_rna_endpoint(
             try:
                 sequences = read_fasta(tmp_path)
             except FastaParseError as exc:
-                raise HTTPException(status_code=400, detail=f"FASTA parse error: {exc}")
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"FASTA parse error: {_sanitize_fasta_error(exc, tmp_path, file.filename)}",
+                )
 
             if sequence_id:
                 matching = [s for s in sequences if s.id == sequence_id]
@@ -1064,7 +1091,10 @@ async def analyze_mutation_endpoint(
             try:
                 seqs = read_fasta(tpath)
             except FastaParseError as exc:
-                raise HTTPException(status_code=400, detail=f"FASTA parse error in {label}: {exc}")
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"FASTA parse error in {label}: {_sanitize_fasta_error(exc, tpath, upload.filename)}",
+                )
             if desired_id:
                 match = [s for s in seqs if s.id == desired_id]
                 if not match:
@@ -1208,7 +1238,10 @@ async def analyze_protein_endpoint(
             try:
                 sequences = read_fasta(tmp_path)
             except FastaParseError as exc:
-                raise HTTPException(status_code=400, detail=f"FASTA parse error: {exc}")
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"FASTA parse error: {_sanitize_fasta_error(exc, tmp_path, file.filename)}",
+                )
 
             if sequence_id:
                 matching = [s for s in sequences if s.id == sequence_id]
@@ -1319,7 +1352,10 @@ async def align_sequences_endpoint(
             try:
                 return read_fasta(tpath)
             except FastaParseError as exc:
-                raise HTTPException(status_code=400, detail=f"FASTA parse error in {label}: {exc}")
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"FASTA parse error in {label}: {_sanitize_fasta_error(exc, tpath, upload.filename)}",
+                )
 
         if file_a is not None and file_a.filename:
             seqs_a = await _load_fasta(file_a, "file_a")
@@ -3814,8 +3850,21 @@ def learning_quiz_endpoint():
     return Response(content=_cached_learning_quiz_bytes(), media_type="application/json")
 
 
-# Mount static frontend files at root (index.html, app.js, sw.js, etc.)
+# Serve SVG favicon at /favicon.ico ahead of static mount to avoid 404
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon_endpoint() -> FileResponse:
+    """Serve frontend/icon.svg for browser /favicon.ico requests."""
+    return FileResponse(
+        path=str(frontend_path / "icon.svg"),
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+# Mount static frontend files at root (index.html, app.js, sw.js, etc.)
 if frontend_path.is_dir():
     app.mount("/", StaticFiles(directory=str(frontend_path), html=True), name="frontend")
 

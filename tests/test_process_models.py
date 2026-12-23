@@ -148,5 +148,6 @@ def test_api_process_endpoint_and_frontend_controls():
         "structProcessDots",
     ):
         assert f'id="{elem_id}"' in html, f"Missing process control {elem_id}"
-    assert "prefers-reduced-motion" in html
+    css = (ROOT / "frontend" / "styles.css").read_text(encoding="utf-8")
+    assert "prefers-reduced-motion" in css
     assert "CONCEPTUAL ANIMATION" in html

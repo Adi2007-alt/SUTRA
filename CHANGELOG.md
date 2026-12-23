@@ -3,6 +3,20 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.5.0] — 2026-12-23 (M-PRODUCT-POLISH-V150)
+
+### Added & Changed
+- **M-PRODUCT-POLISH-V150**:
+  - **Repo Trust & Hygiene Docs:** Added MIT `LICENSE` (`Copyright (c) 2026 SŪTRA Contributors`), `CONTRIBUTING.md`, `SECURITY.md`, and `docs/ARCHITECTURE.md` (including the Frontend Modularization Plan mapping `frontend/app.js` into future ES modules: `core`, `quickjump`, `labs`, `structure3d`, `omics`, `reports`). Added License & Documentation links to `README.md`.
+  - **Inline CSS Extraction & PWA Polish:** Extracted inline `<style>` from `frontend/index.html` into `frontend/styles.css` (linked via `<link rel="stylesheet" href="/styles.css">`, precached in `frontend/sw.js` -> `sutra-app-shell-v36`, gzip-compressed via `GZipMiddleware`). Polished `frontend/manifest.json` and added `frontend/icon-maskable.svg` alongside `frontend/icon.svg` so all referenced icons exist with zero 404s.
+  - **Light / Dark Theme Toggle:** Added header `#themeToggleBtn` persisting `sutra_theme` safely in `localStorage`, honoring `prefers-color-scheme` on first paint (zero FOUC), with high-contrast `[data-theme="dark"]` variables across cards, tables, modals, drawers, inputs, and Quick Jump.
+  - **Global Error Boundary & Offline Server Banner:** Added non-spammy, deduplicated `window` `error` / `unhandledrejection` handlers surfacing dismissible escaped error toasts (`escHtml()`), plus `#sutraOfflineBanner` triggered on `offline` events and unreachable `/api/v1/*` calls with Retry Health and `./scripts/start_sutra.sh` guidance.
+  - **60-Second Guided "Insulin Biological Thread" Tour:** Added dismissible 6-step stepper card (`#insulinTourCard`) on `#home` with progress bar (`localStorage`-persisted) linking directly to Insulin DNA (`NM_000207.3`), RNA & Splicing, UV Damage/Repair, Protein Explorer, `4INS` 3D Structure, and Pathway Story & Report Center.
+  - **Quick Jump Integration:** Added `"Toggle Light/Dark Theme"` and `"Start Guided Insulin Tour"` starter actions inside `Ctrl+K` Quick Jump.
+  - **Ambiguous-Codon Transparency:** Added `resolve_ambiguous_rna_codon()` and backwards-compatible `ambiguous_codons` / codon-track expansion metadata in `rna/translation.py` (e.g., `ATGGCNTACTGA` -> `GCN` expands to `GCA/GCC/GCG/GCU`, all encoding `A / Alanine`), preserving `protein_sequence = "MXY"`, plus `#rnaAmbiguousAlert` banner and codon-inspector details in the UI.
+  - **Readiness Endpoint:** Extended `GET /api/v1/health` (`Cache-Control: no-store`) to return `version`, `engine_packages: 16`, and live `sqlite_wal` status.
+  - Added `tests/test_v150_polish.py` and updated `tests/test_v141_quickjump.py` & `tests/test_process_models.py` for extracted `styles.css` (`533 passed, 1 warning`).
+
 ## [1.4.1] — 2026-12-22 (M-QUICKJUMP-UX-V141)
 
 ### Added & Fixed

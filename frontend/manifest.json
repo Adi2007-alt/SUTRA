@@ -1,7 +1,7 @@
-{ 
-  "name": "SUTRA - DNA Sequence Analysis",
-  "short_name": "SUTRA",
-  "description": "Interactive dashboard for the SUTRA computational biology engine. Requires a running SUTRA backend server for analysis.",
+{
+  "name": "SŪTRA — Unified Computational Biology Workbench",
+  "short_name": "SŪTRA",
+  "description": "Local-first computational biology workbench for sequence analysis, RNA, mutation, damage/repair, protein, 3D structures, pathways, and exploratory omics. Requires a running SŪTRA backend server for analysis.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f0f2f5",
@@ -10,7 +10,14 @@
     {
       "src": "icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }

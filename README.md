@@ -2,11 +2,11 @@
 
 **SŪTRA** (*A ZORO Project*) is a local-first, scientifically honest computational biology and bioinformatics platform combining sequence analysis, DNA damage & repair simulation, molecular bench tools (restriction digest, virtual gel, primers, genome track), protein/3D structure sync, pathways & knowledge graph, universal formats & Read QC, reproducible reporting, project archives, a full CLI, and a deterministic retrieval-grounded biology assistant.
 
-- **Release:** `v1.4.0`
-- **Service Worker Cache:** `sutra-app-shell-v34`
+- **Release:** `v1.5.0`
+- **Service Worker Cache:** `sutra-app-shell-v36`
 - **API Surface:** `113` `/api/v1/*` routes (all registered ahead of static mounts)
 - **Architecture:** `16` pure-Python engine packages with `0` web-framework imports (`fastapi`, `starlette`, `uvicorn` strictly isolated in `api/`)
-- **Verification:** `522 passed, 1 warning` (`pytest tests/`) + `node --check frontend/app.js` + `python scripts/audit_sutra.py`
+- **Verification:** `533 passed, 1 warning` (`pytest tests/`) + `node --check frontend/app.js` + `python scripts/audit_sutra.py`
 
 > **Scientific Honesty & Non-Clinical Notice:** SŪTRA explicitly tags results as `computed`, `database_retrieved`, `experimental`, `predicted`, `curated_educational`, `locally_edited`, `conceptual_animation`, `educational_simulation`, `conceptual_gel_estimate`, `lightweight_distance_tree`, or `heuristic`. It is **not** a clinical diagnostic device and does not claim pathogenicity, wet-lab binding specificity, full thermodynamic MD, or LLM-generated biological authority.
 
@@ -133,6 +133,17 @@ cat input.fasta | python main.py stats - --json
 - **Live browser visuals:** Static DOM/JS integrity and syntax are verified automatically (`scripts/audit_sutra.py` + `node --check`); headless browser screenshot checks require manual verification when Playwright is not installed.
 
 ---
+
+## License
+
+SŪTRA is released under the **MIT License** — see [LICENSE](LICENSE).
+
+## Documentation
+
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md) — 3-layer invariants and Frontend Modularization Plan
+- [SCIENTIFIC_METHODS.md](docs/SCIENTIFIC_METHODS.md) — formulas, genetic-code policies, and limitations
+- [ROADMAP.md](docs/ROADMAP.md) — completed and planned milestones
+- [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md)
 
 ## Verification Commands
 

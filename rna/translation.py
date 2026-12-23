@@ -20,6 +20,8 @@ DOCUMENTED POLICIES:
           preserve 1-to-1 codon-to-residue alignment.
 """
 
+from itertools import product
+
 from core.sequence import IUPAC_AMBIGUOUS_CODES
 from protein.codon_table import get_amino_acid_info, get_codon_info
 from protein.genetic_codes import get_genetic_code, get_genetic_code_label, translate_codon_with_table
@@ -27,6 +29,60 @@ from protein.translator import translate_codon
 from rna.sequence import VALID_RNA_CHARACTERS, normalize_rna_string
 
 GENETIC_CODE_LABEL = "NCBI Translation Table 1 (Standard)"
+
+_IUPAC_RNA_EXPANSION: dict[str, str] = {
+    "A": "A",
+    "C": "C",
+    "G": "G",
+    "U": "U",
+    "R": "AG",
+    "Y": "CU",
+    "S": "CG",
+    "W": "AU",
+    "K": "GU",
+    "M": "AC",
+    "B": "CGU",
+    "D": "AGU",
+    "H": "ACU",
+    "V": "ACG",
+    "N": "ACGU",
+}
+
+
+def resolve_ambiguous_rna_codon(codon: str, genetic_code: int = 1) -> dict:
+    """Expand an ambiguous IUPAC RNA codon into all possible unambiguous codons & AAs."""
+    cleaned = codon.upper().replace("T", "U")
+    pools = [_IUPAC_RNA_EXPANSION.get(b, b) for b in cleaned]
+    possible_codons = sorted("".join(chars) for chars in product(*pools))
+    aa_codes_set: set[str] = set()
+    for c in possible_codons:
+        aa_codes_set.add(translate_rna_codon(c, genetic_code=genetic_code))
+    possible_aas = sorted(aa_codes_set)
+    possible_names: list[str] = []
+    for code in possible_aas:
+        if code == "*":
+            possible_names.append("Stop")
+        else:
+            info = get_amino_acid_info(code)
+            possible_names.append(info["name"] if info and info.get("name") else code)
+
+    single = len(possible_aas) == 1
+    resolved_aa = possible_aas[0] if single else None
+    if single:
+        note = f"All {len(possible_codons)} IUPAC expansions encode {resolved_aa} ({possible_names[0]})."
+    else:
+        pairs = ", ".join(f"{c} ({n})" for c, n in zip(possible_aas, possible_names))
+        note = f"Ambiguous across {len(possible_codons)} possible codons: {pairs}."
+    return {
+        "rna_codon": cleaned,
+        "dna_codon": cleaned.replace("U", "T"),
+        "possible_codons": possible_codons,
+        "possible_amino_acids": possible_aas,
+        "possible_amino_acid_names": possible_names,
+        "resolves_to_single_aa": single,
+        "resolved_amino_acid": resolved_aa,
+        "note": note,
+    }
 
 
 def translate_rna_codon(codon: str, genetic_code: int = 1) -> str:
@@ -106,6 +162,7 @@ def translate_rna(
     stop_codon_index: int | None = None
     stop_codon: str | None = None
     ambiguous_codon_count = 0
+    ambiguous_codons: list[dict] = []
     codons_translated = 0
 
     for idx in range(complete_triplet_count):
@@ -115,6 +172,13 @@ def translate_rna(
 
         if any(b in IUPAC_AMBIGUOUS_CODES for b in codon):
             ambiguous_codon_count += 1
+            resolved = resolve_ambiguous_rna_codon(codon, genetic_code=genetic_code)
+            ambiguous_codons.append({
+                "codon_index": idx + 1,
+                "nt_start": offset + idx * 3 + 1,
+                "nt_end": offset + idx * 3 + 3,
+                **resolved,
+            })
 
         if aa == "*":
             if not terminated_at_stop:
@@ -145,6 +209,7 @@ def translate_rna(
         "stop_codon_index": stop_codon_index,
         "stop_codon": stop_codon,
         "ambiguous_codon_count": ambiguous_codon_count,
+        "ambiguous_codons": ambiguous_codons,
         "include_stop": include_stop,
         "stop_at_first_stop": stop_at_first_stop,
         "genetic_code_id": genetic_code,
@@ -188,10 +253,25 @@ def align_central_dogma_codons(
         rna_codon = rna_clean[pos:pos + 3]
         is_ambiguous = any(b in IUPAC_AMBIGUOUS_CODES for b in rna_codon)
 
+        possible_codons: list[str] | None = None
+        possible_amino_acids: list[str] | None = None
+        possible_amino_acid_names: list[str] | None = None
+        resolves_to_single_aa = False
+        resolved_amino_acid: str | None = None
+
         if is_ambiguous:
+            resolved = resolve_ambiguous_rna_codon(rna_codon, genetic_code=genetic_code)
+            possible_codons = resolved["possible_codons"]
+            possible_amino_acids = resolved["possible_amino_acids"]
+            possible_amino_acid_names = resolved["possible_amino_acid_names"]
+            resolves_to_single_aa = resolved["resolves_to_single_aa"]
+            resolved_amino_acid = resolved["resolved_amino_acid"]
             aa_code = "X"
             aa_code3 = "Unk"
-            aa_name = "Unknown (ambiguous codon)"
+            if resolves_to_single_aa and resolved_amino_acid:
+                aa_name = f"Ambiguous (possible: {resolved_amino_acid} / {possible_amino_acid_names[0]})"
+            else:
+                aa_name = f"Ambiguous (possible: {', '.join(possible_amino_acids)})"
             chem_group = "ambiguous"
             chem_label = "Ambiguous IUPAC Base"
             is_start = False
@@ -265,6 +345,11 @@ def align_central_dogma_codons(
             "stop_name": stop_name,
             "degeneracy": degeneracy,
             "is_ambiguous": is_ambiguous,
+            "possible_codons": possible_codons,
+            "possible_amino_acids": possible_amino_acids,
+            "possible_amino_acid_names": possible_amino_acid_names,
+            "resolves_to_single_aa": resolves_to_single_aa,
+            "resolved_amino_acid": resolved_amino_acid,
             "beyond_stop": beyond_stop,
         })
 

@@ -12,6 +12,7 @@ import math
 import os
 import re
 import shutil
+import sqlite3
 import tempfile
 import time
 from functools import lru_cache
@@ -237,6 +238,7 @@ _IMMUTABLE_CACHE_PREFIXES = (
     "/api/v1/structure/process/",
 )
 _NO_STORE_PREFIXES = (
+    "/api/v1/health",
     "/api/v1/history",
     "/api/v1/library",
     "/api/v1/projects",
@@ -442,10 +444,27 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(_PerfAndCacheHeadersMiddleware)
 
 
+def _check_sqlite_wal() -> bool:
+    """Return True when the default SQLite store is operating in WAL journal mode."""
+    try:
+        db_path = _db_store.get_default_store().db_path
+        with sqlite3.connect(str(db_path), timeout=2.0) as conn:
+            mode = conn.execute("PRAGMA journal_mode;").fetchone()
+        return bool(mode and str(mode[0]).lower() == "wal")
+    except Exception:
+        return False
+
+
 @app.get("/api/v1/health")
 def health_check() -> dict:
-    """Simple endpoint to confirm the API is running."""
-    return {"status": "ok", "service": "SUTRA API"}
+    """Lightweight readiness endpoint confirming API, version, engines, and SQLite WAL."""
+    return {
+        "status": "ok",
+        "service": "SUTRA API",
+        "version": SUTRA_VERSION,
+        "engine_packages": 16,
+        "sqlite_wal": _check_sqlite_wal(),
+    }
 
 
 @app.post("/api/v1/analyze")

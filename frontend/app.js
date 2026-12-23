@@ -81,9 +81,15 @@
       try {
         resp = await fetch(url);
       } catch (netErr) {
+        if (typeof window.__sutraShowOfflineBanner === "function") {
+          window.__sutraShowOfflineBanner(`Cannot reach SŪTRA's local server (${API_URL || window.location.origin}). Run ./scripts/start_sutra.sh if it stopped, then retry.`);
+        }
         const err = new Error(formatApiError(netErr, API_URL));
         err.isOffline = true;
         throw err;
+      }
+      if (typeof window.__sutraHideOfflineBanner === "function") {
+        window.__sutraHideOfflineBanner();
       }
       if (!resp.ok) {
         const errData = await safeParseJson(resp);
@@ -117,16 +123,17 @@
     el.innerHTML = `<span class="sutra-inline-spinner" aria-hidden="true"></span>${escHtml(label)}`;
   }
 
-  function showToast(message, chips = [], durationMs = 7500) {
+  function showToast(message, chips = [], durationMs = 7500, isError = false) {
     const container = document.getElementById("sutraToastContainer");
     if (!container) return;
     const toast = document.createElement("div");
-    toast.className = "sutra-toast";
+    toast.className = isError ? "sutra-toast is-error" : "sutra-toast";
+    if (isError) toast.setAttribute("role", "alert");
     const row = document.createElement("div");
     row.style.cssText = "display:flex; justify-content:space-between; align-items:flex-start; gap:8px;";
     const msgEl = document.createElement("div");
     msgEl.style.flex = "1";
-    msgEl.textContent = String(message || "");
+    msgEl.innerHTML = escHtml(String(message || ""));
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "sutra-toast-close";
@@ -2546,6 +2553,26 @@
       `;
     }
 
+    const ambAlert = document.getElementById("rnaAmbiguousAlert");
+    const ambList = Array.isArray(trans.ambiguous_codons) ? trans.ambiguous_codons : [];
+    const ambCodonCount = trans.ambiguous_codon_count || ambList.length || 0;
+    if (ambAlert) {
+      if (ambCodonCount > 0) {
+        const preview = ambList.slice(0, 6).map((ac) => {
+          const names = Array.isArray(ac.possible_amino_acid_names) ? ac.possible_amino_acid_names : [];
+          const aas = Array.isArray(ac.possible_amino_acids) ? ac.possible_amino_acids : [];
+          const poss = aas.map((code, i) => `${code}${names[i] ? ` (${names[i]})` : ""}`).join(", ");
+          return `<strong>${escHtml(ac.rna_codon || "")}</strong> (codon #${escHtml(ac.codon_index)}, nt ${escHtml(ac.nt_start)}–${escHtml(ac.nt_end)}) → possible ${escHtml(poss || "X")}`;
+        }).join(" &middot; ");
+        const extra = ambList.length > 6 ? ` &middot; +${escHtml(ambList.length - 6)} more` : "";
+        ambAlert.style.display = "flex";
+        ambAlert.innerHTML = `<span class="ambiguous-codon-badge">Ambiguous codon detected</span><div><strong>${escHtml(ambCodonCount)}</strong> codon(s) contain IUPAC ambiguity codes and translate conservatively as <code>X</code>.${preview ? `<div style="margin-top:3px;">${preview}${extra}</div>` : ""}</div>`;
+      } else {
+        ambAlert.style.display = "none";
+        ambAlert.innerHTML = "";
+      }
+    }
+
     // RNA Base Composition Bar
     const std = stats.standard_base_counts || { A: 0, U: 0, G: 0, C: 0 };
     const totalLen = stats.length || 0;
@@ -2749,7 +2776,15 @@
 
     if (inspMeta) {
       const beyondNote = c.beyond_stop ? " • <em>After first stop codon (not translated under stop-at-first-stop policy)</em>" : "";
-      inspMeta.innerHTML = `<strong>Codon #${escHtml(c.codon_index)}</strong> &nbsp;|&nbsp; mRNA positions <strong>${escHtml(c.nt_start)}–${escHtml(c.nt_end)}</strong> (1-based inclusive) &nbsp;|&nbsp; Group: ${escHtml(c.chemical_group_label)} &nbsp;|&nbsp; Degeneracy: ${c.degeneracy ? `${escHtml(c.degeneracy)}-fold` : "N/A"}${beyondNote}`;
+      let ambDetail = "";
+      if (c.is_ambiguous && Array.isArray(c.possible_amino_acids) && c.possible_amino_acids.length) {
+        const names = Array.isArray(c.possible_amino_acid_names) ? c.possible_amino_acid_names : [];
+        const aaList = c.possible_amino_acids.map((code, i) => `${code}${names[i] ? ` / ${names[i]}` : ""}`).join(", ");
+        const codonList = Array.isArray(c.possible_codons) ? c.possible_codons.slice(0, 8).join(", ") : "";
+        const moreC = Array.isArray(c.possible_codons) && c.possible_codons.length > 8 ? ` (+${c.possible_codons.length - 8})` : "";
+        ambDetail = ` &nbsp;|&nbsp; <strong>Ambiguous codon detected:</strong> possible ${escHtml(aaList)}${codonList ? ` from [${escHtml(codonList + moreC)}]` : ""}`;
+      }
+      inspMeta.innerHTML = `<strong>Codon #${escHtml(c.codon_index)}</strong> &nbsp;|&nbsp; mRNA positions <strong>${escHtml(c.nt_start)}–${escHtml(c.nt_end)}</strong> (1-based inclusive) &nbsp;|&nbsp; Group: ${escHtml(c.chemical_group_label)} &nbsp;|&nbsp; Degeneracy: ${c.degeneracy ? `${escHtml(c.degeneracy)}-fold` : "N/A"}${ambDetail}${beyondNote}`;
     }
 
     if (rnaOpenInExplorerBtn) {
@@ -10546,6 +10581,28 @@
             document.getElementById("omicsLoadDemoBtn")?.click();
           },
         },
+        {
+          id: "qa-toggle-theme", icon: "THM", group: "Start Here / Quick Actions", tag: "UI",
+          label: "Toggle Light/Dark Theme",
+          subtitle: "Switch between Light and Dark contrast themes (saved locally)",
+          keywords: "theme dark light mode contrast appearance toggle",
+          run: () => {
+            if (typeof window.__sutraToggleTheme === "function") {
+              window.__sutraToggleTheme();
+            }
+          },
+        },
+        {
+          id: "qa-insulin-tour", icon: "TUR", group: "Start Here / Quick Actions", tag: "Tour",
+          label: "Start Guided Insulin Tour",
+          subtitle: "Open the 60-second 6-step Insulin Biological Thread tour on Home",
+          keywords: "guided tour walkthrough onboarding insulin start tutorial",
+          run: () => {
+            if (typeof window.__sutraStartInsulinTour === "function") {
+              window.__sutraStartInsulinTour();
+            }
+          },
+        },
       ];
 
       const cmdQueryChips = [
@@ -12239,6 +12296,237 @@
       // --- 3. Accessibility: Focus restore handled centrally in Quick Jump / Inspector listener ---
     }
     initV140Features();
+
+    // =====================================================================
+    // v1.5.0: Light/Dark Theme, Global Error Boundary, Offline Banner,
+    //         and 60-Second Guided Insulin Biological Thread Tour
+    // =====================================================================
+    function initV150Polish() {
+      // --- 1. Light / Dark Theme Toggle ---
+      const THEME_STORAGE_KEY = "sutra_theme";
+      const themeBtn = document.getElementById("themeToggleBtn");
+      const themeIcon = document.getElementById("themeToggleIcon");
+      const themeLabel = document.getElementById("themeToggleLabel");
+
+      function getCurrentTheme() {
+        const attr = document.documentElement.getAttribute("data-theme");
+        if (attr === "dark" || attr === "light") return attr;
+        try {
+          const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+          if (saved === "dark" || saved === "light") return saved;
+        } catch (_) {}
+        return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)
+          ? "dark"
+          : "light";
+      }
+
+      function applyTheme(theme, persist = false) {
+        const chosen = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", chosen);
+        if (themeBtn) {
+          themeBtn.setAttribute("aria-pressed", chosen === "dark" ? "true" : "false");
+          themeBtn.setAttribute(
+            "aria-label",
+            chosen === "dark" ? "Switch to Light theme" : "Switch to Dark theme"
+          );
+        }
+        if (themeIcon) themeIcon.textContent = chosen === "dark" ? "\u2600" : "\u263E";
+        if (themeLabel) themeLabel.textContent = chosen === "dark" ? "Light" : "Dark";
+        if (persist) {
+          try {
+            window.localStorage.setItem(THEME_STORAGE_KEY, chosen);
+          } catch (_) {}
+        }
+      }
+
+      function toggleTheme() {
+        const next = getCurrentTheme() === "dark" ? "light" : "dark";
+        applyTheme(next, true);
+        showToast(`Switched to ${next === "dark" ? "Dark" : "Light"} theme.`, [], 2500);
+      }
+
+      applyTheme(getCurrentTheme(), false);
+      themeBtn?.addEventListener("click", toggleTheme);
+      window.__sutraToggleTheme = toggleTheme;
+
+      // --- 2. Offline / Local Server Unreachable Banner ---
+      const offlineBanner = document.getElementById("sutraOfflineBanner");
+      const offlineText = document.getElementById("sutraOfflineBannerText");
+      const offlineRetryBtn = document.getElementById("sutraOfflineRetryBtn");
+      const offlineDismissBtn = document.getElementById("sutraOfflineDismissBtn");
+      let offlineDismissedForCycle = false;
+
+      function showOfflineBanner(customMsg) {
+        if (!offlineBanner || offlineDismissedForCycle) return;
+        if (offlineText && customMsg) {
+          offlineText.innerHTML = `<strong>Server unreachable / offline:</strong> ${escHtml(customMsg)}`;
+        }
+        offlineBanner.style.display = "block";
+      }
+
+      function hideOfflineBanner() {
+        offlineDismissedForCycle = false;
+        if (offlineBanner) offlineBanner.style.display = "none";
+      }
+
+      window.__sutraShowOfflineBanner = showOfflineBanner;
+      window.__sutraHideOfflineBanner = hideOfflineBanner;
+
+      offlineDismissBtn?.addEventListener("click", () => {
+        offlineDismissedForCycle = true;
+        if (offlineBanner) offlineBanner.style.display = "none";
+      });
+
+      offlineRetryBtn?.addEventListener("click", async () => {
+        offlineDismissedForCycle = false;
+        try {
+          const r = await fetch(`${API_URL}/api/v1/health`, { cache: "no-store" });
+          if (r.ok) {
+            hideOfflineBanner();
+            showToast("SŪTRA local server is reachable again.", [], 3000);
+          } else {
+            showOfflineBanner(`Health check returned HTTP ${r.status}. Run ./scripts/start_sutra.sh if needed.`);
+          }
+        } catch (_) {
+          showOfflineBanner("Still unreachable. Run ./scripts/start_sutra.sh to start the local SŪTRA server, then retry.");
+        }
+      });
+
+      window.addEventListener("offline", () => {
+        offlineDismissedForCycle = false;
+        showOfflineBanner("Your browser is offline. Cached UI shell remains available, while live analysis requires the local server (./scripts/start_sutra.sh).");
+      });
+      window.addEventListener("online", () => {
+        hideOfflineBanner();
+      });
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        showOfflineBanner("Your browser is offline. Cached UI shell remains available, while live analysis requires the local server (./scripts/start_sutra.sh).");
+      }
+
+      // --- 3. Global Error Boundary (non-spammy, escaped error toasts) ---
+      let lastErrorMsg = "";
+      let lastErrorAt = 0;
+
+      function surfaceGlobalError(label, rawErr) {
+        const msg = (rawErr && (rawErr.message || String(rawErr))) || "";
+        if (!msg || /ResizeObserver loop/i.test(msg)) return;
+        const clean = `${label}: ${msg}`.slice(0, 220);
+        const now = Date.now();
+        if (clean === lastErrorMsg && now - lastErrorAt < 4000) return;
+        lastErrorMsg = clean;
+        lastErrorAt = now;
+        showToast(clean, [], 9000, true);
+      }
+
+      window.addEventListener("error", (errEvt) => {
+        surfaceGlobalError("Unexpected UI error", errEvt.error || errEvt.message);
+      });
+      window.addEventListener("unhandledrejection", (rejEvt) => {
+        const reason = rejEvt.reason;
+        if (reason && reason.name === "AbortError") return;
+        surfaceGlobalError("Unhandled async error", reason);
+      });
+
+      // --- 4. 60-Second Guided "Insulin Biological Thread" Tour Card ---
+      const TOUR_KEY = "sutra_insulin_tour_v1";
+      const tourCard = document.getElementById("insulinTourCard");
+      const tourFill = document.getElementById("insulinTourProgressFill");
+      const tourLabel = document.getElementById("insulinTourProgressLabel");
+      const tourResetBtn = document.getElementById("insulinTourResetBtn");
+      const tourDismissBtn = document.getElementById("insulinTourDismissBtn");
+      let tourState = { done: [], dismissed: false };
+
+      try {
+        const raw = window.localStorage.getItem(TOUR_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.done)) {
+            tourState = { done: parsed.done, dismissed: !!parsed.dismissed };
+          }
+        }
+      } catch (_) {}
+
+      function saveTourState() {
+        try {
+          window.localStorage.setItem(TOUR_KEY, JSON.stringify(tourState));
+        } catch (_) {}
+      }
+
+      function renderTourState() {
+        if (!tourCard) return;
+        tourCard.style.display = tourState.dismissed ? "none" : "block";
+        const doneSet = new Set(tourState.done);
+        const pct = Math.round((doneSet.size / 6) * 100);
+        if (tourFill) tourFill.style.width = `${pct}%`;
+        if (tourLabel) tourLabel.textContent = `${doneSet.size} / 6 done`;
+        tourCard.querySelectorAll("[data-tour-step]").forEach((btn) => {
+          const stepNum = Number(btn.getAttribute("data-tour-step"));
+          btn.classList.toggle("is-done", doneSet.has(stepNum));
+          btn.classList.toggle("is-current", !doneSet.has(stepNum) && stepNum === (doneSet.size + 1));
+        });
+      }
+
+      function runTourStep(stepNum) {
+        if (!tourState.done.includes(stepNum)) {
+          tourState.done.push(stepNum);
+          saveTourState();
+          renderTourState();
+        }
+        if (stepNum === 1) {
+          switchView("databases");
+          const el = document.getElementById("dbNcbiInput");
+          if (el) el.value = "NM_000207.3";
+          document.getElementById("dbNcbiFetchBtn")?.click();
+        } else if (stepNum === 2) {
+          switchView("rna");
+          const sub = document.querySelector('#rnaSubNavBar [data-rna-sub="splicing"]');
+          if (sub) sub.click();
+        } else if (stepNum === 3) {
+          switchView("damage");
+          document.getElementById("dmgLoadInsulinBtn")?.click();
+          const tSel = document.getElementById("dmgTypeSelect");
+          if (tSel) tSel.value = "uv_pyrimidine_dimer";
+          document.getElementById("dmgRunBtn")?.click();
+        } else if (stepNum === 4) {
+          switchView("protein");
+        } else if (stepNum === 5) {
+          switchView("structure");
+          const b = document.querySelector('.struct-live-pdb-btn[data-pdb="4INS"]');
+          if (b) b.click();
+        } else if (stepNum === 6) {
+          switchView("reports");
+          const sub = document.querySelector('#repSubNavBar [data-rep-sub="center"]');
+          if (sub) sub.click();
+          document.getElementById("repLoadBundleBtn")?.click();
+        }
+      }
+
+      if (tourCard) {
+        tourCard.querySelectorAll("[data-tour-step]").forEach((btn) => {
+          btn.addEventListener("click", () => runTourStep(Number(btn.getAttribute("data-tour-step"))));
+        });
+      }
+      tourResetBtn?.addEventListener("click", () => {
+        tourState = { done: [], dismissed: false };
+        saveTourState();
+        renderTourState();
+      });
+      tourDismissBtn?.addEventListener("click", () => {
+        tourState.dismissed = true;
+        saveTourState();
+        renderTourState();
+      });
+      renderTourState();
+
+      window.__sutraStartInsulinTour = () => {
+        tourState.dismissed = false;
+        saveTourState();
+        renderTourState();
+        switchView("home");
+        tourCard?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
+    }
+    initV150Polish();
 
     // 2. Reference catalogs are lazy-loaded & cached on demand when tabs open
     // (Codons, Biology, Pathways, Databases, ncRNA).

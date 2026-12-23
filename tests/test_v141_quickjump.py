@@ -15,9 +15,10 @@ METHODS_DOC = ROOT / "docs" / "SCIENTIFIC_METHODS.md"
 
 
 def test_version_and_sw_bumped_to_v141_v35():
-    assert SUTRA_VERSION == "1.4.1"
+    assert tuple(int(x) for x in SUTRA_VERSION.split(".")) >= (1, 4, 1)
     sw = SW_PATH.read_text(encoding="utf-8")
-    assert 'CACHE_NAME = "sutra-app-shell-v35"' in sw
+    m = re.search(r'CACHE_NAME\s*=\s*"sutra-app-shell-v(\d+)"', sw)
+    assert m and int(m.group(1)) >= 35
 
 
 def test_quickjump_dom_elements_and_footer_hints():
@@ -39,8 +40,10 @@ def test_quickjump_dom_elements_and_footer_hints():
     assert "Ctrl+K" in html
     assert "Navigate" in html and "Enter Open" in html and "Esc Close" in html
     # Responsive mobile media query for narrow viewports (e.g. 390px)
-    assert "@media (max-width: 520px)" in html
-    assert "@media (max-height: 760px)" in html
+    css = (ROOT / "frontend" / "styles.css").read_text(encoding="utf-8")
+    assert 'href="/styles.css"' in html
+    assert "@media (max-width: 520px)" in css
+    assert "@media (max-height: 760px)" in css
 
 
 def test_quickjump_grouped_empty_state_and_starter_actions():

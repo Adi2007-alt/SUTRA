@@ -365,6 +365,13 @@ Every new engine module needs, before merge:
 - [DONE] **v1.7.1 (`M-SW-CACHEBUST-FIX`)**: Network-first app-shell Service Worker (`ignoreSearch: true`), `Cache-Control: no-cache` on app shell + `/sw.js`, `?v=` query busting, native `hidden` overlay fail-safes & bounded `#sutraSplash` SVG.
 - [DONE] **v1.7.2 (`M-HERO-CONTRAST-TYPE-FIX-V170`)**: Removed legacy `canvas { background: white; }` root cause painting over Dark-mode `.studio-hero`, added cohesive Dark (`#0b1224`→`#101b36`) & Light (`#f8fbff`→`#eef6ff` + dark helix viewport) Hero palettes, centered 3D helix in `.studio-hero-gfx`, reordered eyebrow to `Biotech Studio · v1.7.2 · A ZORO Project`, compacted Hero/Home vertical spacing, visually hid redundant sidebar filter pills while preserving DOM/IDs, added thin dark-aware scrollbars, polished single-row top bar (`Reset` + palette icon), added legacy dark-surface overrides, bumped SW to `v40`, and added `tests/test_v170_contrast_cache.py` (`549 passed, 1 warning`).
 
+## Completed in v1.8.0 (M-DECLUTTER-IA-LAYOUT-V180)
+
+- [DONE] **Slim Single-Row Top Bar & Consolidated `⋯` Tools Menu**: Balanced 3-zone `56px` header (`brand/page title` | centered `Quick Jump · Ctrl+K` | health dot, `Learning | Research`, theme icon, `⋯` Tools menu carrying native `hidden` and housing Studio Look, Presentation Mode, Active Context, Inspector, Shortcuts, Reset).
+- [DONE] **Quiet Sidebar Footer & Whisper-Thin Thread Bar**: Hairline group dividers, single-line `v1.8.0 · Offline-First · About` footer popover (`16` engines, `113` API endpoints, `MIT License`), slim `32px` `#biologicalThreadBar` hidden on `#home`.
+- [DONE] **4-Zone `#home` Dashboard & Tabbed Showcase**: Compact Hero with inline Smart Start bar + corner 3D Helix `Controls` toggle, unified `#sutraHomeShowcaseTabs` card (`Specimens`, `Codon & Dogma`, `Scale of Life`, `60s Tour`), minimal 4-tile status strip, and 2-column bottom utility row (`Drop Any File` + `Recent Activity`).
+- [DONE] **Flattened Workspace Elevation & Collapsed Caveats**: 3-level hierarchy (Canvas → Card → borderless Inner Surface), `1380px` container width, collapsed semantic `.sutra-method-drawer` caveat drawers, collapsed `#structContactsPanel` by default, SW `v41`, `?v=1.8.0` cache busting, and `tests/test_v180_declutter.py` (`554 passed, 1 warning`).
+
 ## Post-v1.0.0 Future Directions (Non-Goals for v1.0.0)
 
 - Optional `pysam`/htslib adapter for binary BAM/CRAM decoding.

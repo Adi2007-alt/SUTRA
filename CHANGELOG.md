@@ -3,6 +3,19 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.8.0] — 2026-12-23 (M-DECLUTTER-IA-LAYOUT-V180)
+
+### Changed & Polished
+- **Slim Single-Row Top Bar & Consolidated Tools Menu (`frontend/index.html`, `frontend/ui_gfx.js`, `frontend/styles.css`):** Refactored `.studio-topbar` to a balanced 3-zone `56px` layout: brand + active page title left, centered `Quick Jump · Ctrl+K` pill, and right-aligned health dot (no bulky text badge), compact `Learning | Research` toggle, Sun/Moon icon, and one consolidated **`⋯` Tools / Workspace Menu** (`#topbarToolsMenu`, native `hidden`) grouping Studio Look, Presentation Mode (`P`), Active Context / Universal Inspector, Keyboard Shortcuts (`?`), and Reset Workspace while keeping all original DOM IDs intact.
+- **Quiet Sidebar Footer & Whisper-Thin Biological Thread Bar:** Added subtle hairline dividers between sidebar groups and a single-line footer (`v1.8.0 · Offline-First · About`) opening `#sidebarAboutPopover` (`16` engines, `113` API endpoints, `MIT License`, capabilities shortcut). Styled `#biologicalThreadBar` as a slim `32px` border-bottom rail and hid it on `#home` (`body[data-active-view="home"] #biologicalThreadBar`).
+- **Home Decluttered into 4 Calm, Harmonious Zones:**
+  1. **Unified Hero Card** — Simplified eyebrow (`Biotech Studio · A ZORO Project`), 1-line subtitle, inline **Smart Start** input bar (`Launch`), 2 clean CTAs (`Analyze Data`, `Explore Biology`), visually hidden dev chips & duplicate Hero buttons, and corner `Controls` toggle (`#heroHudToggleBtn`) for the transparent 3D Hero Helix canvas.
+  2. **Tabbed Interactive Studio Showcase (`#sutraHomeShowcaseTabs`)** — Consolidated competing Home bands into 4 segmented tabs (`Specimens` default visible; `Codon & Dogma`, `Scale of Life`, and `60s Tour` natively `hidden` until selected, persisted in `localStorage`).
+  3. **Minimal 4-Tile Status Row** — `Active Sequence` | `3D Structure` | `Projects` | `Saved Fetches` (redundant `Server Status` tile visually hidden with IDs intact).
+  4. **2-Column Bottom Utility Row** — Compact `Drop Any File` card left + combined `Recent Activity` (`Projects` & `Recent Fetches`) right. Legacy duplicate 8-card `.home-grid` and 3-card `.studio-starter-grid` stay visually hidden with DOM IDs preserved.
+- **Flattened Workspace Nesting & Collapsed Caveats:** Established a 3-level elevation hierarchy (Canvas → Card → borderless Inner Subtle Surface), consistent `1380px` max-width & `24px`/`16px` rhythm, hid redundant `.workflow-quick-strip` strips, collapsed `#compareDisclaimer`, `#alignDisclaimer`, RNA `scientific-disclaimer`, `#mutDisclaimerBox`, and Omics warning banner into semantic `<details class="sutra-method-drawer">` drawers (collapsed by default with compact status pills), and collapsed `#structContactsPanel` by default for a viewer-first 3D workspace.
+- **Version, SW Cache & Tests:** Bumped `core/version.py` → `1.8.0`, `frontend/sw.js` → `sutra-app-shell-v41`, `?v=1.8.0` query strings in `frontend/index.html`, updated the single eyebrow version check in `tests/test_v170_contrast_cache.py`, and added `tests/test_v180_declutter.py` (`554 passed, 1 warning`, `styles.css` braces `1341/1341`).
+
 ## [1.7.2] — 2026-12-23 (M-HERO-CONTRAST-TYPE-FIX-V170)
 
 ### Fixed & Polished

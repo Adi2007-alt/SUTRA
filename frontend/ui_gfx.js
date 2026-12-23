@@ -463,6 +463,65 @@
 
     const lookBtn = document.getElementById("studioLookBtn");
     const pop = document.getElementById("studioLookPopover");
+    const toolsBtn = document.getElementById("topbarToolsMenuBtn");
+    const toolsMenu = document.getElementById("topbarToolsMenu");
+    const aboutBtn = document.getElementById("sidebarAboutBtn");
+    const aboutPop = document.getElementById("sidebarAboutPopover");
+
+    function closeToolsMenu() {
+      if (toolsMenu && !toolsMenu.hidden) {
+        toolsMenu.hidden = true;
+        toolsMenu.classList.remove("open");
+        toolsBtn?.setAttribute("aria-expanded", "false");
+      }
+      if (pop && pop.classList.contains("open")) {
+        pop.classList.remove("open");
+        pop.hidden = true;
+        lookBtn?.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    function closeAboutPopover() {
+      if (aboutPop && !aboutPop.hidden) {
+        aboutPop.hidden = true;
+        aboutBtn?.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    if (toolsBtn && toolsMenu) {
+      toolsBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        closeAboutPopover();
+        const open = toolsMenu.hidden;
+        toolsMenu.hidden = !open;
+        toolsMenu.classList.toggle("open", open);
+        toolsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        if (!open && pop) {
+          pop.classList.remove("open");
+          pop.hidden = true;
+          lookBtn?.setAttribute("aria-expanded", "false");
+        }
+      });
+      ["presentationModeBtn", "openInspectorBtn", "shortcutsModalBtn", "resetWorkspaceBtn", "topbarContextPill"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("click", () => closeToolsMenu());
+      });
+    }
+
+    if (aboutBtn && aboutPop) {
+      aboutBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        closeToolsMenu();
+        const open = aboutPop.hidden;
+        aboutPop.hidden = !open;
+        aboutBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.getElementById("sidebarAboutCapBtn")?.addEventListener("click", () => {
+        closeAboutPopover();
+        goView("reports");
+        window.setTimeout(() => document.querySelector('#repSubNavBar [data-rep-sub="stats"]')?.click(), 60);
+      });
+    }
+
     if (lookBtn && pop) {
       lookBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -471,14 +530,20 @@
         lookBtn.setAttribute("aria-expanded", open ? "true" : "false");
         syncThemeButtons();
       });
-      document.addEventListener("click", (ev) => {
-        if (pop.classList.contains("open") && !pop.contains(ev.target) && ev.target !== lookBtn) {
-          pop.classList.remove("open");
-          pop.hidden = true;
-          lookBtn.setAttribute("aria-expanded", "false");
-        }
-      });
     }
+
+    document.addEventListener("click", (ev) => {
+      if (toolsMenu && !toolsMenu.hidden && !toolsMenu.contains(ev.target) && ev.target !== toolsBtn) {
+        closeToolsMenu();
+      } else if (pop && pop.classList.contains("open") && !pop.contains(ev.target) && ev.target !== lookBtn && (!toolsMenu || !toolsMenu.contains(ev.target))) {
+        pop.classList.remove("open");
+        pop.hidden = true;
+        lookBtn?.setAttribute("aria-expanded", "false");
+      }
+      if (aboutPop && !aboutPop.hidden && !aboutPop.contains(ev.target) && ev.target !== aboutBtn) {
+        closeAboutPopover();
+      }
+    });
 
     document.querySelectorAll("[data-set-accent]").forEach((b) => {
       b.addEventListener("click", () => applyAccent(b.getAttribute("data-set-accent"), true));
@@ -585,6 +650,19 @@
           pop.classList.remove("open");
           pop.hidden = true;
           document.getElementById("studioLookBtn")?.setAttribute("aria-expanded", "false");
+          return;
+        }
+        const toolsMenu = document.getElementById("topbarToolsMenu");
+        if (toolsMenu && !toolsMenu.hidden) {
+          toolsMenu.hidden = true;
+          toolsMenu.classList.remove("open");
+          document.getElementById("topbarToolsMenuBtn")?.setAttribute("aria-expanded", "false");
+          return;
+        }
+        const aboutPop = document.getElementById("sidebarAboutPopover");
+        if (aboutPop && !aboutPop.hidden) {
+          aboutPop.hidden = true;
+          document.getElementById("sidebarAboutBtn")?.setAttribute("aria-expanded", "false");
           return;
         }
         const scModal = document.getElementById("sutraShortcutsModal");
@@ -695,6 +773,7 @@
 
   function syncActiveChrome(viewName) {
     const activeView = viewName || "analysis";
+    document.body.setAttribute("data-active-view", activeView);
     const crumb = document.getElementById("topbarActiveSection");
     if (crumb) crumb.textContent = VIEW_LABELS[activeView] || "Workspace";
     const pLabel = document.getElementById("presentationSectionLabel");
@@ -757,7 +836,7 @@
   /* ----------------------------------------------------------------------
    * Live Server Health Dot
    * ---------------------------------------------------------------------- */
-  let healthCache = { ok: null, version: "1.6.0", engines: 16 };
+  let healthCache = { ok: null, version: "1.8.0", engines: 16 };
 
   function renderHealthBadge(state, detail) {
     const pill = document.getElementById("topbarHealthBadge");
@@ -781,7 +860,7 @@
       const resp = await fetch("/api/v1/health", { cache: "no-store" });
       if (resp.ok) {
         const data = await resp.json();
-        healthCache = { ok: true, version: data.version || "1.6.0", engines: data.engine_packages || 16 };
+        healthCache = { ok: true, version: data.version || "1.8.0", engines: data.engine_packages || 16 };
         renderHealthBadge("ok", "Server Online · v" + healthCache.version + " · " + healthCache.engines + " engines");
         if (typeof window.__sutraHideOfflineBanner === "function") window.__sutraHideOfflineBanner();
         return true;
@@ -1186,6 +1265,20 @@
       });
       window.addEventListener("pointerup", () => { helixDragging = false; });
 
+      document.getElementById("heroHudToggleBtn")?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const wrap = ev.currentTarget.closest(".studio-hero-hud-wrap");
+        if (!wrap) return;
+        const open = wrap.classList.toggle("is-open");
+        ev.currentTarget.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.addEventListener("click", (ev) => {
+        const wrap = document.querySelector(".studio-hero-hud-wrap.is-open");
+        if (wrap && !wrap.contains(ev.target)) {
+          wrap.classList.remove("is-open");
+          document.getElementById("heroHudToggleBtn")?.setAttribute("aria-expanded", "false");
+        }
+      });
       document.getElementById("heroHelixPauseBtn")?.addEventListener("click", (ev) => {
         helixPaused = !helixPaused;
         ev.currentTarget.textContent = helixPaused ? "Play" : "Pause";
@@ -1744,9 +1837,67 @@
           : 0;
       const wsVal = document.getElementById("homeKpiWorkspaceVal");
       const wsSub = document.getElementById("homeKpiWorkspaceSub");
+      const fetchesVal = document.getElementById("homeKpiFetchesVal");
       if (wsVal) wsVal.textContent = pCount + " projects";
-      if (wsSub) wsSub.textContent = hCount + " saved fetches";
+      if (wsSub) wsSub.textContent = "Local SQLite";
+      if (fetchesVal) fetchesVal.textContent = hCount + " saved";
     } catch (_) {}
+  }
+
+  /* ----------------------------------------------------------------------
+   * v1.8.0 Tabbed Home Showcase Controller (#sutraHomeShowcaseTabs)
+   * ---------------------------------------------------------------------- */
+  const SHOWCASE_STORAGE_KEY = "sutra_home_showcase_tab";
+  const SHOWCASE_TAB_ORDER = ["specimens", "dogma", "scale", "tour"];
+
+  function selectShowcaseTab(tabName, persist) {
+    const valid = SHOWCASE_TAB_ORDER.includes(tabName) ? tabName : "specimens";
+    const tabs = document.querySelectorAll("#sutraHomeShowcaseTabs .studio-showcase-tab");
+    const panels = {
+      specimens: document.getElementById("showcasePanelSpecimens"),
+      dogma: document.getElementById("showcasePanelDogma"),
+      scale: document.getElementById("showcasePanelScale"),
+      tour: document.getElementById("showcasePanelTour"),
+    };
+    tabs.forEach((btn) => {
+      const active = btn.getAttribute("data-showcase-tab") === valid;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.setAttribute("tabindex", active ? "0" : "-1");
+    });
+    Object.keys(panels).forEach((key) => {
+      const el = panels[key];
+      if (!el) return;
+      const active = key === valid;
+      el.hidden = !active;
+      el.classList.toggle("is-active", active);
+    });
+    if (persist) {
+      try { window.localStorage.setItem(SHOWCASE_STORAGE_KEY, valid); } catch (_) {}
+    }
+  }
+
+  function initHomeShowcaseTabs() {
+    const root = document.getElementById("sutraHomeShowcaseTabs");
+    if (!root) return;
+    const tabs = Array.from(root.querySelectorAll(".studio-showcase-tab"));
+    tabs.forEach((btn, idx) => {
+      btn.addEventListener("click", () => selectShowcaseTab(btn.getAttribute("data-showcase-tab"), true));
+      btn.addEventListener("keydown", (ev) => {
+        if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          const dir = ev.key === "ArrowRight" ? 1 : -1;
+          const next = tabs[(idx + dir + tabs.length) % tabs.length];
+          if (next) {
+            selectShowcaseTab(next.getAttribute("data-showcase-tab"), true);
+            next.focus();
+          }
+        }
+      });
+    });
+    let saved = "specimens";
+    try { saved = window.localStorage.getItem(SHOWCASE_STORAGE_KEY) || "specimens"; } catch (_) {}
+    selectShowcaseTab(saved, false);
   }
 
   function initHomeEnhancements() {
@@ -1868,6 +2019,7 @@
         keywords: "codon wheel sunburst radial genetic code table 1 2 11",
         run: () => {
           goView("home");
+          selectShowcaseTab("dogma", true);
           window.setTimeout(() => document.getElementById("sutraCodonWheelCard")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
         },
       },
@@ -1878,6 +2030,7 @@
         keywords: "scale of life zoom explorer nanometer cell ribosome mitochondrion",
         run: () => {
           goView("home");
+          selectShowcaseTab("scale", true);
           window.setTimeout(() => document.getElementById("sutraScaleExplorer")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
         },
       },
@@ -1888,6 +2041,7 @@
         keywords: "live dogma ribbon h-bond hbond dna barcode playground translate",
         run: () => {
           goView("home");
+          selectShowcaseTab("dogma", true);
           window.setTimeout(() => document.getElementById("sutraLiveDogmaRibbon")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
         },
       },
@@ -1898,6 +2052,7 @@
         keywords: "live dogma ribbon playground dna rna protein translate",
         run: () => {
           goView("home");
+          selectShowcaseTab("dogma", true);
           window.setTimeout(() => document.getElementById("sutraLiveDogmaRibbon")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
         },
       },
@@ -1947,6 +2102,7 @@
     setPresentationMode: setPresentationMode,
     setAccent: function (a) { applyAccent(a, true); },
     setDensity: function (d) { applyDensity(d, true); },
+    selectShowcaseTab: selectShowcaseTab,
     openShortcuts: openShortcutsModal,
     toggleSidebar: function () {
       applySidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"), true);
@@ -1963,6 +2119,7 @@
     initSidebarShell();
     initHealthDot();
     initHomeEnhancements();
+    initHomeShowcaseTabs();
     initFeaturedSpecimens();
     initScaleExplorer();
     initLiveDogmaRibbon();

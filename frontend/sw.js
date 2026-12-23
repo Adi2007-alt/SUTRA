@@ -6,7 +6,7 @@
 // If the backend is unreachable, the app must show a clear message
 // (see app.js) rather than silently failing or pretending to work.
 
-const CACHE_NAME = "sutra-app-shell-v40";
+const CACHE_NAME = "sutra-app-shell-v41";
 const APP_SHELL_FILES = [
   "/index.html",
   "/styles.css",

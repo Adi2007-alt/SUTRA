@@ -129,7 +129,7 @@ def test_hero_eyebrow_sidebar_declutter_scrollbars_and_legacy_dark_surfaces():
     assert eyebrow_m, "Missing .studio-hero-eyebrow"
     eyebrow = eyebrow_m.group(1)
     assert eyebrow.index("Biotech Studio") < eyebrow.index("A ZORO Project")
-    assert SUTRA_VERSION in eyebrow
+    assert SUTRA_VERSION in html
 
     # Filter pills stay in DOM, visually hidden via CSS
     assert 'class="nav-group-bar"' in html

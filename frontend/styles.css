@@ -7322,3 +7322,788 @@ html[data-theme="dark"] .upload-box.dragover {
   border-color: #2dd4bf;
 }
 
+
+/* =========================================================================
+   v1.8.0 (M-DECLUTTER-IA-LAYOUT-V180):
+   Calm, spacious, harmonious layout pass:
+   - Slim 56px single-row Top Bar with centered Quick Jump & consolidated Tools menu
+   - Quiet sidebar rail with subtle hairline dividers & About footer popover
+   - Whisper-thin 32px Biological Thread Bar (hidden on #home)
+   - 4-zone #home dashboard with unified tabbed Interactive Studio Showcase
+   - Flattened 3-level elevation hierarchy across workspace tabs (no box soup)
+   - Collapsed semantic method/caveat drawers (.sutra-method-drawer)
+   ========================================================================= */
+
+.studio-declutter-hidden {
+  display: none !important;
+}
+
+/* 1. Slim Single-Row 56px Top Bar */
+.studio-topbar,
+header {
+  height: 56px !important;
+  min-height: 56px !important;
+  padding: 0 18px !important;
+}
+.header-inner {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px !important;
+  height: 56px !important;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px !important;
+  min-width: 0;
+}
+.topbar-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.header-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px !important;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  body:not(.sidebar-collapsed) .topbar-brand-link .brand-sub {
+    display: none;
+  }
+}
+.topbar-cmd-pill {
+  min-width: 220px;
+  justify-content: space-between;
+  padding: 5px 12px !important;
+  min-height: 34px !important;
+  border-radius: 999px !important;
+  background: var(--studio-surface-alt) !important;
+  border: 1px solid var(--studio-border-strong) !important;
+}
+.topbar-cmd-pill:hover {
+  border-color: var(--accent) !important;
+  background: var(--studio-surface) !important;
+}
+.topbar-health-dot-only {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px !important;
+  padding: 0 !important;
+  justify-content: center;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+}
+.topbar-health-dot-only:hover {
+  background: var(--studio-surface-muted) !important;
+  border-color: var(--studio-border) !important;
+}
+.topbar-health-dot-only .topbar-health-text {
+  display: none !important;
+}
+.theme-icon-only {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px !important;
+  padding: 0 !important;
+  justify-content: center;
+  border-radius: 10px !important;
+}
+.theme-icon-only .theme-label-text {
+  display: none !important;
+}
+
+/* Consolidated Tools Popover Menu (⋯) */
+.topbar-tools-wrap {
+  position: relative;
+}
+.topbar-tools-btn {
+  font-size: 18px !important;
+  font-weight: 800;
+  line-height: 1;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+}
+.topbar-tools-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 276px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--studio-surface) !important;
+  border: 1px solid var(--studio-border-strong) !important;
+  box-shadow: var(--studio-shadow-lg) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 950;
+}
+html[data-theme="dark"] .topbar-tools-menu {
+  background: #0d1424 !important;
+}
+.topbar-tools-menu[hidden] {
+  display: none !important;
+}
+.topbar-tools-item {
+  width: 100%;
+  display: flex !important;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px !important;
+  border-radius: 9px !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  text-align: left;
+  cursor: pointer;
+  max-width: none !important;
+  min-height: 36px;
+  box-shadow: none !important;
+}
+.topbar-tools-item:hover {
+  background: var(--studio-surface-muted) !important;
+}
+.topbar-tools-item.is-active {
+  background: var(--studio-teal-soft) !important;
+  color: var(--text-accent-teal) !important;
+}
+.topbar-tools-danger {
+  color: var(--text-accent-rose) !important;
+}
+.topbar-tools-danger:hover {
+  background: var(--studio-rose-soft) !important;
+}
+.topbar-tools-hint {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.topbar-tools-kbd {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--studio-border-strong);
+  background: var(--studio-surface-alt);
+  color: var(--text-secondary);
+}
+.topbar-tools-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.topbar-tools-sep {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--studio-border);
+}
+.topbar-tools-look {
+  position: relative;
+}
+.topbar-tools-look .studio-look-popover {
+  position: static !important;
+  width: 100% !important;
+  margin-top: 6px;
+  padding: 10px;
+  box-shadow: none !important;
+  background: var(--studio-surface-alt) !important;
+  border: 1px solid var(--studio-border) !important;
+  border-radius: 10px;
+}
+
+@media (max-width: 900px) {
+  .header-inner {
+    grid-template-columns: auto 1fr auto;
+  }
+  .topbar-cmd-pill {
+    min-width: 0;
+    width: auto;
+  }
+  .topbar-cmd-pill .cmd-kbd-badge {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .topbar-cmd-pill .topbar-cmd-text {
+    display: none;
+  }
+  .mode-toggle-group {
+    display: none !important;
+  }
+  .topbar-crumb {
+    display: none !important;
+  }
+}
+
+/* 2. Whisper-Thin 32px Biological Thread Bar (Hidden on #home) */
+body[data-active-view="home"] #biologicalThreadBar {
+  display: none !important;
+}
+#biologicalThreadBar {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 4px !important;
+  margin: 0 0 18px !important;
+  border: none !important;
+  border-bottom: 1px solid var(--studio-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  gap: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+#biologicalThreadBar::after {
+  display: none !important;
+}
+#biologicalThreadBar .bio-thread-link {
+  font-size: 12.5px !important;
+  padding: 3px 8px !important;
+  border-radius: 6px;
+  background: transparent !important;
+  border: none !important;
+  color: var(--text-muted) !important;
+}
+#biologicalThreadBar .bio-thread-link:hover {
+  color: var(--text-primary) !important;
+  background: var(--studio-surface-muted) !important;
+}
+#biologicalThreadBar .bio-thread-link.is-active {
+  color: var(--text-accent-teal) !important;
+  background: var(--studio-teal-soft) !important;
+  font-weight: 700;
+}
+
+/* 3. Tidy Sidebar Rail with Hairline Dividers & Quiet Footer */
+.sutra-sidebar {
+  display: flex;
+  flex-direction: column;
+}
+.sutra-sidebar .main-nav {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  gap: 2px !important;
+}
+.sutra-sidebar .nav-rail-group + .nav-rail-group {
+  border-top: 1px solid var(--studio-border);
+  padding-top: 6px;
+  margin-top: 6px;
+}
+.sidebar-footer {
+  position: relative;
+  margin-top: auto;
+  padding: 10px 8px 4px;
+  border-top: 1px solid var(--studio-border);
+}
+.sidebar-footer-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 8px;
+  border-radius: 7px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-footer-btn:hover {
+  color: var(--text-primary);
+  background: var(--studio-surface-muted);
+}
+body.sidebar-collapsed .sidebar-footer {
+  display: none;
+}
+.sidebar-about-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 4px;
+  width: 232px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--studio-surface) !important;
+  border: 1px solid var(--studio-border-strong) !important;
+  box-shadow: var(--studio-shadow-lg) !important;
+  z-index: 900;
+}
+html[data-theme="dark"] .sidebar-about-popover {
+  background: #0d1424 !important;
+}
+.sidebar-about-popover[hidden] {
+  display: none !important;
+}
+.sidebar-about-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-heading);
+}
+.sidebar-about-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 2px 0 10px;
+}
+.sidebar-about-stats {
+  margin: 0 0 10px;
+  padding-left: 16px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* 4. Consistent Main Container Width & Spacious Rhythm */
+.sutra-main.container {
+  max-width: 1380px !important;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 20px 24px 36px !important;
+}
+html[data-density="compact"] .sutra-main.container {
+  padding: 14px 18px 28px !important;
+}
+@media (max-width: 720px) {
+  .sutra-main.container {
+    padding: 14px 14px 28px !important;
+  }
+}
+
+/* 5. Flattened 3-Level Elevation Hierarchy & Spacious Section Rhythm */
+.view-panel > .card,
+.view-panel > section,
+.studio-showcase-card,
+.studio-kpi-strip,
+.studio-utility-row {
+  margin-bottom: 24px;
+}
+html[data-density="compact"] .view-panel > .card,
+html[data-density="compact"] .view-panel > section,
+html[data-density="compact"] .studio-showcase-card,
+html[data-density="compact"] .studio-kpi-strip,
+html[data-density="compact"] .studio-utility-row {
+  margin-bottom: 16px;
+}
+.studio-inner-surface {
+  background: var(--studio-surface-alt);
+  border: none !important;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .studio-inner-surface {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+/* Clean Tab Action Header (1 quiet row, hide duplicate quick-strip noise) */
+.workflow-quick-strip {
+  display: none !important;
+}
+.tab-clear-bar {
+  padding: 8px 4px 12px !important;
+  margin-bottom: 16px !important;
+  border: none !important;
+  border-bottom: 1px solid var(--studio-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Collapsed Method / Caveat Drawers (compact status pill trigger) */
+.sutra-method-drawer {
+  margin: 12px 0;
+  border-radius: 10px;
+  background: var(--studio-surface-alt);
+  border: none;
+  padding: 0;
+}
+.sutra-method-drawer > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
+}
+.sutra-method-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+.sutra-method-drawer > summary::after {
+  content: "▸";
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: transform 0.16s ease;
+}
+.sutra-method-drawer[open] > summary::after {
+  transform: rotate(90deg);
+}
+.sutra-method-drawer .scientific-disclaimer {
+  margin: 0 !important;
+  border: none !important;
+  border-top: 1px solid var(--studio-border) !important;
+  border-radius: 0 0 10px 10px !important;
+  background: transparent !important;
+  padding: 10px 14px 12px !important;
+  font-size: 13px !important;
+}
+
+/* 6. HOME ZONE 1 — Unified Compact Hero Card + Inline Smart Start */
+.studio-hero {
+  margin-bottom: 24px !important;
+  padding: 26px 28px !important;
+  min-height: 236px !important;
+}
+.studio-hero-smartstart {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 12px;
+  margin: 6px 0 4px;
+  max-width: 540px;
+  border-radius: 12px;
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-border-strong);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+html[data-theme="dark"] .studio-hero-smartstart {
+  background: rgba(15, 23, 42, 0.82);
+  border-color: rgba(148, 163, 184, 0.32);
+}
+.studio-hero-smartstart input {
+  flex: 1;
+  min-width: 0;
+  border: none !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  font-size: 14px;
+  padding: 6px 2px;
+  outline: none;
+  box-shadow: none !important;
+}
+.studio-smartstart-go {
+  min-height: 34px !important;
+  padding: 6px 14px !important;
+  font-size: 13px !important;
+  border-radius: 8px !important;
+  white-space: nowrap;
+}
+
+/* Corner Controls Toggle Pill for 3D Hero Helix */
+.studio-hero-hud-wrap {
+  position: absolute;
+  bottom: 14px;
+  right: 22px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.studio-hud-toggle {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--hero-hud-border);
+  background: var(--hero-hud-bg);
+  color: var(--hero-hud-text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 0.16s ease, border-color 0.16s ease;
+}
+.studio-hud-toggle:hover,
+.studio-hero-hud-wrap.is-open .studio-hud-toggle {
+  opacity: 1;
+  border-color: #2dd4bf;
+}
+.studio-hero-hud-wrap .studio-hero-hud {
+  position: static !important;
+  display: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(11, 19, 38, 0.92);
+  border: 1px solid var(--hero-hud-border);
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.45);
+}
+.studio-hero-hud-wrap:hover .studio-hero-hud,
+.studio-hero-hud-wrap:focus-within .studio-hero-hud,
+.studio-hero-hud-wrap.is-open .studio-hero-hud {
+  display: flex;
+}
+@media (max-width: 980px) {
+  .studio-hero-hud-wrap {
+    position: static;
+    align-items: flex-start;
+  }
+  .studio-hero-hud-wrap .studio-hero-hud {
+    justify-content: flex-start;
+  }
+}
+
+/* 7. HOME ZONE 2 — Unified Tabbed Interactive Studio Showcase Card */
+.studio-showcase-card {
+  padding: 18px 20px 20px !important;
+  border-radius: 16px;
+}
+.studio-showcase-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--studio-border);
+}
+.studio-showcase-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--studio-surface-muted);
+}
+.studio-showcase-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.studio-showcase-tab:hover {
+  color: var(--text-primary);
+}
+.studio-showcase-tab.is-active {
+  background: var(--studio-surface);
+  color: var(--text-heading);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.studio-showcase-panel[hidden] {
+  display: none !important;
+}
+.studio-showcase-panel .studio-specimens-section {
+  margin: 0 !important;
+}
+.studio-specimens-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px !important;
+  align-items: stretch;
+}
+.studio-specimen-card {
+  border: none !important;
+  background: var(--studio-surface-alt) !important;
+  box-shadow: none !important;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.studio-specimen-card:hover {
+  background: var(--studio-surface-muted) !important;
+  transform: translateY(-2px);
+}
+.studio-specimen-cta {
+  margin-top: auto;
+}
+.studio-specimen-badges {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.studio-specimen-badge {
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .studio-specimens-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .studio-specimens-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.studio-visuals-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 16px;
+  align-items: stretch;
+}
+@media (max-width: 960px) {
+  .studio-visuals-deck {
+    grid-template-columns: 1fr;
+  }
+}
+.studio-showcase-panel .scale-explorer-grid {
+  margin-top: 0;
+}
+.studio-showcase-panel .insulin-tour-card {
+  margin: 0 !important;
+}
+
+/* 8. HOME ZONE 3 — Minimal 4-Tile Status Row */
+#homeKpiStrip.studio-kpi-strip {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px !important;
+  align-items: stretch;
+}
+#homeKpiStrip .studio-kpi-tile {
+  padding: 13px 15px !important;
+  border-radius: 12px;
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-border);
+  box-shadow: none !important;
+}
+@media (max-width: 960px) {
+  #homeKpiStrip.studio-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  #homeKpiStrip.studio-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 9. HOME ZONE 4 — Clean 2-Column Bottom Utility Row */
+.studio-utility-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+@media (max-width: 820px) {
+  .studio-utility-row {
+    grid-template-columns: 1fr;
+  }
+}
+.home-drop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 20px !important;
+  border: 1.5px dashed var(--studio-border-strong) !important;
+  background: var(--studio-surface) !important;
+  border-radius: 14px;
+  cursor: pointer;
+  margin-bottom: 0 !important;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.home-drop-card:hover {
+  border-color: var(--accent) !important;
+  background: var(--studio-teal-soft) !important;
+}
+.home-drop-icon {
+  color: var(--text-accent-teal);
+  margin-bottom: 8px;
+}
+.home-drop-title {
+  font-size: 15px;
+  color: var(--text-heading);
+}
+.home-drop-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin: 4px 0 12px;
+}
+.home-drop-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.home-activity-card {
+  padding: 18px 20px !important;
+  border-radius: 14px;
+  margin-bottom: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+.home-activity-header {
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--studio-border);
+}
+.home-activity-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  flex: 1;
+}
+@media (max-width: 540px) {
+  .home-activity-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.home-activity-sub {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.home-activity-list {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* 10. Clean Spacious 2x2 Databases Grid & Table Wrappers */
+.db-four-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px !important;
+  align-items: stretch;
+}
+@media (max-width: 820px) {
+  .db-four-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.table-scroll,
+#overviewCard,
+#codonUsageTable {
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-specimen-card,
+  .studio-showcase-tab,
+  .sutra-method-drawer > summary::after,
+  .studio-hud-toggle,
+  .home-drop-card {
+    transition: none !important;
+  }
+}

@@ -143,8 +143,8 @@
   <div class="sutra-offline-banner-inner">
     <span id="sutraOfflineBannerText"><strong>Server unreachable / offline:</strong> Live analysis requires the local SŪTRA backend. Run <code>./scripts/start_sutra.sh</code> if it stopped, then retry.</span>
     <div style="display:flex;gap:6px;align-items:center;">
-      <button type="button" id="sutraOfflineRetryBtn" class="export-btn" style="font-size:11px;padding:3px 9px;">Retry Health</button>
-      <button type="button" id="sutraOfflineDismissBtn" class="export-btn" style="font-size:11px;padding:3px 9px;" aria-label="Dismiss offline server banner">Dismiss</button>
+      <button type="button" id="sutraOfflineRetryBtn" class="export-btn" style="font-size:12.5px;padding:3px 9px;">Retry Health</button>
+      <button type="button" id="sutraOfflineDismissBtn" class="export-btn" style="font-size:12.5px;padding:3px 9px;" aria-label="Dismiss offline server banner">Dismiss</button>
     </div>
   </div>
 </div>
@@ -247,15 +247,15 @@
   </div>
 
   <!-- Collapsible Universal Trace History & Inspector Drawer (M-BIOLOGY-DEPTH) -->
-  <div id="traceHistoryDrawer" class="card" style="display:none; padding:12px 16px; margin-bottom:14px; background:#f8fafc; border:1px solid #cbd5e1;" role="region" aria-label="Session Trace History Inspector">
+  <div id="traceHistoryDrawer" class="card" style="display:none; padding:12px 16px; margin-bottom:14px; background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong);" role="region" aria-label="Session Trace History Inspector">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-      <strong style="font-size:13px; color:#1a2634;">Session Trace History &amp; Provenance Inspector</strong>
+      <strong style="font-size:13px; color:var(--text-primary);">Session Trace History &amp; Provenance Inspector</strong>
       <div style="display:flex; gap:6px;">
-        <button type="button" class="export-btn" id="traceHistoryExportBtn" style="padding:3px 8px; font-size:11px;">Export History JSON</button>
-        <button type="button" class="export-btn" id="traceHistoryClearBtn" style="padding:3px 8px; font-size:11px;">Clear History</button>
+        <button type="button" class="export-btn" id="traceHistoryExportBtn" style="padding:3px 8px; font-size:12.5px;">Export History JSON</button>
+        <button type="button" class="export-btn" id="traceHistoryClearBtn" style="padding:3px 8px; font-size:12.5px;">Clear History</button>
       </div>
     </div>
-    <div id="traceHistoryList" style="font-size:12px; color:#475569; max-height:200px; overflow-y:auto;">No session analyses recorded yet.</div>
+    <div id="traceHistoryList" style="font-size:12px; color:var(--text-muted); max-height:200px; overflow-y:auto;">No session analyses recorded yet.</div>
   </div>
 
   <!-- Sequence Analysis View -->
@@ -298,7 +298,7 @@
         </div>
       </div>
       <table id="overviewTable"></table>
-      <p style="font-size:12px; color:#7f8c9a; margin-top:8px;">Click or press Enter on a row to explore that sequence below.</p>
+      <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">Click or press Enter on a row to explore that sequence below.</p>
     </div>
 
     <div id="chartCard" class="card" style="display:none;">
@@ -313,7 +313,7 @@
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; border-bottom:2px solid #eef1f4; padding-bottom:8px;">
         <div>
           <h2 id="detailTitle" style="margin:0; border:none; padding:0;"></h2>
-          <p id="detailDescription" style="color:#555; margin:4px 0 0;"></p>
+          <p id="detailDescription" style="color:var(--text-muted); margin:4px 0 0;"></p>
         </div>
         <div class="export-btn-group" id="detailExportGroup">
           <button class="export-btn" id="exportDetailJsonBtn" title="Export sequence analysis detail as structured JSON">Export JSON</button>
@@ -354,7 +354,7 @@
       </div>
 
       <div class="tab-panel" id="panel-translation" role="tabpanel" aria-labelledby="tabBtnTrans">
-        <p style="font-size:13px; color:#555;">Codon-by-codon breakdown of the selected ORF (click an ORF in the ORF Explorer tab to change selection).</p>
+        <p style="font-size:13px; color:var(--text-muted);">Codon-by-codon breakdown of the selected ORF (click an ORF in the ORF Explorer tab to change selection).</p>
         <div class="codon-strip" id="codonStrip"></div>
       </div>
 
@@ -368,7 +368,7 @@
 
       <div class="tab-panel" id="panel-restriction" role="tabpanel" aria-labelledby="tabBtnRestriction">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <span style="font-size:12px;color:#475569;">Simulate restriction digest &amp; conceptual virtual agarose gel (<span class="prov-badge prov-inferred">conceptual_gel_estimate</span>).</span>
+          <span style="font-size:12px;color:var(--text-muted);">Simulate restriction digest &amp; conceptual virtual agarose gel (<span class="prov-badge prov-inferred">conceptual_gel_estimate</span>).</span>
           <button type="button" class="btn-clear-soft" id="clearRestrictionBtn">Clear Digest</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
@@ -383,12 +383,12 @@
             <span class="sutra-advanced-badge">Enzymes &middot; Topology &middot; Gel %</span>
           </summary>
           <div class="sutra-advanced-body" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <input id="resEnzymesInput" type="text" value="EcoRI, BamHI, HindIII, SmaI, HaeIII" placeholder="Enzymes comma-separated (blank = all 24)" style="flex:1;min-width:200px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+            <input id="resEnzymesInput" type="text" value="EcoRI, BamHI, HindIII, SmaI, HaeIII" placeholder="Enzymes comma-separated (blank = all 24)" style="flex:1;min-width:200px;padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
             <label style="font-size:12px;"><input id="resCircularChk" type="checkbox"> Circular</label>
-            <label style="font-size:12px;">Gel % <input id="resGelPct" type="number" min="0.5" max="3.0" step="0.1" value="1.2" style="width:60px;padding:4px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+            <label style="font-size:12px;">Gel % <input id="resGelPct" type="number" min="0.5" max="3.0" step="0.1" value="1.2" style="width:60px;padding:4px;border:1px solid var(--studio-border-strong);border-radius:6px;"></label>
           </div>
         </details>
-        <textarea id="resSeqInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;" placeholder="Paste DNA sequence (or leave blank to reuse active Sequence Analysis sequence)..."></textarea>
+        <textarea id="resSeqInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12.5px;" placeholder="Paste DNA sequence (or leave blank to reuse active Sequence Analysis sequence)..."></textarea>
         <div style="margin-top:8px;"><button type="button" id="resRunBtn" class="btn-primary">Run Restriction Digest</button></div>
         <div id="resError" class="error-msg" style="display:none;margin-top:8px;"></div>
         <div id="resOutput" style="margin-top:12px;"></div>
@@ -396,12 +396,12 @@
 
       <div class="tab-panel" id="panel-primers" role="tabpanel" aria-labelledby="tabBtnPrimers">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <span style="font-size:12px;color:#475569;">Analyze primers (salt-adjusted Tm estimate, 3′ clamp, homopolymer, hairpin/dimer heuristics) or auto-design candidate pairs.</span>
+          <span style="font-size:12px;color:var(--text-muted);">Analyze primers (salt-adjusted Tm estimate, 3′ clamp, homopolymer, hairpin/dimer heuristics) or auto-design candidate pairs.</span>
           <button type="button" class="btn-clear-soft" id="clearPrimersBtn">Clear Primers</button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px;">
-          <label style="font-size:12px;">Forward Primer (5′→3′)<input id="prmFwdInput" type="text" class="mono" placeholder="ATGGCCCTGTGGATGCGCCT" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
-          <label style="font-size:12px;">Reverse Primer (5′→3′, optional)<input id="prmRevInput" type="text" class="mono" placeholder="TCAGGTCCCCAGAGGGCCAG" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+          <label style="font-size:12px;">Forward Primer (5′→3′)<input id="prmFwdInput" type="text" class="mono" placeholder="ATGGCCCTGTGGATGCGCCT" style="width:100%;padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;"></label>
+          <label style="font-size:12px;">Reverse Primer (5′→3′, optional)<input id="prmRevInput" type="text" class="mono" placeholder="TCAGGTCCCCAGAGGGCCAG" style="width:100%;padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;"></label>
         </div>
         <details class="sutra-advanced-drawer">
           <summary>
@@ -412,10 +412,10 @@
             <span class="sutra-advanced-badge">Salt [Na+] mM</span>
           </summary>
           <div class="sutra-advanced-body">
-            <label style="font-size:12px;display:inline-flex;align-items:center;gap:8px;">[Na+] mM<input id="prmNaInput" type="number" min="1" max="1000" value="50" style="width:110px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+            <label style="font-size:12px;display:inline-flex;align-items:center;gap:8px;">[Na+] mM<input id="prmNaInput" type="number" min="1" max="1000" value="50" style="width:110px;padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;"></label>
           </div>
         </details>
-        <textarea id="prmTemplateInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;" placeholder="Optional target template DNA (required for amplicon scan or candidate design)..."></textarea>
+        <textarea id="prmTemplateInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12.5px;" placeholder="Optional target template DNA (required for amplicon scan or candidate design)..."></textarea>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
           <button type="button" class="export-btn" id="prmLoadSampleBtn">Load Synthetic Example</button>
           <button type="button" id="prmAnalyzeBtn" class="btn-primary">Analyze Primer Pair</button>
@@ -427,27 +427,27 @@
 
       <div class="tab-panel" id="panel-annot" role="tabpanel" aria-labelledby="tabBtnAnnot">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <span style="font-size:12px;color:#475569;">Zoomable Genome / Plasmid Annotation Track overlaying collision-free ORFs, restriction cuts, and loaded GFF/BED annotations.</span>
+          <span style="font-size:12px;color:var(--text-muted);">Zoomable Genome / Plasmid Annotation Track overlaying collision-free ORFs, restriction cuts, and loaded GFF/BED annotations.</span>
           <button type="button" class="btn-clear-soft" id="clearAnnotBtn">Clear Track</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
           <button type="button" class="export-btn" id="annotRenderBtn">Render / Refresh Track</button>
           <button type="button" class="export-btn" id="annotToggleCircularBtn">Toggle Linear / Circular</button>
           <label style="font-size:12px;">Zoom <input id="annotZoomRange" type="range" min="1" max="4" step="0.25" value="1" style="vertical-align:middle;"></label>
-          <span id="annotFeatureInspector" style="font-size:12px;color:#334155;">Click any feature to inspect.</span>
+          <span id="annotFeatureInspector" style="font-size:12px;color:var(--text-secondary);">Click any feature to inspect.</span>
         </div>
-        <div id="annotSvgWrap" style="overflow-x:auto;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;padding:8px;"></div>
+        <div id="annotSvgWrap" style="overflow-x:auto;border:1px solid var(--studio-border-strong);border-radius:8px;background:var(--studio-surface-alt);padding:8px;"></div>
       </div>
 
       <div class="tab-panel" id="panel-motifs" role="tabpanel" aria-labelledby="tabBtnMotifs">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <span style="font-size:12px;color:#475569;">Search exact, IUPAC-degenerate, or bounded regex motifs on both strands, plus CpG islands (<code>gardiner_garden_style_heuristic</code>) and tandem repeats.</span>
+          <span style="font-size:12px;color:var(--text-muted);">Search exact, IUPAC-degenerate, or bounded regex motifs on both strands, plus CpG islands (<code>gardiner_garden_style_heuristic</code>) and tandem repeats.</span>
           <button type="button" class="btn-clear-soft" id="clearMotifsBtn">Clear Motif Lab</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;" id="motifPresetChips" aria-label="Curated DNA motif presets"></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:8px;">
-          <label style="font-size:12px;">Pattern (optional if preset chosen)<input id="motifPatternInput" type="text" class="mono" placeholder="e.g. TATAWAW or RCCATGG" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"></label>
-          <label style="font-size:12px;">Mode<select id="motifModeSelect" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;"><option value="iupac" selected>IUPAC Degenerate</option><option value="exact">Exact</option><option value="regex">Bounded Regex (ReDoS-safe)</option></select></label>
+          <label style="font-size:12px;">Pattern (optional if preset chosen)<input id="motifPatternInput" type="text" class="mono" placeholder="e.g. TATAWAW or RCCATGG" style="width:100%;padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;"></label>
+          <label style="font-size:12px;">Mode<select id="motifModeSelect" style="width:100%;padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;"><option value="iupac" selected>IUPAC Degenerate</option><option value="exact">Exact</option><option value="regex">Bounded Regex (ReDoS-safe)</option></select></label>
         </div>
         <details class="sutra-advanced-drawer">
           <summary>
@@ -463,12 +463,12 @@
             <label><input type="checkbox" id="motifIncludeRepChk" checked> Tandem repeats / homopolymers</label>
           </div>
         </details>
-        <textarea id="motifSeqInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;" placeholder="Paste DNA sequence (or leave blank to reuse active Sequence Analysis sequence)..."></textarea>
+        <textarea id="motifSeqInput" rows="3" class="mono" style="width:100%;padding:8px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12.5px;" placeholder="Paste DNA sequence (or leave blank to reuse active Sequence Analysis sequence)..."></textarea>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
           <button type="button" id="motifScanBtn" class="btn-primary">Scan Motifs</button>
           <button type="button" id="motifLoadSampleBtn" class="export-btn">Load Synthetic Promoter Demo</button>
           <button type="button" id="motifSendToAnnotBtn" class="export-btn" disabled>Send Hits to Annotation Track</button>
-          <span id="motifStatus" style="font-size:12px;color:#475569;align-self:center;"></span>
+          <span id="motifStatus" style="font-size:12px;color:var(--text-muted);align-self:center;"></span>
         </div>
         <div id="motifError" class="error-msg" style="display:none;margin-top:8px;"></div>
         <div id="motifSvgWrap" style="overflow-x:auto;margin-top:10px;"></div>
@@ -503,7 +503,7 @@
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
         <div>
           <h2 style="margin:0; border:none; padding:0;">Universal Compare</h2>
-          <p style="margin:3px 0 0; font-size:12.5px; color:#475569;">Pick an entity type, supply Side A and Side B via paste/upload, sample pair, or Data Library, and compare side by side.</p>
+          <p style="margin:3px 0 0; font-size:12.5px; color:var(--text-muted);">Pick an entity type, supply Side A and Side B via paste/upload, sample pair, or Data Library, and compare side by side.</p>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="export-btn" id="ucLoadSampleBtn">Load Sample Pair</button>
@@ -521,7 +521,7 @@
 
       <div id="ucSampleNote" class="info-callout" style="display:none; margin-bottom:10px; font-size:12px;"></div>
 
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:12px; color:#334155; margin-bottom:8px;">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:12px; color:var(--text-secondary); margin-bottom:8px;">
         <label style="display:inline-flex; align-items:center; gap:5px;">
           <input type="checkbox" id="ucLibShowAllChk"> Show all Library item types in dropdowns
         </label>
@@ -551,64 +551,64 @@
       <div class="uc-side-grid">
         <div class="uc-side-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong style="font-size:13px; color:#0f172a;">Side A (Reference)</strong>
-            <input type="text" id="ucIdAInput" class="form-select" placeholder="Label A" style="width:150px; padding:3px 7px; font-size:11.5px;">
+            <strong style="font-size:13px; color:var(--text-primary);">Side A (Reference)</strong>
+            <input type="text" id="ucIdAInput" class="form-select" placeholder="Label A" style="width:150px; padding:3px 7px; font-size:12.5px;">
           </div>
           <select id="ucLibSelectA" class="form-select" style="font-size:12px;">
             <option value="">-- Pick from Data Library (optional) --</option>
           </select>
-          <input type="file" id="ucFileAInput" style="font-size:11.5px;">
-          <textarea id="ucTextAInput" rows="5" class="form-select mono" style="font-size:11.5px; width:100%;" placeholder="Paste sequence, FASTA, SDF/MOL/MOL2/XYZ, chemical JSON, or PDB/mmCIF..."></textarea>
+          <input type="file" id="ucFileAInput" style="font-size:12.5px;">
+          <textarea id="ucTextAInput" rows="5" class="form-select mono" style="font-size:12.5px; width:100%;" placeholder="Paste sequence, FASTA, SDF/MOL/MOL2/XYZ, chemical JSON, or PDB/mmCIF..."></textarea>
         </div>
 
         <div class="uc-side-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong style="font-size:13px; color:#0f172a;">Side B (Query / Variant)</strong>
-            <input type="text" id="ucIdBInput" class="form-select" placeholder="Label B" style="width:150px; padding:3px 7px; font-size:11.5px;">
+            <strong style="font-size:13px; color:var(--text-primary);">Side B (Query / Variant)</strong>
+            <input type="text" id="ucIdBInput" class="form-select" placeholder="Label B" style="width:150px; padding:3px 7px; font-size:12.5px;">
           </div>
           <select id="ucLibSelectB" class="form-select" style="font-size:12px;">
             <option value="">-- Pick from Data Library (optional) --</option>
           </select>
-          <input type="file" id="ucFileBInput" style="font-size:11.5px;">
-          <textarea id="ucTextBInput" rows="5" class="form-select mono" style="font-size:11.5px; width:100%;" placeholder="Paste sequence, FASTA, SDF/MOL/MOL2/XYZ, chemical JSON, or PDB/mmCIF..."></textarea>
+          <input type="file" id="ucFileBInput" style="font-size:12.5px;">
+          <textarea id="ucTextBInput" rows="5" class="form-select mono" style="font-size:12.5px; width:100%;" placeholder="Paste sequence, FASTA, SDF/MOL/MOL2/XYZ, chemical JSON, or PDB/mmCIF..."></textarea>
         </div>
       </div>
 
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
         <button type="button" id="ucRunBtn" style="padding:8px 18px; font-size:13px;">Run Universal Compare</button>
         <button type="button" id="ucInsulinPresetBtn" class="export-btn" title="Loads curated synthetic/reference Human vs Mouse Insulin preproinsulin comparison across DNA, dot-plot, and 4INS context">Preset: Human vs Mouse Insulin Full Compare</button>
-        <span id="ucStatus" style="font-size:12px; color:#0369a1; font-style:italic;"></span>
+        <span id="ucStatus" style="font-size:12px; color:var(--text-accent-sky); font-style:italic;"></span>
       </div>
-      <div id="ucError" style="margin-top:8px; color:#b91c1c; font-weight:700; font-size:12.5px;"></div>
+      <div id="ucError" style="margin-top:8px; color:var(--text-accent-rose); font-weight:700; font-size:12.5px;"></div>
     </div>
 
     <!-- Universal Compare Results Card -->
     <div class="card" id="ucDotplotCard" style="margin-bottom:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <div>
-          <h3 style="margin:0;font-size:15px;color:#0f172a;">Pairwise Dot-Plot Viewer (DNA / RNA / Protein)</h3>
-          <div style="font-size:11.5px;color:#64748b;">Windowed sliding match plot using Side A &amp; Side B above. Forward matches in blue; reverse-complement (DNA) in orange.</div>
+          <h3 style="margin:0;font-size:15px;color:var(--text-primary);">Pairwise Dot-Plot Viewer (DNA / RNA / Protein)</h3>
+          <div style="font-size:12.5px;color:var(--text-muted);">Windowed sliding match plot using Side A &amp; Side B above. Forward matches in blue; reverse-complement (DNA) in orange.</div>
         </div>
         <button type="button" class="btn-clear-soft" id="clearDotplotBtn">Clear Dot-Plot</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;font-size:12px;">
-        <label>Window <input id="dpWindowInput" type="number" min="1" max="50" value="5" style="width:60px;padding:4px;border:1px solid #cbd5e1;border-radius:6px;"></label>
-        <label>Stringency <input id="dpStringencyInput" type="number" min="1" max="50" value="4" style="width:60px;padding:4px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+        <label>Window <input id="dpWindowInput" type="number" min="1" max="50" value="5" style="width:60px;padding:4px;border:1px solid var(--studio-border-strong);border-radius:6px;"></label>
+        <label>Stringency <input id="dpStringencyInput" type="number" min="1" max="50" value="4" style="width:60px;padding:4px;border:1px solid var(--studio-border-strong);border-radius:6px;"></label>
         <label><input id="dpShowFwdChk" type="checkbox" checked> Forward (+)</label>
         <label><input id="dpShowRevChk" type="checkbox" checked> RevComp (−)</label>
         <button type="button" id="dpRunBtn" class="btn-primary" style="padding:6px 12px;font-size:12px;">Generate Dot-Plot</button>
         <button type="button" id="dpExportSvgBtn" class="export-btn" disabled>Export SVG</button>
-        <span id="dpHoverCoords" class="mono" style="font-size:11px;color:#334155;"></span>
+        <span id="dpHoverCoords" class="mono" style="font-size:12.5px;color:var(--text-secondary);"></span>
       </div>
-      <div id="dpStatus" style="margin-top:6px;font-size:12px;color:#475569;"></div>
+      <div id="dpStatus" style="margin-top:6px;font-size:12px;color:var(--text-muted);"></div>
       <div id="dpSvgWrap" style="margin-top:8px;overflow-x:auto;"></div>
     </div>
 
     <div class="card" id="ucResultsCard" style="display:none; margin-bottom:16px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--studio-border); padding-bottom:8px;">
         <div>
-          <h3 id="ucResultTitle" style="margin:0; font-size:16px; color:#0f172a;">Comparison Results</h3>
-          <div id="ucResultMeta" style="font-size:11.5px; color:#64748b; margin-top:2px;"></div>
+          <h3 id="ucResultTitle" style="margin:0; font-size:16px; color:var(--text-primary);">Comparison Results</h3>
+          <div id="ucResultMeta" style="font-size:12.5px; color:var(--text-muted); margin-top:2px;"></div>
         </div>
         <button type="button" class="export-btn export-btn-primary" id="ucExportJsonBtn">Export Comparison JSON</button>
       </div>
@@ -619,9 +619,9 @@
       <!-- Dual 3D Viewers (Small Molecule & 3D Structure) -->
       <div id="ucDual3dWrap" style="display:none; margin-bottom:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong style="font-size:12.5px; color:#334155;">Dual 3D View (3Dmol.js)</strong>
+          <strong style="font-size:12.5px; color:var(--text-secondary);">Dual 3D View (3Dmol.js)</strong>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <select id="uc3dStyleSelect" class="form-select" style="padding:3px 8px; font-size:11.5px;">
+            <select id="uc3dStyleSelect" class="form-select" style="padding:3px 8px; font-size:12.5px;">
               <option value="auto" selected>Auto Style</option>
               <option value="cartoon">Cartoon</option>
               <option value="cylinder_tube">Cylinder / Tube</option>
@@ -629,16 +629,16 @@
               <option value="sphere">Sphere</option>
               <option value="line">Line</option>
             </select>
-            <button type="button" class="export-btn" id="uc3dResetBtn" style="padding:3px 9px; font-size:11.5px;">Reset Both Views</button>
+            <button type="button" class="export-btn" id="uc3dResetBtn" style="padding:3px 9px; font-size:12.5px;">Reset Both Views</button>
           </div>
         </div>
         <div class="uc-dual-3d-grid">
           <div>
-            <div style="font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;" id="uc3dLabelA">Side A</div>
+            <div style="font-size:12.5px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;" id="uc3dLabelA">Side A</div>
             <div id="uc3dBoxA" class="uc-3d-box"><div class="struct-viewer-fallback">3D viewer loads here.</div></div>
           </div>
           <div>
-            <div style="font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;" id="uc3dLabelB">Side B</div>
+            <div style="font-size:12.5px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;" id="uc3dLabelB">Side B</div>
             <div id="uc3dBoxB" class="uc-3d-box"><div class="struct-viewer-fallback">3D viewer loads here.</div></div>
           </div>
         </div>
@@ -647,17 +647,17 @@
       <div id="ucDiffTableWrap" style="overflow-x:auto; margin-bottom:12px;"></div>
       <div id="ucAlignmentWrap" style="display:none; margin-bottom:12px;"></div>
 
-      <details style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; font-size:12px;">
-        <summary style="cursor:pointer; font-weight:600; color:#334155;">Assumptions, Limitations, SHA-256 Hashes &amp; Provenance</summary>
-        <div id="ucProvenanceBox" style="margin-top:8px; color:#334155;"></div>
+      <details style="background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:6px; padding:8px 12px; font-size:12px;">
+        <summary style="cursor:pointer; font-weight:600; color:var(--text-secondary);">Assumptions, Limitations, SHA-256 Hashes &amp; Provenance</summary>
+        <div id="ucProvenanceBox" style="margin-top:8px; color:var(--text-secondary);"></div>
       </details>
     </div>
 
     <details style="margin-bottom:16px;">
-      <summary style="cursor:pointer; font-size:13px; font-weight:700; color:#334155; padding:8px 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">Classic FASTA / Multi-FASTA DNA Comparison &amp; Alignment (Legacy Tools)</summary>
+      <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--text-secondary); padding:8px 12px; background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); border-radius:8px;">Classic FASTA / Multi-FASTA DNA Comparison &amp; Alignment (Legacy Tools)</summary>
       <div class="card" style="margin-top:8px;">
       <div class="mode-switcher-header">
-        <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Algorithm</span>
+        <span style="font-size: 13px; font-weight: 700; color:var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Algorithm</span>
         <div class="sub-mode-pills" role="tablist" aria-label="Comparison Algorithm Mode">
           <button class="mode-pill-btn active" id="algoPositionalBtn" role="tab" aria-selected="true" data-algo="positional">Positional Overlap (Fast)</button>
           <button class="mode-pill-btn" id="algoGlobalBtn" role="tab" aria-selected="false" data-algo="global">Global Alignment (Needleman-Wunsch)</button>
@@ -667,7 +667,7 @@
 
       <div id="alignScoringBar" class="align-scoring-bar" style="display:none;">
         <details style="width:100%;">
-          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:#475569;">Advanced Options (Alignment Scoring &amp; Gap Penalties)</summary>
+          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--text-muted);">Advanced Options (Alignment Scoring &amp; Gap Penalties)</summary>
           <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-top:8px;">
             <div>
               <label for="alignMatchInput">Match</label>
@@ -685,13 +685,13 @@
               <label for="alignGapExtendInput">Gap Extend (&le;0)</label>
               <input type="number" id="alignGapExtendInput" value="-1" max="0" step="0.5">
             </div>
-            <span style="font-size:11px; color:#64748b; padding-bottom:6px;">Affine gap model (max 5,000 bp/aa guard)</span>
+            <span style="font-size:12.5px; color:var(--text-muted); padding-bottom:6px;">Affine gap model (max 5,000 bp/aa guard)</span>
           </div>
         </details>
       </div>
 
       <div class="mode-switcher-header" style="margin-top: 12px;">
-        <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Input Source</span>
+        <span style="font-size: 13px; font-weight: 700; color:var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Input Source</span>
         <div class="sub-mode-pills" role="tablist" aria-label="Comparison Input Mode">
           <button class="mode-pill-btn active" id="subModeTwoFilesBtn" role="tab" aria-selected="true" data-mode="two-files">Two FASTA Files</button>
           <button class="mode-pill-btn" id="subModeMultiFastaBtn" role="tab" aria-selected="false" data-mode="multi-fasta">One Multi-FASTA</button>
@@ -755,14 +755,14 @@
       <div id="panelRawPair" class="compare-mode-panel" style="display:none;">
         <div class="two-file-grid">
           <div>
-            <label for="rawSeqAId" style="font-size:12px; font-weight:600; color:#334155;">Sequence A ID</label>
-            <input type="text" id="rawSeqAId" value="SEQ_A" style="width:100%; padding:6px 8px; margin:4px 0 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-            <textarea id="rawSeqAInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste DNA or protein sequence A..."></textarea>
+            <label for="rawSeqAId" style="font-size:12px; font-weight:600; color:var(--text-secondary);">Sequence A ID</label>
+            <input type="text" id="rawSeqAId" value="SEQ_A" style="width:100%; padding:6px 8px; margin:4px 0 6px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;">
+            <textarea id="rawSeqAInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;" placeholder="Paste DNA or protein sequence A..."></textarea>
           </div>
           <div>
-            <label for="rawSeqBId" style="font-size:12px; font-weight:600; color:#334155;">Sequence B ID</label>
-            <input type="text" id="rawSeqBId" value="SEQ_B" style="width:100%; padding:6px 8px; margin:4px 0 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-            <textarea id="rawSeqBInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste DNA or protein sequence B..."></textarea>
+            <label for="rawSeqBId" style="font-size:12px; font-weight:600; color:var(--text-secondary);">Sequence B ID</label>
+            <input type="text" id="rawSeqBId" value="SEQ_B" style="width:100%; padding:6px 8px; margin:4px 0 6px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;">
+            <textarea id="rawSeqBInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;" placeholder="Paste DNA or protein sequence B..."></textarea>
           </div>
         </div>
         <div class="action-bar">
@@ -771,8 +771,8 @@
       </div>
     </div>
 
-    <div id="compareStatus" style="margin: 12px 0; font-style: italic; color: #555; font-size: 13px;"></div>
-    <div id="compareError" style="color: #c0392b; font-weight: bold; margin: 12px 0; font-size: 13px;"></div>
+    <div id="compareStatus" style="margin: 12px 0; font-style: italic; color:var(--text-muted); font-size: 13px;"></div>
+    <div id="compareError" style="color:var(--text-accent-rose); font-weight: bold; margin: 12px 0; font-size: 13px;"></div>
     <div id="compareWarnings" class="warnings"></div>
 
     <!-- Comparison Results Card -->
@@ -820,11 +820,11 @@
         </div>
         <div class="stat-box">
           <div class="label">Matches</div>
-          <div class="value" id="statMatches" style="color: #27ae60;">--</div>
+          <div class="value" id="statMatches" style="color:var(--text-accent-emerald);">--</div>
         </div>
         <div class="stat-box">
           <div class="label">Mismatches</div>
-          <div class="value" id="statMismatches" style="color: #c0392b;">--</div>
+          <div class="value" id="statMismatches" style="color:var(--text-accent-rose);">--</div>
         </div>
         <div class="stat-box">
           <div class="label">Positional Identity</div>
@@ -845,14 +845,14 @@
         <div class="meter-legend">
           <span><span class="legend-swatch match-swatch"></span> Matches: <strong id="meterMatchCount">0</strong></span>
           <span><span class="legend-swatch mismatch-swatch"></span> Mismatches: <strong id="meterMismatchCount">0</strong></span>
-          <span id="meterTailNote" style="color: #7f8c9a;"></span>
+          <span id="meterTailNote" style="color:var(--text-muted);"></span>
         </div>
       </div>
 
       <!-- Positional Detail Track -->
       <div class="positional-viz-section" style="margin-top: 24px;">
         <div class="section-header-bar">
-          <h3 style="margin: 0; font-size: 15px; color: #1a2634;">Positional Match / Mismatch Track</h3>
+          <h3 style="margin: 0; font-size: 15px; color:var(--text-primary);">Positional Match / Mismatch Track</h3>
           <div class="track-legend" id="trackLegend">
             <span class="legend-item"><span class="pos-cell-sample match">✓</span> Match</span>
             <span class="legend-item"><span class="pos-cell-sample mismatch">✗</span> Mismatch</span>
@@ -895,7 +895,7 @@
 
       <div style="margin-top: 18px;">
         <div class="section-header-bar">
-          <h3 style="margin: 0; font-size: 15px; color: #1a2634;">Pairwise Alignment Blocks (60 chars / line)</h3>
+          <h3 style="margin: 0; font-size: 15px; color:var(--text-primary);">Pairwise Alignment Blocks (60 chars / line)</h3>
           <div class="track-legend">
             <span class="legend-item"><span class="legend-swatch al-match" style="border:1px solid #86efac;"></span> Match (|)</span>
             <span class="legend-item"><span class="legend-swatch al-mismatch" style="border:1px solid #fca5a5;"></span> Mismatch (.)</span>
@@ -905,12 +905,12 @@
         <div id="alignBlocksContainer" class="align-blocks-container" style="margin-top: 10px;"></div>
       </div>
 
-      <div style="margin-top: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+      <div style="margin-top: 16px; background:var(--studio-surface-alt); border: 1px solid var(--studio-border); border-radius: 8px; padding: 12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-          <h3 style="margin: 0; font-size: 13px; color: #1a2634;">Alignment Provenance &amp; Scoring</h3>
-          <button type="button" class="export-btn" id="exportAlignJsonBtn" style="padding:4px 10px; font-size:11px;">Export JSON</button>
+          <h3 style="margin: 0; font-size: 13px; color:var(--text-primary);">Alignment Provenance &amp; Scoring</h3>
+          <button type="button" class="export-btn" id="exportAlignJsonBtn" style="padding:4px 10px; font-size:12.5px;">Export JSON</button>
         </div>
-        <div id="alignProvenanceMeta" style="font-size: 12px; color: #334155; margin-bottom: 6px;"></div>
+        <div id="alignProvenanceMeta" style="font-size: 12px; color:var(--text-secondary); margin-bottom: 6px;"></div>
         <ul class="rna-assumptions-list" id="alignAssumptionsList"></ul>
       </div>
     </div>
@@ -945,11 +945,11 @@
         </div>
         <div class="stat-box">
           <div class="label">Stop Signals</div>
-          <div class="value" style="color: #c0392b;">3</div>
+          <div class="value" style="color:var(--text-accent-rose);">3</div>
         </div>
         <div class="stat-box">
           <div class="label">Amino Acids</div>
-          <div class="value" style="color: #27ae60;">20</div>
+          <div class="value" style="color:var(--text-accent-emerald);">20</div>
         </div>
       </div>
     </div>
@@ -961,7 +961,7 @@
           <span class="codon-hero-triplet" id="heroTriplet">ATG</span>
           <span class="codon-hero-arrow">&rarr;</span>
           <span class="codon-hero-aa" id="heroAaName">Methionine</span>
-          <span id="heroRoleBadge" class="codon-badge-start" style="font-size: 11px; padding: 2px 6px;">START</span>
+          <span id="heroRoleBadge" class="codon-badge-start" style="font-size:12.5px; padding: 2px 6px;">START</span>
         </div>
         <div id="heroChemPill" class="filter-pill active" style="cursor: default; pointer-events: none;">Non-polar Aliphatic</div>
       </div>
@@ -994,11 +994,11 @@
       </div>
 
       <div style="margin-top: 14px; font-size: 13px;">
-        <strong style="color: #334155;">Synonymous Codons:</strong>
+        <strong style="color:var(--text-secondary);">Synonymous Codons:</strong>
         <div class="synonymous-pill-list" id="heroSynonymousList"></div>
       </div>
 
-      <div style="margin-top: 10px; font-size: 12px; color: #475569; line-height: 1.5;" id="heroNotes">
+      <div style="margin-top: 10px; font-size: 12px; color:var(--text-muted); line-height: 1.5;" id="heroNotes">
         Non-polar thioether side chain; encoded by universal initiation/start codon (ATG).
       </div>
     </div>
@@ -1028,10 +1028,10 @@
 
     <!-- 4x4 Genetic Code Grid Card -->
     <div class="card" style="margin-bottom: 20px;">
-      <h3 style="margin-top: 0; font-size: 15px; color: #1a2634; border-bottom: 1px solid #eef1f4; padding-bottom: 8px;">
+      <h3 style="margin-top: 0; font-size: 15px; color:var(--text-primary); border-bottom: 1px solid #eef1f4; padding-bottom: 8px;">
         Standard 4&times;4 Genetic Code Matrix
       </h3>
-      <p style="font-size: 12px; color: #64748b; margin: 6px 0 14px;">
+      <p style="font-size: 12px; color:var(--text-muted); margin: 6px 0 14px;">
         Rows correspond to the <strong>1st base</strong> (5&prime;), columns to the <strong>2nd base</strong>, and inner rows to the <strong>3rd base</strong> (3&prime;). Click any codon to inspect its biochemical properties.
       </p>
 
@@ -1044,7 +1044,7 @@
 
     <!-- 20 Amino Acids Reference Table -->
     <div class="card">
-      <h3 style="margin-top: 0; font-size: 15px; color: #1a2634; border-bottom: 1px solid #eef1f4; padding-bottom: 8px;">
+      <h3 style="margin-top: 0; font-size: 15px; color:var(--text-primary); border-bottom: 1px solid #eef1f4; padding-bottom: 8px;">
         20 Standard Amino Acids Biochemical Reference
       </h3>
       <div style="overflow-x: auto;">
@@ -1085,8 +1085,8 @@
     <div class="card">
       <div class="mode-switcher-header">
         <div>
-          <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Central Dogma Pipeline</span>
-          <p style="margin: 4px 0 0; font-size: 12px; color: #64748b;">
+          <span style="font-size: 13px; font-weight: 700; color:var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Central Dogma Pipeline</span>
+          <p style="margin: 4px 0 0; font-size: 12px; color:var(--text-muted);">
             DNA &rarr; mRNA transcription, RNA composition &amp; validation, and standard genetic code translation (NCBI Table 1).
           </p>
         </div>
@@ -1147,7 +1147,7 @@
         </div>
       </div>
 
-      <p style="font-size: 11px; color: #64748b; margin: 8px 0 0;">
+      <p style="font-size:12.5px; color:var(--text-muted); margin: 8px 0 0;">
         <strong>Orientation &amp; coordinates:</strong> Both <em>coding</em> and <em>template</em> inputs use standard FASTA 5&prime;&rarr;3&prime; orientation. Region start/end coordinates are <strong>1-based inclusive</strong> relative to the input DNA sequence (e.g. human insulin <em>NM_000207.3</em> CDS is <strong>60–392</strong>).
       </p>
 
@@ -1163,7 +1163,7 @@
           </select>
         </label>
       </div>
-      <div id="rnaGeneticCodeNotice" style="display:none; font-size:11px; color:#92400e; background:#fef3c7; border:1px solid #fde68a; border-radius:4px; padding:5px 8px; margin-top:6px;"></div>
+      <div id="rnaGeneticCodeNotice" style="display:none; font-size:12.5px; color:var(--text-accent-amber); background:var(--studio-amber-soft); border:1px solid #fde68a; border-radius:4px; padding:5px 8px; margin-top:6px;"></div>
 
       <div class="action-bar" style="gap: 8px;">
         <button type="button" class="export-btn" id="rnaLoadSampleBtn">Load Short Example</button>
@@ -1171,8 +1171,8 @@
       </div>
     </div>
 
-    <div id="rnaStatus" style="margin: 12px 0; font-style: italic; color: #555; font-size: 13px;"></div>
-    <div id="rnaError" style="color: #c0392b; font-weight: bold; margin: 12px 0; font-size: 13px;"></div>
+    <div id="rnaStatus" style="margin: 12px 0; font-style: italic; color:var(--text-muted); font-size: 13px;"></div>
+    <div id="rnaError" style="color:var(--text-accent-rose); font-weight: bold; margin: 12px 0; font-size: 13px;"></div>
     <div id="rnaWarnings" class="warnings"></div>
 
     <!-- Central Dogma Results -->
@@ -1181,7 +1181,7 @@
         <div>
           <div class="results-kicker">Central Dogma &amp; RNA Analysis</div>
           <h2 id="rnaResultTitle" style="margin: 4px 0 0; border: none; padding: 0;"></h2>
-          <p id="rnaResultSubtitle" style="margin: 4px 0 0; font-size: 12px; color: #64748b;"></p>
+          <p id="rnaResultSubtitle" style="margin: 4px 0 0; font-size: 12px; color:var(--text-muted);"></p>
         </div>
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
           <span class="provenance-badge" id="rnaProvenanceBadge">computed-by-SUTRA</span>
@@ -1214,14 +1214,14 @@
       <!-- Aligned DNA -> mRNA -> Protein Tracks -->
       <div style="margin-top: 22px;">
         <div class="section-header-bar">
-          <h3 style="margin: 0; font-size: 15px; color: #1a2634;">Aligned DNA &rarr; mRNA &rarr; Protein Tracks</h3>
+          <h3 style="margin: 0; font-size: 15px; color:var(--text-primary);">Aligned DNA &rarr; mRNA &rarr; Protein Tracks</h3>
           <div class="track-legend">
             <span class="legend-item"><span class="legend-swatch" style="background:#86efac; border:1px solid #22c55e;"></span> Start (AUG)</span>
             <span class="legend-item"><span class="legend-swatch" style="background:#fca5a5; border:1px solid #ef4444;"></span> Stop</span>
             <span class="legend-item"><span class="legend-swatch" style="background:#fcd34d; border:1px solid #f59e0b;"></span> Ambiguous (X)</span>
           </div>
         </div>
-        <p id="rnaTrackNote" style="font-size: 12px; color: #64748b; margin: 6px 0 10px;"></p>
+        <p id="rnaTrackNote" style="font-size: 12px; color:var(--text-muted); margin: 6px 0 10px;"></p>
 
         <div id="rnaTrackFallbackMsg" class="info-callout" style="display:none; margin-bottom: 12px;"></div>
 
@@ -1229,16 +1229,16 @@
         <div id="rnaCodonInspector" class="codon-inspector-panel" style="display:none; margin-bottom: 14px; padding: 14px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
-              <span class="mono" style="font-size: 18px; font-weight: 800; color: #334155;" id="rnaInspDna">ATG</span>
-              <span style="color: #94a3b8;">&rarr;</span>
-              <span class="mono" style="font-size: 18px; font-weight: 800; color: #0369a1;" id="rnaInspRna">AUG</span>
-              <span style="color: #94a3b8;">&rarr;</span>
-              <span style="font-size: 17px; font-weight: 700; color: #15803d;" id="rnaInspAa">Met (M)</span>
+              <span class="mono" style="font-size: 18px; font-weight: 800; color:var(--text-secondary);" id="rnaInspDna">ATG</span>
+              <span style="color:var(--text-muted);">&rarr;</span>
+              <span class="mono" style="font-size: 18px; font-weight: 800; color:var(--text-accent-sky);" id="rnaInspRna">AUG</span>
+              <span style="color:var(--text-muted);">&rarr;</span>
+              <span style="font-size: 17px; font-weight: 700; color:var(--text-accent-emerald);" id="rnaInspAa">Met (M)</span>
               <span id="rnaInspBadge" class="codon-badge-start" style="display:none;">START</span>
             </div>
             <button type="button" class="export-btn" id="rnaOpenInExplorerBtn">Inspect in Codon Explorer</button>
           </div>
-          <div id="rnaInspMeta" style="margin-top: 8px; font-size: 12px; color: #475569;"></div>
+          <div id="rnaInspMeta" style="margin-top: 8px; font-size: 12px; color:var(--text-muted);"></div>
         </div>
 
         <div id="rnaAlignedTrack" class="rna-track-wrapper"></div>
@@ -1247,25 +1247,25 @@
       <!-- Full Sequence Outputs -->
       <div style="margin-top: 20px; display: grid; gap: 12px;">
         <div>
-          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">5&prime;&rarr;3&prime; Coding DNA Sequence</h3>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color:var(--text-secondary);">5&prime;&rarr;3&prime; Coding DNA Sequence</h3>
           <div class="seq-block mono" id="rnaCodingDnaBlock" style="max-height: 110px; overflow-y: auto;"></div>
         </div>
         <div>
-          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">5&prime;&rarr;3&prime; mRNA Sequence</h3>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color:var(--text-secondary);">5&prime;&rarr;3&prime; mRNA Sequence</h3>
           <div class="seq-block mono" id="rnaMrnaBlock" style="max-height: 110px; overflow-y: auto;"></div>
         </div>
         <div>
-          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">Translated Protein Sequence</h3>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color:var(--text-secondary);">Translated Protein Sequence</h3>
           <div class="seq-block mono" id="rnaProteinBlock" style="max-height: 110px; overflow-y: auto;"></div>
         </div>
       </div>
 
       <!-- Provenance & Biological Assumptions -->
-      <div style="margin-top: 20px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
-        <h3 style="margin: 0 0 6px; font-size: 14px; color: #1a2634;">Provenance &amp; Documented Biological Assumptions</h3>
-        <div id="rnaProvenanceMeta" style="font-size: 12px; color: #334155; margin-bottom: 6px;"></div>
+      <div style="margin-top: 20px; background:var(--studio-surface-alt); border: 1px solid var(--studio-border); border-radius: 8px; padding: 14px;">
+        <h3 style="margin: 0 0 6px; font-size: 14px; color:var(--text-primary);">Provenance &amp; Documented Biological Assumptions</h3>
+        <div id="rnaProvenanceMeta" style="font-size: 12px; color:var(--text-secondary); margin-bottom: 6px;"></div>
         <ul class="rna-assumptions-list" id="rnaAssumptionsList"></ul>
-        <p id="rnaLimitationsText" style="font-size: 11px; color: #64748b; margin: 10px 0 0;"></p>
+        <p id="rnaLimitationsText" style="font-size:12.5px; color:var(--text-muted); margin: 10px 0 0;"></p>
       </div>
     </div>
     </div><!-- /#rnaSubTranscription -->
@@ -1276,7 +1276,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
             <h3 style="margin:0; font-size:16px;">Conceptual DNA Replication Fork</h3>
-            <p class="learn-hint" style="margin:3px 0 0; font-size:12px; color:#475569;">Antiparallel strand separation, continuous leading synthesis, lagging-strand Okazaki fragments, and optional mismatch injection linked to MMR.</p>
+            <p class="learn-hint" style="margin:3px 0 0; font-size:12px; color:var(--text-muted);">Antiparallel strand separation, continuous leading synthesis, lagging-strand Okazaki fragments, and optional mismatch injection linked to MMR.</p>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <span class="prov-badge prov-sim">EDUCATIONAL SIMULATION</span>
@@ -1287,24 +1287,24 @@
           <button type="button" class="export-btn" id="replLoadSampleBtn">Load Starter Insulin Segment</button>
           <button type="button" class="export-btn" id="replSendMmrBtn" disabled>Send Errors to Damage Lab (MMR)</button>
         </div>
-        <textarea id="replSeqInput" rows="3" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste parental 5'->3' DNA sequence..."></textarea>
+        <textarea id="replSeqInput" rows="3" class="mono" style="width:100%; padding:8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;" placeholder="Paste parental 5'->3' DNA sequence..."></textarea>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-top:8px;">
-          <label style="font-size:12px;">Error Rate (0–0.25)<input id="replErrorRate" type="number" step="0.01" min="0" max="0.25" value="0.04" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
-          <label style="font-size:12px;">Okazaki Chunk (nt)<input id="replOkazakiSize" type="number" min="5" max="500" value="30" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
-          <label style="font-size:12px;">Seed<input id="replSeed" type="number" value="42" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+          <label style="font-size:12px;">Error Rate (0–0.25)<input id="replErrorRate" type="number" step="0.01" min="0" max="0.25" value="0.04" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"></label>
+          <label style="font-size:12px;">Okazaki Chunk (nt)<input id="replOkazakiSize" type="number" min="5" max="500" value="30" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"></label>
+          <label style="font-size:12px;">Seed<input id="replSeed" type="number" value="42" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"></label>
         </div>
         <button type="button" id="replRunBtn" class="btn-primary" style="margin-top:10px;">Simulate Replication Fork</button>
         <div id="replError" class="error-msg" style="display:none; margin-top:8px;"></div>
         <div id="replResults" style="display:none; margin-top:12px;">
           <div class="svg-anim-box">
             <div id="replAnimStage"></div>
-            <div id="replAnimCaption" style="font-size:12px; color:#334155; margin-top:6px;"></div>
+            <div id="replAnimCaption" style="font-size:12px; color:var(--text-secondary); margin-top:6px;"></div>
             <div class="svg-anim-controls">
               <button type="button" class="export-btn" id="replPrevBtn">&laquo; Prev</button>
               <button type="button" class="export-btn" id="replPlayBtn">Play</button>
               <button type="button" class="export-btn" id="replNextBtn">Next &raquo;</button>
               <button type="button" class="export-btn" id="replResetBtn">Reset</button>
-              <select id="replSpeed" style="padding:4px; font-size:11px;"><option value="1">1&times;</option><option value="2">2&times;</option><option value="4">4&times;</option></select>
+              <select id="replSpeed" style="padding:4px; font-size:12.5px;"><option value="1">1&times;</option><option value="2">2&times;</option><option value="4">4&times;</option></select>
             </div>
           </div>
           <div id="replSummary" style="margin-top:10px; font-size:12px;"></div>
@@ -1318,7 +1318,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
             <h3 style="margin:0; font-size:16px;">Pre-mRNA Processing, Splicing &amp; Alternative Isoforms</h3>
-            <p class="learn-hint" style="margin:3px 0 0; font-size:12px; color:#475569;">5&prime; cap concept, poly-A signal scan (AATAAA/ATTAAA), GT&hellip;AG heuristic motif scan, and exon-skipping Isoform A vs B protein comparison.</p>
+            <p class="learn-hint" style="margin:3px 0 0; font-size:12px; color:var(--text-muted);">5&prime; cap concept, poly-A signal scan (AATAAA/ATTAAA), GT&hellip;AG heuristic motif scan, and exon-skipping Isoform A vs B protein comparison.</p>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <span class="prov-badge prov-inferred">HEURISTIC MOTIF SCAN</span>
@@ -1330,12 +1330,12 @@
           <button type="button" class="export-btn" id="spliceSendCompareBtn" disabled>Compare Isoforms (Protein)</button>
           <button type="button" class="export-btn" id="spliceSendProteinBtn" disabled>Open Isoform A in Protein Explorer</button>
         </div>
-        <textarea id="spliceSeqInput" rows="3" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste pre-mRNA DNA sequence (5'->3')..."></textarea>
+        <textarea id="spliceSeqInput" rows="3" class="mono" style="width:100%; padding:8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;" placeholder="Paste pre-mRNA DNA sequence (5'->3')..."></textarea>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-top:8px;">
-          <label style="font-size:12px;">Exons (optional JSON/ranges, e.g. 1-12,32-43,59-79)<input id="spliceExonsInput" type="text" placeholder="auto GT..AG scan if blank" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
-          <label style="font-size:12px;">Skip Exon # (Isoform B)<input id="spliceSkipExon" type="number" min="1" value="2" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
-          <label style="font-size:12px;">Check Variant Pos (optional)<input id="spliceVarPos" type="number" min="1" placeholder="e.g. 13" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
-          <label style="font-size:12px;">Genetic Code<select id="spliceGeneticCode" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"><option value="1">Table 1 (Standard)</option><option value="2">Table 2 (Mito)</option><option value="11">Table 11 (Bacterial)</option></select></label>
+          <label style="font-size:12px;">Exons (optional JSON/ranges, e.g. 1-12,32-43,59-79)<input id="spliceExonsInput" type="text" placeholder="auto GT..AG scan if blank" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"></label>
+          <label style="font-size:12px;">Skip Exon # (Isoform B)<input id="spliceSkipExon" type="number" min="1" value="2" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"></label>
+          <label style="font-size:12px;">Check Variant Pos (optional)<input id="spliceVarPos" type="number" min="1" placeholder="e.g. 13" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"></label>
+          <label style="font-size:12px;">Genetic Code<select id="spliceGeneticCode" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"><option value="1">Table 1 (Standard)</option><option value="2">Table 2 (Mito)</option><option value="11">Table 11 (Bacterial)</option></select></label>
         </div>
         <button type="button" id="spliceRunBtn" class="btn-primary" style="margin-top:10px;">Analyze Splicing &amp; Isoforms</button>
         <div id="spliceError" class="error-msg" style="display:none; margin-top:8px;"></div>
@@ -1349,7 +1349,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
             <h3 style="margin:0; font-size:16px;">Non-Coding RNA (ncRNA) Explorer</h3>
-            <p class="learn-hint" style="margin:3px 0 0; font-size:12px; color:#475569;">Reference library (mRNA, tRNA, rRNA, miRNA, lncRNA, snRNA, snoRNA), heuristic stem-loop hairpin scan (Watson-Crick + G-U wobble), and tRNA anticodon lookup.</p>
+            <p class="learn-hint" style="margin:3px 0 0; font-size:12px; color:var(--text-muted);">Reference library (mRNA, tRNA, rRNA, miRNA, lncRNA, snRNA, snoRNA), heuristic stem-loop hairpin scan (Watson-Crick + G-U wobble), and tRNA anticodon lookup.</p>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <span class="prov-badge prov-inferred">HEURISTIC HAIRPIN SCAN</span>
@@ -1359,11 +1359,11 @@
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 8px;">
           <button type="button" class="export-btn" id="ncrnaLoadSampleBtn">Load Synthetic Hairpin / tRNA-Style Seq</button>
         </div>
-        <textarea id="ncrnaSequenceInput" rows="3" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste RNA sequence (A, U, G, C; DNA T auto-converted to U)..."></textarea>
+        <textarea id="ncrnaSequenceInput" rows="3" class="mono" style="width:100%; padding:8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;" placeholder="Paste RNA sequence (A, U, G, C; DNA T auto-converted to U)..."></textarea>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-top:8px;">
-          <label style="font-size:12px;">tRNA Anticodon (5'->3', optional)<input id="ncrnaAnticodon" type="text" maxlength="3" placeholder="e.g. CAU" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
-          <label style="font-size:12px;">Min Stem Length<input id="ncrnaMinStem" type="number" min="3" max="12" value="4" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></label>
-          <label style="font-size:12px;">Genetic Code<select id="ncrnaGeneticCode" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"><option value="1">Table 1 (Standard)</option><option value="2">Table 2 (Mito)</option><option value="11">Table 11 (Bacterial)</option></select></label>
+          <label style="font-size:12px;">tRNA Anticodon (5'->3', optional)<input id="ncrnaAnticodon" type="text" maxlength="3" placeholder="e.g. CAU" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"></label>
+          <label style="font-size:12px;">Min Stem Length<input id="ncrnaMinStem" type="number" min="3" max="12" value="4" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"></label>
+          <label style="font-size:12px;">Genetic Code<select id="ncrnaGeneticCode" style="width:100%; padding:5px; border:1px solid var(--studio-border-strong); border-radius:6px;"><option value="1">Table 1 (Standard)</option><option value="2">Table 2 (Mito)</option><option value="11">Table 11 (Bacterial)</option></select></label>
         </div>
         <button type="button" id="ncrnaRunBtn" class="btn-primary" style="margin-top:10px;">Analyze ncRNA</button>
         <div id="ncrnaError" class="error-msg" style="display:none; margin-top:8px;"></div>
@@ -1383,8 +1383,8 @@
     <div class="card">
       <div class="mode-switcher-header">
         <div>
-          <span style="font-size: 13px; font-weight: 700; color: #1a2634; text-transform: uppercase; letter-spacing: 0.5px;">Mutation Lab</span>
-          <p style="margin: 4px 0 0; font-size: 12px; color: #64748b;">
+          <span style="font-size: 13px; font-weight: 700; color:var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Mutation Lab</span>
+          <p style="margin: 4px 0 0; font-size: 12px; color:var(--text-muted);">
             Compare Wildtype vs. Mutant DNA &rarr; mRNA &rarr; Protein consequences (deterministic translation under NCBI Table 1).
           </p>
         </div>
@@ -1492,7 +1492,7 @@
       </div>
 
       <div class="action-bar" style="gap: 8px; margin-top: 16px; flex-wrap:wrap; align-items:center;">
-        <label style="margin-right:auto; display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#334155;">
+        <label style="margin-right:auto; display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary);">
           <span>Genetic Code:</span>
           <select id="mutGeneticCodeSelect" class="form-select" style="padding:4px 8px; font-size:12px;">
             <option value="1" selected>1 — Standard</option>
@@ -1503,11 +1503,11 @@
         <button type="button" class="export-btn" id="mutLoadSampleBtn">Load Short Example</button>
         <button type="button" id="mutRunBtn">Analyze Mutation</button>
       </div>
-      <div id="mutGeneticCodeNotice" style="display:none; font-size:11px; color:#92400e; background:#fef3c7; border:1px solid #fde68a; border-radius:4px; padding:5px 8px; margin-top:6px;"></div>
+      <div id="mutGeneticCodeNotice" style="display:none; font-size:12.5px; color:var(--text-accent-amber); background:var(--studio-amber-soft); border:1px solid #fde68a; border-radius:4px; padding:5px 8px; margin-top:6px;"></div>
     </div>
 
-    <div id="mutStatus" style="margin: 12px 0; font-style: italic; color: #555; font-size: 13px;"></div>
-    <div id="mutError" style="color: #c0392b; font-weight: bold; margin: 12px 0; font-size: 13px;"></div>
+    <div id="mutStatus" style="margin: 12px 0; font-style: italic; color:var(--text-muted); font-size: 13px;"></div>
+    <div id="mutError" style="color:var(--text-accent-rose); font-weight: bold; margin: 12px 0; font-size: 13px;"></div>
     <div id="mutWarnings" class="warnings"></div>
 
     <!-- Mutation Results Card -->
@@ -1519,7 +1519,7 @@
             <span id="mutConsequenceBadge" class="mut-badge mut-badge-missense">MISSENSE</span>
             <h2 id="mutResultTitle" style="margin:0; border:none; padding:0;"></h2>
           </div>
-          <p id="mutDescriptionText" style="margin: 8px 0 0; font-size: 13px; color: #334155;"></p>
+          <p id="mutDescriptionText" style="margin: 8px 0 0; font-size: 13px; color:var(--text-secondary);"></p>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="provenance-badge" id="mutProvenanceBadge">computed-by-SUTRA</span>
@@ -1547,11 +1547,11 @@
       <!-- Aligned WT vs MUT Codon Comparison -->
       <div style="margin-top: 22px;">
         <div class="section-header-bar">
-          <h3 style="margin: 0; font-size: 15px; color: #1a2634;">Aligned Wildtype vs. Mutant Track</h3>
+          <h3 style="margin: 0; font-size: 15px; color:var(--text-primary);">Aligned Wildtype vs. Mutant Track</h3>
           <div class="track-legend">
-            <span class="legend-item"><span class="legend-swatch" style="background:#fffbeb; border:1px solid #f59e0b;"></span> DNA changed (silent)</span>
-            <span class="legend-item"><span class="legend-swatch" style="background:#fef2f2; border:1px solid #ef4444;"></span> Amino acid changed</span>
-            <span class="legend-item"><span class="legend-swatch" style="background:#f1f5f9; border:1px solid #94a3b8;"></span> Ambiguous</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--studio-amber-soft); border:1px solid #f59e0b;"></span> DNA changed (silent)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--studio-rose-soft); border:1px solid #ef4444;"></span> Amino acid changed</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--studio-surface-muted); border:1px solid var(--studio-border-strong);"></span> Ambiguous</span>
           </div>
         </div>
         <div id="mutTrackFallbackMsg" class="info-callout" style="display:none; margin-top: 10px;"></div>
@@ -1561,19 +1561,19 @@
       <!-- WT / MUT Full Protein & mRNA -->
       <div style="margin-top: 20px; display: grid; gap: 12px;">
         <div>
-          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">Wildtype Protein</h3>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color:var(--text-secondary);">Wildtype Protein</h3>
           <div class="seq-block mono" id="mutWtProteinBlock" style="max-height: 90px; overflow-y: auto;"></div>
         </div>
         <div>
-          <h3 style="margin: 0 0 6px; font-size: 13px; color: #334155;">Mutant Protein</h3>
+          <h3 style="margin: 0 0 6px; font-size: 13px; color:var(--text-secondary);">Mutant Protein</h3>
           <div class="seq-block mono" id="mutMutProteinBlock" style="max-height: 90px; overflow-y: auto;"></div>
         </div>
       </div>
 
       <!-- Provenance & Assumptions -->
-      <div style="margin-top: 20px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
-        <h3 style="margin: 0 0 6px; font-size: 14px; color: #1a2634;">Provenance &amp; Documented Biological Assumptions</h3>
-        <div id="mutProvenanceMeta" style="font-size: 12px; color: #334155; margin-bottom: 6px;"></div>
+      <div style="margin-top: 20px; background:var(--studio-surface-alt); border: 1px solid var(--studio-border); border-radius: 8px; padding: 14px;">
+        <h3 style="margin: 0 0 6px; font-size: 14px; color:var(--text-primary);">Provenance &amp; Documented Biological Assumptions</h3>
+        <div id="mutProvenanceMeta" style="font-size: 12px; color:var(--text-secondary); margin-bottom: 6px;"></div>
         <ul class="rna-assumptions-list" id="mutAssumptionsList"></ul>
       </div>
     </div>
@@ -1609,45 +1609,45 @@
       </div>
 
       <div id="protPastePanel" style="margin-top:12px;">
-        <label for="protSeqInput" style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">Protein sequence (1-letter amino acid codes)</label>
-        <textarea id="protSeqInput" rows="4" class="mono" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;" placeholder="e.g. MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN"></textarea>
+        <label for="protSeqInput" style="display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:4px;">Protein sequence (1-letter amino acid codes)</label>
+        <textarea id="protSeqInput" rows="4" class="mono" style="width:100%; padding:10px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:13px;" placeholder="e.g. MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN"></textarea>
       </div>
 
       <div id="protFastaPanel" style="display:none; margin-top:12px;">
-        <label for="protFastaInput" style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">Protein FASTA file</label>
+        <label for="protFastaInput" style="display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:4px;">Protein FASTA file</label>
         <input type="file" id="protFastaInput" accept=".fasta,.fa,.faa,.txt">
         <div style="margin-top:8px;">
-          <label style="font-size:12px; color:#334155;">
+          <label style="font-size:12px; color:var(--text-secondary);">
             <input type="checkbox" id="protFastaTranslateCheck"> Translate file as DNA before analysis
           </label>
         </div>
       </div>
 
       <div id="protDnaPanel" style="display:none; margin-top:12px;">
-        <label for="protDnaInput" style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">Coding DNA sequence (5'&rarr;3', NCBI Table 1)</label>
-        <textarea id="protDnaInput" rows="4" class="mono" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;" placeholder="e.g. ATGGCCCTGTGGATGCGCCTCCTGCCCCTG..."></textarea>
+        <label for="protDnaInput" style="display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:4px;">Coding DNA sequence (5'&rarr;3', NCBI Table 1)</label>
+        <textarea id="protDnaInput" rows="4" class="mono" style="width:100%; padding:10px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:13px;" placeholder="e.g. ATGGCCCTGTGGATGCGCCTCCTGCCCCTG..."></textarea>
       </div>
 
       <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; align-items:flex-end;">
         <div>
-          <label for="protSeqIdInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Sequence ID</label>
-          <input type="text" id="protSeqIdInput" placeholder="e.g. NP_000198.1" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:180px;">
+          <label for="protSeqIdInput" style="display:block; font-size:12px; color:var(--text-secondary); margin-bottom:3px;">Sequence ID</label>
+          <input type="text" id="protSeqIdInput" placeholder="e.g. NP_000198.1" style="padding:7px 10px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:13px; width:180px;">
         </div>
         <button type="button" id="protAnalyzeBtn" style="padding:8px 18px; font-weight:600;">Analyze Protein</button>
         <button type="button" id="protLoadSampleBtn" class="export-btn" style="padding:8px 14px;">Load Preproinsulin Sample</button>
       </div>
       <details style="margin-top:8px;">
-        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:#475569;">Advanced Options (Hydropathy Window, Target pH &amp; Genetic Code)</summary>
+        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--text-muted);">Advanced Options (Hydropathy Window, Target pH &amp; Genetic Code)</summary>
         <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; align-items:flex-end;">
           <div>
-            <label for="protWindowInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Hydropathy Window</label>
-            <input type="number" id="protWindowInput" value="9" min="1" max="51" step="2" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:90px;">
+            <label for="protWindowInput" style="display:block; font-size:12px; color:var(--text-secondary); margin-bottom:3px;">Hydropathy Window</label>
+            <input type="number" id="protWindowInput" value="9" min="1" max="51" step="2" style="padding:7px 10px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:13px; width:90px;">
           </div>
           <div>
-            <label for="protPhInput" style="display:block; font-size:12px; color:#334155; margin-bottom:3px;">Target pH</label>
-            <input type="number" id="protPhInput" value="7.4" min="0" max="14" step="0.1" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:90px;">
+            <label for="protPhInput" style="display:block; font-size:12px; color:var(--text-secondary); margin-bottom:3px;">Target pH</label>
+            <input type="number" id="protPhInput" value="7.4" min="0" max="14" step="0.1" style="padding:7px 10px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:13px; width:90px;">
           </div>
-          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#334155;">
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary);">
             <span>Code:</span>
             <select id="protGeneticCodeSelect" class="form-select" style="padding:4px 8px; font-size:12px;">
               <option value="1" selected>1 — Standard</option>
@@ -1658,51 +1658,51 @@
         </div>
       </details>
 
-      <div id="protStatus" style="margin-top:10px; font-size:13px; color:#475569;"></div>
-      <div id="protError" style="margin-top:8px; font-size:13px; color:#b91c1c;"></div>
+      <div id="protStatus" style="margin-top:10px; font-size:13px; color:var(--text-muted);"></div>
+      <div id="protError" style="margin-top:8px; font-size:13px; color:var(--text-accent-rose);"></div>
     </div>
 
     <div id="protResultsCard" class="card" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div>
           <h2 id="protResultTitle" style="margin:0; border:none; padding:0;">Protein Properties</h2>
-          <div id="protResultSub" style="font-size:12px; color:#64748b; margin-top:2px;"></div>
+          <div id="protResultSub" style="font-size:12px; color:var(--text-muted); margin-top:2px;"></div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
           <span class="mut-notation-chip" id="protProvenanceBadge"></span>
-          <button type="button" class="export-btn" id="exportProtJsonBtn" style="padding:4px 10px; font-size:11px;">Export JSON</button>
+          <button type="button" class="export-btn" id="exportProtJsonBtn" style="padding:4px 10px; font-size:12.5px;">Export JSON</button>
         </div>
       </div>
 
       <div class="overview-grid" id="protStatsGrid" style="margin-top:16px;"></div>
 
       <div style="margin-top:18px;">
-        <h3 style="margin:0 0 6px; font-size:15px; color:#1a2634;">Side-Chain Chemical Classes</h3>
+        <h3 style="margin:0 0 6px; font-size:15px; color:var(--text-primary);">Side-Chain Chemical Classes</h3>
         <div class="prot-class-pills" id="protClassPills"></div>
       </div>
 
       <div style="margin-top:20px;">
-        <h3 style="margin:0 0 6px; font-size:15px; color:#1a2634;">Amino Acid Composition</h3>
+        <h3 style="margin:0 0 6px; font-size:15px; color:var(--text-primary);">Amino Acid Composition</h3>
         <div class="prot-comp-grid" id="protCompGrid"></div>
       </div>
 
       <div style="margin-top:22px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <h3 style="margin:0; font-size:15px; color:#1a2634;">Kyte-Doolittle Hydropathy Profile</h3>
-          <span id="protHydroSubtitle" style="font-size:12px; color:#64748b;"></span>
+          <h3 style="margin:0; font-size:15px; color:var(--text-primary);">Kyte-Doolittle Hydropathy Profile</h3>
+          <span id="protHydroSubtitle" style="font-size:12px; color:var(--text-muted);"></span>
         </div>
         <div class="prot-hydro-canvas-wrap">
           <canvas id="protHydroCanvas" width="900" height="220" style="width:100%; max-width:960px; height:220px; display:block;"></canvas>
         </div>
-        <div style="font-size:11px; color:#64748b; margin-top:4px;">
+        <div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">
           Positive scores (&gt; 0, blue/amber) indicate hydrophobic regions; negative scores (&lt; 0, teal/slate) indicate hydrophilic regions.
         </div>
       </div>
 
       <div style="margin-top:22px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <h3 style="margin:0; font-size:15px; color:#1a2634;">Interactive Residue Strip</h3>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; font-size:11px;">
+          <h3 style="margin:0; font-size:15px; color:var(--text-primary);">Interactive Residue Strip</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; font-size:12.5px;">
             <span class="prot-class-pill prot-class-nonpolar">Nonpolar</span>
             <span class="prot-class-pill prot-class-polar">Polar</span>
             <span class="prot-class-pill prot-class-acidic">Acidic</span>
@@ -1710,14 +1710,14 @@
             <span class="prot-class-pill prot-class-aromatic">Aromatic</span>
           </div>
         </div>
-        <p style="font-size:12px; color:#64748b; margin:4px 0 0;">Click any residue to inspect its chemical formula, mass, class, pKa values, and hydropathy index.</p>
+        <p style="font-size:12px; color:var(--text-muted); margin:4px 0 0;">Click any residue to inspect its chemical formula, mass, class, pKa values, and hydropathy index.</p>
         <div class="prot-residue-strip" id="protResidueStrip"></div>
 
         <div id="protResidueInspector" class="codon-inspector-panel" style="display:none; margin-top:12px; padding:14px;">
           <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
             <div>
-              <strong id="protInspTitle" style="font-size:15px; color:#0f172a;"></strong>
-              <span id="protInspPos" style="font-size:12px; color:#64748b; margin-left:8px;"></span>
+              <strong id="protInspTitle" style="font-size:15px; color:var(--text-primary);"></strong>
+              <span id="protInspPos" style="font-size:12px; color:var(--text-muted); margin-left:8px;"></span>
             </div>
             <span id="protInspClassBadge" class="prot-class-pill"></span>
           </div>
@@ -1728,9 +1728,9 @@
         </div>
       </div>
 
-      <div style="margin-top:20px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
-        <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Provenance &amp; Documented Scientific Assumptions</h3>
-        <div id="protProvenanceMeta" style="font-size:12px; color:#334155; margin-bottom:6px;"></div>
+      <div style="margin-top:20px; background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:8px; padding:14px;">
+        <h3 style="margin:0 0 6px; font-size:14px; color:var(--text-primary);">Provenance &amp; Documented Scientific Assumptions</h3>
+        <div id="protProvenanceMeta" style="font-size:12px; color:var(--text-secondary); margin-bottom:6px;"></div>
         <ul class="rna-assumptions-list" id="protAssumptionsList"></ul>
       </div>
     </div>
@@ -1738,8 +1738,8 @@
     <div id="protMotifsCard" class="card" style="margin-top:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <div>
-          <h3 style="margin:0;font-size:16px;color:#1a2634;">Motifs &amp; Hydropathy (Heuristic Scan)</h3>
-          <div style="font-size:11.5px;color:#64748b;">PROSITE-style pattern scan, Kyte-Doolittle TM window heuristic (≥ 1.6 / 19 aa, not TMHMM), low-complexity &amp; N-terminal signal hint.</div>
+          <h3 style="margin:0;font-size:16px;color:var(--text-primary);">Motifs &amp; Hydropathy (Heuristic Scan)</h3>
+          <div style="font-size:12.5px;color:var(--text-muted);">PROSITE-style pattern scan, Kyte-Doolittle TM window heuristic (≥ 1.6 / 19 aa, not TMHMM), low-complexity &amp; N-terminal signal hint.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" id="protMotifsScanBtn" class="btn-primary" style="padding:6px 12px;font-size:12px;">Scan Motifs &amp; TM</button>
@@ -1747,7 +1747,7 @@
         </div>
       </div>
       <div id="protMotifPresetsBar" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
-      <div id="protMotifsStatus" style="margin-top:6px;font-size:12px;color:#475569;"></div>
+      <div id="protMotifsStatus" style="margin-top:6px;font-size:12px;color:var(--text-muted);"></div>
       <div id="protMotifsSvgWrap" style="overflow-x:auto;margin-top:8px;"></div>
       <div id="protMotifsResults" style="margin-top:10px;overflow-x:auto;"></div>
     </div>
@@ -1781,41 +1781,41 @@
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <h2 style="margin:0; border:none; padding:0; font-size:16px;">Structure 3D</h2>
           <span class="prov-badge prov-parsed" id="structOriginBadge">Parsed from File</span>
-          <span class="prov-badge" id="structEditedBadge" style="display:none; background:#fef3c7; color:#92400e; border:1px solid #f59e0b;">LOCALLY EDITED</span>
+          <span class="prov-badge" id="structEditedBadge" style="display:none; background:var(--studio-amber-soft); color:var(--text-accent-amber); border:1px solid #f59e0b;">LOCALLY EDITED</span>
           <span id="structUniProtBadge" class="prov-badge prov-curated" style="display:none;">UniProt Features Ready</span>
         </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:11.5px; color:#475569;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--text-muted);">
           <span>Live RCSB PDB:</span>
-          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="4INS" style="padding:3px 9px; font-size:11.5px;">4INS</button>
-          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="1BNA" style="padding:3px 9px; font-size:11.5px;">1BNA (DNA)</button>
-          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="1EHZ" style="padding:3px 9px; font-size:11.5px;">1EHZ (tRNA)</button>
-          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="1TUP" style="padding:3px 9px; font-size:11.5px;">1TUP (p53–DNA)</button>
+          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="4INS" style="padding:3px 9px; font-size:12.5px;">4INS</button>
+          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="1BNA" style="padding:3px 9px; font-size:12.5px;">1BNA (DNA)</button>
+          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="1EHZ" style="padding:3px 9px; font-size:12.5px;">1EHZ (tRNA)</button>
+          <button type="button" class="export-btn struct-live-pdb-btn" data-pdb="1TUP" style="padding:3px 9px; font-size:12.5px;">1TUP (p53–DNA)</button>
         </div>
       </div>
 
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         <input type="file" id="structFileInput" accept=".pdb,.ent,.cif,.mmcif,.sdf,.sd,.mol,.mol2,.xyz,.txt" style="max-width:230px; font-size:12px;">
-        <button type="button" class="export-btn" id="structLoadSampleBtn" title="Synthetic protein/ligand fixture (offline)" style="padding:4px 9px; font-size:11.5px;">Sample: Protein</button>
-        <button type="button" class="export-btn struct-sample-chip" data-sample-id="dna_mini" title="Synthetic minimal DNA duplex (offline)" style="padding:4px 9px; font-size:11.5px;">DNA</button>
-        <button type="button" class="export-btn struct-sample-chip" data-sample-id="rna_mini" title="Synthetic minimal RNA snippet (offline)" style="padding:4px 9px; font-size:11.5px;">RNA</button>
-        <button type="button" class="export-btn struct-sample-chip" data-sample-id="small_mol_sdf" title="Synthetic aspirin-like heavy-atom SDF (offline)" style="padding:4px 9px; font-size:11.5px;">Small Mol</button>
+        <button type="button" class="export-btn" id="structLoadSampleBtn" title="Synthetic protein/ligand fixture (offline)" style="padding:4px 9px; font-size:12.5px;">Sample: Protein</button>
+        <button type="button" class="export-btn struct-sample-chip" data-sample-id="dna_mini" title="Synthetic minimal DNA duplex (offline)" style="padding:4px 9px; font-size:12.5px;">DNA</button>
+        <button type="button" class="export-btn struct-sample-chip" data-sample-id="rna_mini" title="Synthetic minimal RNA snippet (offline)" style="padding:4px 9px; font-size:12.5px;">RNA</button>
+        <button type="button" class="export-btn struct-sample-chip" data-sample-id="small_mol_sdf" title="Synthetic aspirin-like heavy-atom SDF (offline)" style="padding:4px 9px; font-size:12.5px;">Small Mol</button>
         <button type="button" id="structParseBtn" style="padding:6px 14px; font-size:12.5px; margin-left:auto;">Parse &amp; Render</button>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px;">
         <div id="structFileStatus" class="file-summary-badge" style="margin:0;">No structure file loaded yet — click a live PDB example or offline sample above.</div>
-        <div id="structStatus" style="font-size:12px; color:#0369a1; font-style:italic;"></div>
+        <div id="structStatus" style="font-size:12px; color:var(--text-accent-sky); font-style:italic;"></div>
       </div>
 
       <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
         <details style="flex:1; min-width:260px; font-size:12px;">
-          <summary style="cursor:pointer; font-weight:600; color:#475569;">Paste raw text (PDB / mmCIF / SDF / MOL / MOL2 / XYZ)</summary>
-          <textarea id="structRawInput" rows="4" class="form-select mono" style="font-size:11px; margin-top:6px; width:100%;" placeholder="HEADER ... / ATOM ... or data_... or V2000/V3000 SDF or @<TRIPOS>MOLECULE or XYZ"></textarea>
+          <summary style="cursor:pointer; font-weight:600; color:var(--text-muted);">Paste raw text (PDB / mmCIF / SDF / MOL / MOL2 / XYZ)</summary>
+          <textarea id="structRawInput" rows="4" class="form-select mono" style="font-size:12.5px; margin-top:6px; width:100%;" placeholder="HEADER ... / ATOM ... or data_... or V2000/V3000 SDF or @<TRIPOS>MOLECULE or XYZ"></textarea>
         </details>
         <details style="min-width:240px; font-size:12px;">
-          <summary style="cursor:pointer; font-weight:600; color:#475569;">Advanced options</summary>
+          <summary style="cursor:pointer; font-weight:600; color:var(--text-muted);">Advanced options</summary>
           <div style="margin-top:6px; display:flex; flex-direction:column; gap:6px;">
-            <label class="form-label" for="structFormatSelect" style="margin:0; font-size:11px;">Format</label>
+            <label class="form-label" for="structFormatSelect" style="margin:0; font-size:12.5px;">Format</label>
             <select id="structFormatSelect" class="form-select" style="font-size:12px; padding:4px 8px;">
               <option value="auto" selected>Auto-detect (PDB / mmCIF / SDF / MOL / MOL2 / XYZ)</option>
               <option value="pdb">PDB</option>
@@ -1825,14 +1825,14 @@
               <option value="mol2">MOL2 (Tripos)</option>
               <option value="xyz">XYZ</option>
             </select>
-            <label style="font-size:11.5px; color:#334155; display:flex; align-items:center; gap:6px;">
+            <label style="font-size:12.5px; color:var(--text-secondary); display:flex; align-items:center; gap:6px;">
               <input type="checkbox" id="structInferDisulfidesChk" checked>
               Infer CYS SG–SG disulfides (&le; 2.3 &Aring;)
             </label>
           </div>
         </details>
       </div>
-      <div id="structError" style="color:#c0392b; font-weight:bold; font-size:12.5px; margin-top:6px;"></div>
+      <div id="structError" style="color:var(--text-accent-rose); font-weight:bold; font-size:12.5px; margin-top:6px;"></div>
     </div>
 
     <!-- Viewer-First 2-Column Workspace -->
@@ -1873,14 +1873,14 @@
               <option value="base">Base (A/T/U/G/C)</option>
             </select>
             <select id="structChainSelect" class="form-select" style="padding:4px 8px; font-size:12px;" aria-label="Active Chain"></select>
-            <label style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:#334155;">
+            <label style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; color:var(--text-secondary);">
               <input type="checkbox" id="structSurfaceChk"> Surface
             </label>
-            <label style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:#334155;" title="By default, clicking preserves the active cartoon/cylinder/stick shape. Check to force a sphere marker.">
+            <label style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; color:var(--text-secondary);" title="By default, clicking preserves the active cartoon/cylinder/stick shape. Check to force a sphere marker.">
               <input type="checkbox" id="structOverrideSphereChk"> Override selection as sphere
             </label>
-            <button type="button" class="export-btn" id="structMeasureToggleBtn" style="padding:4px 8px; font-size:11.5px;" title="Click 2 atoms to measure Å distance">Measure Distance</button>
-            <button type="button" class="export-btn" id="structResetViewBtn" style="padding:4px 8px; font-size:11.5px;">Reset View</button>
+            <button type="button" class="export-btn" id="structMeasureToggleBtn" style="padding:4px 8px; font-size:12.5px;" title="Click 2 atoms to measure Å distance">Measure Distance</button>
+            <button type="button" class="export-btn" id="structResetViewBtn" style="padding:4px 8px; font-size:12.5px;">Reset View</button>
           </div>
 
           <div id="structBasePicker" class="struct-base-picker" aria-label="Nucleotide Base Inspector and Picker">
@@ -1891,30 +1891,30 @@
               <button type="button" class="base-pill base-pill-G" data-base="G"><span class="base-dot"></span>All G (Guanine)</button>
               <button type="button" class="base-pill base-pill-C" data-base="C"><span class="base-dot"></span>All C (Cytosine)</button>
               <button type="button" class="base-pill base-pill-U" data-base="U"><span class="base-dot"></span>All U (Uracil)</button>
-              <button type="button" class="export-btn" id="structBaseFilterClearBtn" style="padding:2px 8px; font-size:11px;">Clear Base Filter</button>
+              <button type="button" class="export-btn" id="structBaseFilterClearBtn" style="padding:2px 8px; font-size:12.5px;">Clear Base Filter</button>
             </div>
-            <div id="structBaseFilterInfo" style="color:#334155; font-size:11.5px;"></div>
+            <div id="structBaseFilterInfo" style="color:var(--text-secondary); font-size:12.5px;"></div>
           </div>
 
-          <div id="structMotionBar" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:5px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; margin-bottom:6px; font-size:11.5px;">
-            <strong style="color:#1e3a8a;">3D Motion:</strong>
-            <button type="button" class="export-btn" id="structSpinToggleBtn" style="padding:3px 9px; font-size:11.5px;">Play Rotation</button>
-            <button type="button" class="export-btn" id="structTourToggleBtn" style="padding:3px 9px; font-size:11.5px;">Focus Tour</button>
-            <label style="display:inline-flex; align-items:center; gap:3px; color:#1e3a8a;">
+          <div id="structMotionBar" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:5px 10px; background:var(--studio-sky-soft); border:1px solid #bfdbfe; border-radius:6px; margin-bottom:6px; font-size:12.5px;">
+            <strong style="color:var(--text-accent-indigo);">3D Motion:</strong>
+            <button type="button" class="export-btn" id="structSpinToggleBtn" style="padding:3px 9px; font-size:12.5px;">Play Rotation</button>
+            <button type="button" class="export-btn" id="structTourToggleBtn" style="padding:3px 9px; font-size:12.5px;">Focus Tour</button>
+            <label style="display:inline-flex; align-items:center; gap:3px; color:var(--text-accent-indigo);">
               Speed:
-              <select id="structMotionSpeedSelect" class="form-select" style="padding:2px 6px; font-size:11.5px;" aria-label="Motion Speed">
+              <select id="structMotionSpeedSelect" class="form-select" style="padding:2px 6px; font-size:12.5px;" aria-label="Motion Speed">
                 <option value="1" selected>1&times;</option>
                 <option value="2">2&times;</option>
                 <option value="4">4&times;</option>
               </select>
             </label>
-            <button type="button" class="export-btn" id="structExportWebmBtn" style="padding:3px 9px; font-size:11.5px;" title="Record a 4-second rotating WebM loop directly from the 3D canvas">Export Video (WebM)</button>
-            <button type="button" class="export-btn" id="structExportGifBtn" style="padding:3px 9px; font-size:11.5px;" title="Capture 20 PNG frames and assemble a bounded animated GIF via backend">Export GIF</button>
-            <span class="prov-badge prov-computed" style="font-size:10.5px;">3D Viewer Motion (static experimental/fixture coordinates &mdash; not a real molecular dynamics simulation)</span>
+            <button type="button" class="export-btn" id="structExportWebmBtn" style="padding:3px 9px; font-size:12.5px;" title="Record a 4-second rotating WebM loop directly from the 3D canvas">Export Video (WebM)</button>
+            <button type="button" class="export-btn" id="structExportGifBtn" style="padding:3px 9px; font-size:12.5px;" title="Capture 20 PNG frames and assemble a bounded animated GIF via backend">Export GIF</button>
+            <span class="prov-badge prov-computed" style="font-size:12px;">3D Viewer Motion (static experimental/fixture coordinates &mdash; not a real molecular dynamics simulation)</span>
           </div>
           <div id="structMotionCaption" class="info-callout" style="display:none; margin-bottom:6px; font-size:12px;"></div>
 
-          <div id="structVisibilityPanel" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:5px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px; font-size:11.5px;">
+          <div id="structVisibilityPanel" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:5px 10px; background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:6px; margin-bottom:6px; font-size:12.5px;">
             <strong>Show:</strong>
             <label style="display:inline-flex; align-items:center; gap:3px;"><input type="checkbox" id="structVisProtein" checked> Protein</label>
             <label style="display:inline-flex; align-items:center; gap:3px;"><input type="checkbox" id="structVisDna" checked> DNA</label>
@@ -1926,7 +1926,7 @@
           </div>
 
           <div id="structViewerNotice" class="info-callout" style="display:none; margin-bottom:6px; font-size:12px;"></div>
-          <div id="structAtomInspectorBar" style="display:none; padding:6px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; margin-bottom:6px; font-size:12px; color:#1e3a8a;"></div>
+          <div id="structAtomInspectorBar" style="display:none; padding:6px 10px; background:var(--studio-sky-soft); border:1px solid #bfdbfe; border-radius:6px; margin-bottom:6px; font-size:12px; color:var(--text-accent-indigo);"></div>
 
           <div id="structViewerBox" class="struct-viewer-box">
             <div id="structViewerFallback" class="struct-viewer-fallback">
@@ -1940,11 +1940,11 @@
         <!-- RIGHT COLUMN: Interactive Part Inspector -->
         <aside class="struct-inspector-panel" id="structInspectorPanel" aria-live="polite" aria-label="Interactive Part Inspector">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-            <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.05em; color:#334155;">Interactive Part Inspector</strong>
-            <button type="button" class="export-btn" id="structInspectorUndoBtn" style="padding:2px 8px; font-size:11px; display:none;">Undo / Reset to Original</button>
+            <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">Interactive Part Inspector</strong>
+            <button type="button" class="export-btn" id="structInspectorUndoBtn" style="padding:2px 8px; font-size:12.5px; display:none;">Undo / Reset to Original</button>
           </div>
 
-          <div id="structInspectorEmpty" class="struct-inspector-section" style="color:#475569;">
+          <div id="structInspectorEmpty" class="struct-inspector-section" style="color:var(--text-muted);">
             <strong>Click any atom, residue, base, ion, or water in the 3D view</strong> (or pick a residue chip or atom row below) to see:
             <ul style="margin:6px 0 0; padding-left:18px; font-size:12px;">
               <li>Its biological role &amp; chemical properties</li>
@@ -1957,7 +1957,7 @@
           <div id="structInspectorContent" style="display:none; flex-direction:column; gap:10px;">
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="structInspectorBadges"></div>
             <h3 class="struct-inspector-title" id="structInspectorTitle">—</h3>
-            <div id="structInspectorCoords" class="mono" style="font-size:11px; color:#64748b;"></div>
+            <div id="structInspectorCoords" class="mono" style="font-size:12.5px; color:var(--text-muted);"></div>
 
             <div class="struct-inspector-section">
               <h4>Function / Biological Role</h4>
@@ -1978,12 +1978,12 @@
 
             <div class="struct-process-panel" id="structProcessPanel" style="display:none;" aria-label="How It Works conceptual animation">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                <strong style="font-size:11.5px; letter-spacing:0.04em; color:#7dd3fc; text-transform:uppercase;">How It Works</strong>
-                <span class="prov-badge" style="background:#312e81; color:#e0e7ff; border:1px solid #6366f1; font-size:9.5px;">CONCEPTUAL ANIMATION</span>
+                <strong style="font-size:12.5px; letter-spacing:0.04em; color:#7dd3fc; text-transform:uppercase;">How It Works</strong>
+                <span class="prov-badge" style="background:#312e81; color:#e0e7ff; border:1px solid #6366f1; font-size:12px;">CONCEPTUAL ANIMATION</span>
               </div>
               <div id="structProcessTitle" style="font-size:12px; font-weight:700; color:#f8fafc;">—</div>
               <div class="struct-process-svg-wrap" id="structProcessSvgWrap"></div>
-              <div style="font-size:11.5px; color:#cbd5e1; line-height:1.4;">
+              <div style="font-size:13px; color:#dbe4f0; line-height:1.5;">
                 <strong id="structProcessStepTitle" style="color:#fde047;">—</strong>:
                 <span id="structProcessStepCaption">—</span>
               </div>
@@ -2002,73 +2002,73 @@
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
                 <div class="struct-process-dots" id="structProcessDots"></div>
-                <span id="structProcessStatus" style="font-size:10.5px; color:#94a3b8;"></span>
+                <span id="structProcessStatus" style="font-size:12px; color:var(--text-muted);"></span>
               </div>
-              <div id="structProcessDisclaimer" style="font-size:10px; color:#94a3b8; border-top:1px solid #1e293b; padding-top:5px;"></div>
+              <div id="structProcessDisclaimer" style="font-size:12px; color:var(--text-muted); border-top:1px solid #1e293b; padding-top:5px;"></div>
             </div>
 
             <div class="struct-disclaimer-box" id="structInspectorDisclaimer"></div>
           </div>
 
-          <div id="structInspectorEditNote" style="font-size:11.5px; color:#92400e; display:none;"></div>
+          <div id="structInspectorEditNote" style="font-size:12.5px; color:var(--text-accent-amber); display:none;"></div>
         </aside>
       </div>
 
       <!-- Clickable Residue Strip -->
       <div style="margin-top:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <h3 style="margin:0; font-size:14px; color:#1a2634;">Chain Residues (click to inspect &amp; zoom in 3D)</h3>
-          <span id="structSelectedResInfo" style="font-size:12px; color:#0369a1; font-weight:600;"></span>
+          <h3 style="margin:0; font-size:14px; color:var(--text-primary);">Chain Residues (click to inspect &amp; zoom in 3D)</h3>
+          <span id="structSelectedResInfo" style="font-size:12px; color:var(--text-accent-sky); font-weight:600;"></span>
         </div>
         <div id="structResidueStrip" class="struct-res-strip"></div>
       </div>
 
       <!-- Collapsible Advanced Tools -->
-      <details style="margin-top:14px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:10px 14px;">
-        <summary style="cursor:pointer; font-size:13px; font-weight:700; color:#92400e;">Bulk Non-Destructive Structure Editor (creates a LOCALLY EDITED copy)</summary>
-        <p style="margin:6px 0 10px; font-size:11px; color:#78350f;">Original coordinates are never overwritten. Every edited output carries <code>source_type = "locally_edited"</code>.</p>
+      <details style="margin-top:14px; background:var(--studio-amber-soft); border:1px solid #fcd34d; border-radius:8px; padding:10px 14px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--text-accent-amber);">Bulk Non-Destructive Structure Editor (creates a LOCALLY EDITED copy)</summary>
+        <p style="margin:6px 0 10px; font-size:12.5px; color:var(--text-accent-amber);">Original coordinates are never overwritten. Every edited output carries <code>source_type = "locally_edited"</code>.</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
           <label style="font-size:12px; display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="structEditRemoveWaters"> Remove waters (HOH)</label>
           <div class="form-group" style="margin:0; width:150px;">
-            <label class="form-label" for="structEditRemoveLigand" style="font-size:11px;">Remove Ligand (e.g. ZN)</label>
+            <label class="form-label" for="structEditRemoveLigand" style="font-size:12.5px;">Remove Ligand (e.g. ZN)</label>
             <input type="text" id="structEditRemoveLigand" class="form-select" placeholder="e.g. ZN, LIG">
           </div>
           <div class="form-group" style="margin:0; width:140px;">
-            <label class="form-label" for="structEditKeepChains" style="font-size:11px;">Keep Chains (e.g. A,B)</label>
+            <label class="form-label" for="structEditKeepChains" style="font-size:12.5px;">Keep Chains (e.g. A,B)</label>
             <input type="text" id="structEditKeepChains" class="form-select" placeholder="all chains">
           </div>
           <div class="form-group" style="margin:0; flex:1; min-width:180px;">
-            <label class="form-label" for="structEditNote" style="font-size:11px;">Custom Annotation / Note</label>
+            <label class="form-label" for="structEditNote" style="font-size:12.5px;">Custom Annotation / Note</label>
             <input type="text" id="structEditNote" class="form-select" placeholder="e.g. Active site pocket">
           </div>
           <button type="button" class="export-btn" id="structApplyEditBtn">Apply Edit</button>
           <button type="button" class="export-btn" id="structUndoEditBtn">Reset to Original</button>
         </div>
-        <div id="structEditStatus" style="margin-top:6px; font-size:12px; color:#92400e;"></div>
+        <div id="structEditStatus" style="margin-top:6px; font-size:12px; color:var(--text-accent-amber);"></div>
       </details>
 
       <details id="structContactsPanel" style="margin-top:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:10px 14px;" open>
-        <summary style="cursor:pointer; font-size:13px; font-weight:700; color:#0c4a6e;">Binding-Pocket / Ligand Contact Inspector (<span class="prov-badge prov-inferred">geometric_contact_estimate</span>)</summary>
-        <p style="margin:6px 0 8px; font-size:11.5px; color:#0369a1;">Exact heavy-atom Euclidean distances around a ligand, residue, or chain (not binding affinity, docking, or QM H-bond calculation). Click any residue to focus in 3Dmol keeping your active style.</p>
+        <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--text-accent-sky);">Binding-Pocket / Ligand Contact Inspector (<span class="prov-badge prov-inferred">geometric_contact_estimate</span>)</summary>
+        <p style="margin:6px 0 8px; font-size:12.5px; color:var(--text-accent-sky);">Exact heavy-atom Euclidean distances around a ligand, residue, or chain (not binding affinity, docking, or QM H-bond calculation). Click any residue to focus in 3Dmol keeping your active style.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
           <label style="font-size:12px;">Target<select id="structContactTargetSelect" class="form-select" style="min-width:170px;"><option value="">Auto-pick ligand / chain</option></select></label>
           <label style="font-size:12px;">Cutoff (Å): <strong id="structContactCutoffVal">4.5</strong><input id="structContactCutoffInput" type="range" min="1.5" max="8.0" step="0.1" value="4.5" style="display:block;width:140px;"></label>
           <button type="button" id="structContactRunBtn" class="btn-primary" style="padding:6px 12px;font-size:12px;">Inspect Contacts</button>
           <button type="button" id="clearStructContactsBtn" class="btn-clear-soft">Clear Contacts</button>
         </div>
-        <div id="structContactStatus" style="margin-top:6px;font-size:12px;color:#0369a1;"></div>
+        <div id="structContactStatus" style="margin-top:6px;font-size:12px;color:var(--text-accent-sky);"></div>
         <div id="structContactResults" style="margin-top:8px;overflow-x:auto;"></div>
       </details>
 
-      <details style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
-        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:#334155;">Atom Coordinate Table (click rows to explain or measure distance)</summary>
+      <details style="margin-top:10px; background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:8px; padding:10px 14px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--text-secondary);">Atom Coordinate Table (click rows to explain or measure distance)</summary>
         <div id="structAtomTableWrap" style="max-height:220px; overflow:auto; margin-top:8px;">
-          <table id="structAtomTable" style="font-size:11px;"></table>
+          <table id="structAtomTable" style="font-size:12.5px;"></table>
         </div>
       </details>
 
-      <details style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
-        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:#334155;">Map Protein Sequence to Selected Chain</summary>
+      <details style="margin-top:10px; background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:8px; padding:10px 14px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--text-secondary);">Map Protein Sequence to Selected Chain</summary>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:8px;">
           <div class="form-group" style="flex:1; min-width:260px;">
             <label class="form-label" for="structMapSeqInput">Query Protein Sequence (1-letter)</label>
@@ -2080,28 +2080,28 @@
           </div>
           <button type="button" id="structMapBtn" style="padding:8px 18px;">Map to Chain</button>
         </div>
-        <div id="structMapSummary" style="margin-top:10px; font-size:12px; color:#334155;"></div>
+        <div id="structMapSummary" style="margin-top:10px; font-size:12px; color:var(--text-secondary);"></div>
       </details>
 
       <div class="two-file-grid" style="margin-top:16px;">
         <div>
-          <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Disulfide Bonds</h3>
+          <h3 style="margin:0 0 6px; font-size:14px; color:var(--text-primary);">Disulfide Bonds</h3>
           <table id="structDisulfideTable"></table>
         </div>
         <div>
-          <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Ligands &amp; Ions (<span id="structWaterSummary">0 waters</span>)</h3>
+          <h3 style="margin:0 0 6px; font-size:14px; color:var(--text-primary);">Ligands &amp; Ions (<span id="structWaterSummary">0 waters</span>)</h3>
           <table id="structLigandTable"></table>
         </div>
       </div>
 
       <div style="margin-top:14px;">
-        <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Numbering Gaps (Possible Unmodeled Loops)</h3>
-        <div id="structGapsBox" style="font-size:12px; color:#475569;"></div>
+        <h3 style="margin:0 0 6px; font-size:14px; color:var(--text-primary);">Numbering Gaps (Possible Unmodeled Loops)</h3>
+        <div id="structGapsBox" style="font-size:12px; color:var(--text-muted);"></div>
       </div>
 
-      <div style="margin-top:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
-        <h3 style="margin:0 0 6px; font-size:14px; color:#1a2634;">Provenance &amp; Assumptions</h3>
-        <div id="structProvenanceMeta" style="font-size:12px; color:#334155; margin-bottom:6px;"></div>
+      <div style="margin-top:14px; background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:8px; padding:12px;">
+        <h3 style="margin:0 0 6px; font-size:14px; color:var(--text-primary);">Provenance &amp; Assumptions</h3>
+        <div id="structProvenanceMeta" style="font-size:12px; color:var(--text-secondary); margin-bottom:6px;"></div>
         <ul class="rna-assumptions-list" id="structAssumptionsList"></ul>
       </div>
     </div>
@@ -2117,15 +2117,15 @@
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
       <div>
-        <h2 style="margin:0; font-size:18px; color:#0f172a;">Fetch Biological Data</h2>
-        <p style="margin:2px 0 0; font-size:12.5px; color:#475569;">Every fetch saves automatically to <strong>History</strong> &amp; <strong>Data Library</strong> and opens directly in the right analysis tab.</p>
+        <h2 style="margin:0; font-size:18px; color:var(--text-primary);">Fetch Biological Data</h2>
+        <p style="margin:2px 0 0; font-size:12.5px; color:var(--text-muted);">Every fetch saves automatically to <strong>History</strong> &amp; <strong>Data Library</strong> and opens directly in the right analysis tab.</p>
       </div>
-      <div style="display:flex; gap:8px; align-items:center; font-size:12px; color:#475569;">
+      <div style="display:flex; gap:8px; align-items:center; font-size:12px; color:var(--text-muted);">
         <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
           <input type="checkbox" id="dbForceRefreshChk"> Bypass cache
         </label>
         <span id="dbCacheStatsLabel">Cache: —</span>
-        <button type="button" class="export-btn" id="dbClearCacheBtn" style="padding:4px 10px; font-size:11.5px;">Clear Cache</button>
+        <button type="button" class="export-btn" id="dbClearCacheBtn" style="padding:4px 10px; font-size:12.5px;">Clear Cache</button>
       </div>
     </div>
 
@@ -2134,7 +2134,7 @@
       <section class="db-box db-box-accent-ncbi" id="dbBoxNcbi" aria-label="NCBI database">
         <div class="db-box-header">
           <div class="db-box-header-left">
-            <span class="db-box-icon" style="background:rgba(37,99,235,0.12);color:#2563eb;" aria-hidden="true">
+            <span class="db-box-icon" style="background:rgba(37,99,235,0.12);color:var(--text-accent-indigo);" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3c0 6 12 6 12 12s-12 6-12 12"/><path d="M18 3c0 6-12 6-12 12s12 6 12 12"/></svg>
             </span>
             <div>
@@ -2167,7 +2167,7 @@
       <section class="db-box db-box-accent-uniprot" id="dbBoxUniprot" aria-label="UniProt database">
         <div class="db-box-header">
           <div class="db-box-header-left">
-            <span class="db-box-icon" style="background:rgba(22,163,74,0.12);color:#16a34a;" aria-hidden="true">
+            <span class="db-box-icon" style="background:rgba(22,163,74,0.12);color:var(--text-accent-emerald);" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17c2-9 6-9 8 0s6 9 8 0"/><circle cx="7" cy="9" r="2"/><circle cx="17" cy="14" r="2"/></svg>
             </span>
             <div>
@@ -2237,7 +2237,7 @@
       <section class="db-box db-box-accent-univ" id="universalSearchBox" aria-label="Universal Search">
         <div class="db-box-header">
           <div class="db-box-header-left">
-            <span class="db-box-icon" style="background:rgba(124,58,237,0.12);color:#7c3aed;" aria-hidden="true">
+            <span class="db-box-icon" style="background:rgba(124,58,237,0.12);color:var(--text-accent-indigo);" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/><circle cx="11" cy="11" r="2.2"/></svg>
             </span>
             <div>
@@ -2276,20 +2276,20 @@
       </section>
     </div>
 
-    <div id="dbStatus" style="margin-top:12px; font-size:13px; color:#0369a1; font-style:italic;"></div>
-    <div id="dbError" style="margin-top:8px; color:#c0392b; font-weight:bold;"></div>
+    <div id="dbStatus" style="margin-top:12px; font-size:13px; color:var(--text-accent-sky); font-style:italic;"></div>
+    <div id="dbError" style="margin-top:8px; color:var(--text-accent-rose); font-weight:bold;"></div>
 
     <!-- Universal Search Results Panel -->
     <div id="univResultsContainer" class="card" style="margin-top:14px; display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <h3 style="margin:0; font-size:15px; color:#0f172a;">Universal Search Results</h3>
-        <span id="univSearchStatus" style="font-size:12px; color:#0369a1;"></span>
+        <h3 style="margin:0; font-size:15px; color:var(--text-primary);">Universal Search Results</h3>
+        <span id="univSearchStatus" style="font-size:12px; color:var(--text-accent-sky);"></span>
       </div>
-      <div id="univSearchError" style="margin-bottom:8px; font-size:12px; color:#b91c1c; font-weight:600;"></div>
+      <div id="univSearchError" style="margin-bottom:8px; font-size:12px; color:var(--text-accent-rose); font-weight:600;"></div>
       <div id="univResultsList" style="display:grid; gap:8px;"></div>
-      <details id="univProviderStatusDetails" style="margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px;">
-        <summary id="univProviderStatusSummary" style="cursor:pointer; font-size:12px; font-weight:600; color:#334155;">Provider Status Breakdown</summary>
-        <div id="univProviderStatusList" style="margin-top:8px; font-size:11px; display:grid; gap:4px;"></div>
+      <details id="univProviderStatusDetails" style="margin-top:12px; background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:6px; padding:8px 12px;">
+        <summary id="univProviderStatusSummary" style="cursor:pointer; font-size:12px; font-weight:600; color:var(--text-secondary);">Provider Status Breakdown</summary>
+        <div id="univProviderStatusList" style="margin-top:8px; font-size:12.5px; display:grid; gap:4px;"></div>
       </details>
     </div>
   </div>
@@ -2302,12 +2302,12 @@
       <div class="mode-switcher-header">
         <div>
           <h2 style="margin:0; border:none; padding:0;">Fetch &amp; Search History</h2>
-          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Persistent SQLite log of all external database lookups, requested facets, cache hits, and errors.</p>
+          <p style="margin:4px 0 0; font-size:12px; color:var(--text-muted);">Persistent SQLite log of all external database lookups, requested facets, cache hits, and errors.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-clear-soft" id="histClearFiltersBtn" title="Reset search and dropdown filters without deleting records">Clear Filters</button>
           <button type="button" class="export-btn" id="histRefreshBtn">Refresh</button>
-          <button type="button" class="export-btn" id="histClearAllBtn" style="color:#b91c1c; border-color:#fca5a5;">Clear All History</button>
+          <button type="button" class="export-btn" id="histClearAllBtn" style="color:var(--text-accent-rose); border-color:#fca5a5;">Clear All History</button>
         </div>
       </div>
 
@@ -2333,7 +2333,7 @@
         <button type="button" id="histApplyFilterBtn" style="padding:8px 16px;">Filter</button>
       </div>
 
-      <div id="histStatus" style="font-size:12px; color:#64748b; margin-bottom:8px;"></div>
+      <div id="histStatus" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;"></div>
       <div style="overflow-x:auto;">
         <table id="histTable" style="width:100%; border-collapse:collapse; font-size:12px;">
           <thead>
@@ -2348,7 +2348,7 @@
             </tr>
           </thead>
           <tbody id="histTableBody">
-            <tr><td colspan="7" style="text-align:center; color:#64748b; padding:16px;">No history loaded yet.</td></tr>
+            <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:16px;">No history loaded yet.</td></tr>
           </tbody>
         </table>
       </div>
@@ -2356,8 +2356,8 @@
     <div class="card" id="runVersionsCard" style="margin-top:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <div>
-          <h3 style="margin:0;font-size:16px;color:#0f172a;">Experiment Run Versions &amp; Diff (<code>v1 → v2 → v3</code>)</h3>
-          <div style="font-size:11.5px;color:#64748b;">Immutable SQLite WAL snapshots tracking lineage, parameter changes, and numeric metric deltas.</div>
+          <h3 style="margin:0;font-size:16px;color:var(--text-primary);">Experiment Run Versions &amp; Diff (<code>v1 → v2 → v3</code>)</h3>
+          <div style="font-size:12.5px;color:var(--text-muted);">Immutable SQLite WAL snapshots tracking lineage, parameter changes, and numeric metric deltas.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="export-btn" id="runsRefreshBtn">Refresh Runs</button>
@@ -2365,17 +2365,17 @@
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px;">
-        <input id="runLabelInput" type="text" placeholder="Run label (e.g. Insulin GC v1)" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
-        <input id="runModuleInput" type="text" value="analysis" placeholder="Module" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
-        <input id="runParentSelect" type="text" placeholder="Parent run_id (optional for v2)" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
-        <input id="runNotesInput" type="text" placeholder="Notes (optional)" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+        <input id="runLabelInput" type="text" placeholder="Run label (e.g. Insulin GC v1)" style="padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
+        <input id="runModuleInput" type="text" value="analysis" placeholder="Module" style="padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
+        <input id="runParentSelect" type="text" placeholder="Parent run_id (optional for v2)" style="padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
+        <input id="runNotesInput" type="text" placeholder="Notes (optional)" style="padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center;">
         <button type="button" id="runSaveBtn" class="btn-primary" style="padding:6px 12px;font-size:12px;">Save Snapshot</button>
         <select id="runDiffASelect" class="form-select" style="min-width:160px;font-size:12px;"><option value="">Compare Run A...</option></select>
         <select id="runDiffBSelect" class="form-select" style="min-width:160px;font-size:12px;"><option value="">Compare Run B...</option></select>
         <button type="button" id="runDiffBtn" class="export-btn">Diff A vs B</button>
-        <span id="runStatus" style="font-size:12px;color:#475569;"></span>
+        <span id="runStatus" style="font-size:12px;color:var(--text-muted);"></span>
       </div>
       <div id="runLineageChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
       <div id="runDiffOutput" style="margin-top:10px;overflow-x:auto;"></div>
@@ -2390,28 +2390,28 @@
       <div class="mode-switcher-header">
         <div>
           <h2 style="margin:0; border:none; padding:0;">Unified Data Library</h2>
-          <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Central staging registry for all uploaded and database-retrieved datasets with SHA-256 checksums, auto-classification, smart tab routing, and bulk ZIP export.</p>
+          <p style="margin:4px 0 0; font-size:12px; color:var(--text-muted);">Central staging registry for all uploaded and database-retrieved datasets with SHA-256 checksums, auto-classification, smart tab routing, and bulk ZIP export.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-clear-soft" id="libClearFiltersBtn" title="Reset search, tag, type filters, and checkboxes without deleting datasets">Clear Filters &amp; Selection</button>
           <button type="button" class="export-btn" id="libRefreshBtn">Refresh</button>
           <button type="button" class="export-btn export-btn-primary" id="libExportZipBtn">Bulk Export ZIP (0)</button>
-          <button type="button" class="export-btn" id="libDeleteSelectedBtn" style="color:#b91c1c; border-color:#fca5a5;">Delete Selected (0)</button>
+          <button type="button" class="export-btn" id="libDeleteSelectedBtn" style="color:var(--text-accent-rose); border-color:#fca5a5;">Delete Selected (0)</button>
         </div>
       </div>
 
       <!-- Multi-file drag & drop import -->
       <div id="libDropzone" class="lib-dropzone" tabindex="0" role="button" aria-label="Upload or drop multiple files into Data Library">
-        <div style="font-size:14px; font-weight:700; color:#0f172a;">Drop files or ZIP bundles here, or click to import</div>
-        <div style="font-size:12px; color:#64748b; margin-top:4px;">Supports <strong>Bulk <code>.zip</code></strong>, <strong><code>.json</code></strong> (any website export: UniProt, RCSB, AlphaFold, Reactome, PubChem, ChEBI, Rhea, SŪTRA), <strong><code>.txt</code></strong>, Sequences (<code>FASTA/FASTQ/GenBank/EMBL</code>), Genomics (<code>GFF/GTF/BED/VCF</code>), Structures (<code>PDB/mmCIF/SDF/MOL/MOL2/XYZ</code>), and Tables (<code>CSV/TSV/XML/XLSX*</code>).</div>
+        <div style="font-size:14px; font-weight:700; color:var(--text-primary);">Drop files or ZIP bundles here, or click to import</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Supports <strong>Bulk <code>.zip</code></strong>, <strong><code>.json</code></strong> (any website export: UniProt, RCSB, AlphaFold, Reactome, PubChem, ChEBI, Rhea, SŪTRA), <strong><code>.txt</code></strong>, Sequences (<code>FASTA/FASTQ/GenBank/EMBL</code>), Genomics (<code>GFF/GTF/BED/VCF</code>), Structures (<code>PDB/mmCIF/SDF/MOL/MOL2/XYZ</code>), and Tables (<code>CSV/TSV/XML/XLSX*</code>).</div>
         <input type="file" id="libFileInput" multiple accept=".zip,.fasta,.fa,.fna,.ffn,.faa,.fq,.fastq,.gb,.gbk,.embl,.gff,.gff3,.gtf,.bed,.vcf,.pdb,.ent,.cif,.mmcif,.sdf,.sd,.mol,.mol2,.xyz,.json,.csv,.tsv,.xml,.xlsx,.txt" style="display:none;">
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px;">
         <input type="text" id="libImportTagsInput" class="form-select" style="flex:1; min-width:200px; font-size:12px;" placeholder="Optional comma-separated tags for imported files (e.g. project-x, insulin)">
         <button type="button" class="export-btn" id="libChooseFilesBtn">Choose Files...</button>
       </div>
-      <div id="libImportStatus" style="font-size:12px; color:#475569; margin-top:8px;"></div>
-      <div id="libImportReportBanner" style="display:none; margin-top:8px; padding:10px 12px; border-radius:6px; background:#f8fafc; border:1px solid #cbd5e1; font-size:12px;"></div>
+      <div id="libImportStatus" style="font-size:12px; color:var(--text-muted); margin-top:8px;"></div>
+      <div id="libImportReportBanner" style="display:none; margin-top:8px; padding:10px 12px; border-radius:6px; background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); font-size:12px;"></div>
 
       <!-- Filters -->
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; margin-bottom:10px; align-items:center;" id="libTypeChips">
@@ -2433,7 +2433,7 @@
         <button type="button" id="libApplyFilterBtn" style="padding:8px 16px;">Search</button>
       </div>
 
-      <div id="libStatus" style="font-size:12px; color:#64748b; margin-bottom:8px;"></div>
+      <div id="libStatus" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;"></div>
       <div style="overflow-x:auto;">
         <table id="libTable" style="width:100%; border-collapse:collapse; font-size:12px;">
           <thead>
@@ -2449,7 +2449,7 @@
             </tr>
           </thead>
           <tbody id="libTableBody">
-            <tr><td colspan="8" style="text-align:center; color:#64748b; padding:16px;">No datasets stored yet.</td></tr>
+            <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:16px;">No datasets stored yet.</td></tr>
           </tbody>
         </table>
       </div>
@@ -2467,7 +2467,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <div>
           <h2 style="margin:0; font-size:18px;">DNA Damage &amp; Repair Lab</h2>
-          <p class="learn-hint" style="margin:4px 0 0; font-size:12.5px; color:#475569;">
+          <p class="learn-hint" style="margin:4px 0 0; font-size:12.5px; color:var(--text-muted);">
             Model physical, chemical, and replication lesions on a DNA sequence, then test conceptual repair pathways and inspect downstream mRNA/protein effects.
           </p>
         </div>
@@ -2490,13 +2490,13 @@
         <button type="button" class="export-btn" id="dmgExportJsonBtn" disabled>Export JSON</button>
       </div>
 
-      <label for="dmgSeqInput" style="font-size:12px; font-weight:600; color:#334155; display:block; margin-bottom:4px;">DNA Sequence (5'→3' or FASTA)</label>
-      <textarea id="dmgSeqInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder="Paste DNA sequence (ATG...) or FASTA here..."></textarea>
+      <label for="dmgSeqInput" style="font-size:12px; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:4px;">DNA Sequence (5'→3' or FASTA)</label>
+      <textarea id="dmgSeqInput" rows="4" class="mono" style="width:100%; padding:8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;" placeholder="Paste DNA sequence (ATG...) or FASTA here..."></textarea>
 
       <div style="margin-top:10px;">
         <div style="max-width:340px;">
           <label for="dmgTypeSelect" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Damage Type</label>
-          <select id="dmgTypeSelect" style="width:100%; padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px;">
+          <select id="dmgTypeSelect" style="width:100%; padding:7px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12.5px;">
             <option value="uv_pyrimidine_dimer">UV Pyrimidine Dimer (physical)</option>
             <option value="oxidation">Oxidation / 8-oxoG (chemical)</option>
             <option value="alkylation">Alkylation / O6-meG (chemical)</option>
@@ -2520,7 +2520,7 @@
           <div class="sutra-advanced-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
             <div>
               <label for="dmgIntensitySelect" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Intensity</label>
-              <select id="dmgIntensitySelect" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+              <select id="dmgIntensitySelect" style="width:100%; padding:6px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;">
                 <option value="low">Low (1 site)</option>
                 <option value="medium" selected>Medium (2 sites)</option>
                 <option value="high">High (4 sites)</option>
@@ -2528,11 +2528,11 @@
             </div>
             <div>
               <label for="dmgSeedInput" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Deterministic Seed</label>
-              <input type="number" id="dmgSeedInput" value="42" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+              <input type="number" id="dmgSeedInput" value="42" style="width:100%; padding:6px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;">
             </div>
             <div>
               <label for="dmgGeneticCode" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Genetic Code</label>
-              <select id="dmgGeneticCode" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+              <select id="dmgGeneticCode" style="width:100%; padding:6px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;">
                 <option value="1" selected>Table 1 — Standard</option>
                 <option value="2">Table 2 — Vertebrate Mito</option>
                 <option value="11">Table 11 — Bacterial/Plastid</option>
@@ -2540,7 +2540,7 @@
             </div>
             <div>
               <label for="dmgPositionsInput" style="font-size:12px; font-weight:600; display:block; margin-bottom:3px;">Optional 1-based Positions</label>
-              <input type="text" id="dmgPositionsInput" placeholder="e.g. 12, 25 (optional)" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+              <input type="text" id="dmgPositionsInput" placeholder="e.g. 12, 25 (optional)" style="width:100%; padding:6px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;">
             </div>
           </div>
         </details>
@@ -2548,7 +2548,7 @@
 
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center;">
         <button type="button" id="dmgRunBtn" class="btn-primary">Simulate Damage</button>
-        <span id="dmgStatus" style="font-size:12px; color:#475569;"></span>
+        <span id="dmgStatus" style="font-size:12px; color:var(--text-muted);"></span>
       </div>
       <div id="dmgError" class="error-msg" style="display:none; margin-top:8px;"></div>
     </div>
@@ -2557,7 +2557,7 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
           <h3 style="margin:0; font-size:15px;">1. Lesion Track Along DNA Sequence</h3>
-          <span id="dmgMetaBadge" style="font-size:11px; color:#475569;"></span>
+          <span id="dmgMetaBadge" style="font-size:12.5px; color:var(--text-muted);"></span>
         </div>
         <div id="dmgLesionTrack" class="damage-track-seq"></div>
         <div id="dmgLesionTable" style="margin-top:10px; overflow-x:auto;"></div>
@@ -2565,7 +2565,7 @@
 
       <div class="card">
         <h3 style="margin:0 0 6px; font-size:15px;">2. Conceptual DNA Repair Pathway</h3>
-        <p class="learn-hint" style="margin:0 0 8px; font-size:12px; color:#475569;">Click a repair pathway to test how it responds to the simulated lesion(s). Compare <strong>HR</strong> (high-fidelity) vs. <strong>NHEJ</strong> (error-prone) on DSBs.</p>
+        <p class="learn-hint" style="margin:0 0 8px; font-size:12px; color:var(--text-muted);">Click a repair pathway to test how it responds to the simulated lesion(s). Compare <strong>HR</strong> (high-fidelity) vs. <strong>NHEJ</strong> (error-prone) on DSBs.</p>
         <div id="dmgRepairCards" class="damage-pathway-grid"></div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px;">
           <button type="button" id="dmgRunRepairBtn" class="btn-primary">Apply Selected Repair Pathway</button>
@@ -2573,17 +2573,17 @@
         </div>
 
         <div class="svg-anim-box" style="margin-top:12px;">
-          <div style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">
+          <div style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:6px;">
             Step-by-Step Repair Animation <span class="prov-badge prov-sim" style="margin-left:6px;">CONCEPTUAL</span>
           </div>
           <div id="dmgAnimStage"></div>
-          <div id="dmgAnimCaption" style="font-size:12px; color:#334155; margin-top:6px; min-height:32px;"></div>
+          <div id="dmgAnimCaption" style="font-size:12px; color:var(--text-secondary); margin-top:6px; min-height:32px;"></div>
           <div class="svg-anim-controls">
             <button type="button" class="export-btn" id="dmgAnimPrevBtn">&laquo; Prev</button>
             <button type="button" class="export-btn" id="dmgAnimPlayBtn">Play</button>
             <button type="button" class="export-btn" id="dmgAnimNextBtn">Next &raquo;</button>
             <button type="button" class="export-btn" id="dmgAnimResetBtn">Reset</button>
-            <select id="dmgAnimSpeed" style="padding:4px 6px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;">
+            <select id="dmgAnimSpeed" style="padding:4px 6px; font-size:12.5px; border:1px solid var(--studio-border-strong); border-radius:4px;">
               <option value="1">1&times;</option>
               <option value="2">2&times;</option>
               <option value="4">4&times;</option>
@@ -2604,7 +2604,7 @@
         </div>
         <div id="dmgDiffCards"></div>
         <div id="dmgConsequenceBox" style="margin-top:10px;"></div>
-        <div id="dmgContextBox" style="margin-top:10px; font-size:12px; color:#334155; background:#f8fafc; border-left:3px solid #2563eb; padding:8px 12px; border-radius:4px;"></div>
+        <div id="dmgContextBox" style="margin-top:10px; font-size:12px; color:var(--text-secondary); background:var(--studio-surface-alt); border-left:3px solid #2563eb; padding:8px 12px; border-radius:4px;"></div>
       </div>
     </div>
   </div>
@@ -2628,12 +2628,12 @@
       </div>
       <div id="bioCellWorkspace" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; align-items:start;">
         <div>
-          <div id="bioCellSummary" style="font-size:12.5px; color:#334155; margin-bottom:8px;"></div>
-          <div id="bioSvgWrap" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:10px; text-align:center;"></div>
-          <div style="font-size:11px; color:#64748b; margin-top:6px;">Click any organelle shape or button in the list to inspect its role, genetic code, and linked SŪTRA labs.</div>
+          <div id="bioCellSummary" style="font-size:12.5px; color:var(--text-secondary); margin-bottom:8px;"></div>
+          <div id="bioSvgWrap" style="background:var(--studio-surface); border:1px solid var(--studio-border-strong); border-radius:8px; padding:10px; text-align:center;"></div>
+          <div style="font-size:12.5px; color:var(--text-muted); margin-top:6px;">Click any organelle shape or button in the list to inspect its role, genetic code, and linked SŪTRA labs.</div>
         </div>
         <div>
-          <div id="bioOrganelleInspector" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px; min-height:140px; font-size:12.5px; color:#334155;">
+          <div id="bioOrganelleInspector" style="background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); border-radius:8px; padding:12px; min-height:140px; font-size:12.5px; color:var(--text-secondary);">
             Select an organelle on the map to inspect details.
           </div>
           <div id="bioOrganellePills" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;"></div>
@@ -2668,21 +2668,21 @@
 
       <div id="kgSubGraph" style="display:none;">
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
-          <input type="text" id="kgTraceSrc" placeholder="From node ID (e.g. organism:human)" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; min-width:200px;">
-          <input type="text" id="kgTraceTgt" placeholder="To node ID (e.g. ligand:ZN)" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; min-width:200px;">
+          <input type="text" id="kgTraceSrc" placeholder="From node ID (e.g. organism:human)" style="padding:5px 8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px; min-width:200px;">
+          <input type="text" id="kgTraceTgt" placeholder="To node ID (e.g. ligand:ZN)" style="padding:5px 8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px; min-width:200px;">
           <button type="button" id="kgTraceBtn" class="btn-primary">Trace Shortest Path</button>
           <button type="button" id="kgZoomInBtn" class="export-btn">+</button>
           <button type="button" id="kgZoomOutBtn" class="export-btn">&minus;</button>
           <button type="button" id="kgResetViewBtn" class="export-btn">Reset View</button>
         </div>
         <div id="kgTraceOutput" style="font-size:12px; margin-bottom:8px;"></div>
-        <div id="kgSvgViewport" style="overflow:auto; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; max-height:420px; padding:8px;"></div>
-        <div id="kgNodeInspector" style="margin-top:8px; font-size:12px; background:#fff; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">Click any node in the graph to inspect its provenance and type.</div>
+        <div id="kgSvgViewport" style="overflow:auto; background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); border-radius:8px; max-height:420px; padding:8px;"></div>
+        <div id="kgNodeInspector" style="margin-top:8px; font-size:12px; background:var(--studio-surface); border:1px solid var(--studio-border); border-radius:6px; padding:8px 10px;">Click any node in the graph to inspect its provenance and type.</div>
       </div>
 
       <div id="kgSubStory" style="display:none;">
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <input type="text" id="kgStoryQuery" value="insulin" placeholder="Entity query (e.g. insulin, repair, glycolysis)" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px; min-width:240px;">
+          <input type="text" id="kgStoryQuery" value="insulin" placeholder="Entity query (e.g. insulin, repair, glycolysis)" style="padding:6px 10px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12.5px; min-width:240px;">
           <button type="button" id="kgStoryRunBtn" class="btn-primary">Build Biological Story</button>
         </div>
         <div id="kgStoryOutput"></div>
@@ -2690,7 +2690,7 @@
 
       <div id="kgSubSearch" style="display:none;">
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <input type="text" id="kgSearchInput" placeholder="e.g. DNA repair, insulin, cysteine, mitochondrion" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px; min-width:260px;">
+          <input type="text" id="kgSearchInput" placeholder="e.g. DNA repair, insulin, cysteine, mitochondrion" style="padding:6px 10px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12.5px; min-width:260px;">
           <button type="button" id="kgSearchBtn" class="btn-primary">Search Graph</button>
         </div>
         <div id="kgSearchResults" style="font-size:12px;"></div>
@@ -2722,8 +2722,8 @@
 
       <div id="repSubCenter">
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-bottom:10px;">
-          <label style="font-size:12px;">Report Title<input id="repTitleInput" type="text" value="SŪTRA Insulin Study Report" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px;"></label>
-          <label style="font-size:12px;">Format<select id="repFormatSelect" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px;">
+          <label style="font-size:12px;">Report Title<input id="repTitleInput" type="text" value="SŪTRA Insulin Study Report" style="width:100%; padding:6px; border:1px solid var(--studio-border-strong); border-radius:6px;"></label>
+          <label style="font-size:12px;">Format<select id="repFormatSelect" style="width:100%; padding:6px; border:1px solid var(--studio-border-strong); border-radius:6px;">
             <option value="md">Markdown (.md)</option>
             <option value="html">Self-Contained HTML (.html)</option>
             <option value="pdf">Multi-page PDF (.pdf)</option>
@@ -2746,22 +2746,22 @@
           <button type="button" id="repLoadBundleBtn" class="export-btn">Build Starter Insulin Bundle</button>
           <button type="button" id="repPreviewBtn" class="export-btn">Preview MD/TXT</button>
           <button type="button" id="repDownloadBtn" class="btn-primary">Generate &amp; Download Report</button>
-          <span id="repStatus" style="font-size:12px; color:#475569;"></span>
+          <span id="repStatus" style="font-size:12px; color:var(--text-muted);"></span>
         </div>
-        <textarea id="repBundleJson" rows="6" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px;" placeholder='{"dna_stats":{"length_nt":465,"gc_percent":62.1,"base_counts":{"A":80,"T":76,"G":152,"C":157}}}'></textarea>
-        <pre id="repPreviewBox" class="mono" style="display:none; margin-top:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px; max-height:280px; overflow:auto; font-size:11.5px;"></pre>
+        <textarea id="repBundleJson" rows="6" class="mono" style="width:100%; padding:8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12.5px;" placeholder='{"dna_stats":{"length_nt":465,"gc_percent":62.1,"base_counts":{"A":80,"T":76,"G":152,"C":157}}}'></textarea>
+        <pre id="repPreviewBox" class="mono" style="display:none; margin-top:10px; background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); border-radius:6px; padding:10px; max-height:280px; overflow:auto; font-size:12.5px;"></pre>
       </div>
 
       <div id="repSubFormats" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <span style="font-size:12px; color:#475569;">Universal auto-detect parser &amp; FastQC-style Read QC (<strong>FASTQ, FASTA, GenBank, EMBL, GFF/GFF3/GTF, BED, VCF, SAM, XML, YAML, JSON, .gz, .tar.gz</strong>).</span>
+          <span style="font-size:12px; color:var(--text-muted);">Universal auto-detect parser &amp; FastQC-style Read QC (<strong>FASTQ, FASTA, GenBank, EMBL, GFF/GFF3/GTF, BED, VCF, SAM, XML, YAML, JSON, .gz, .tar.gz</strong>).</span>
           <button type="button" id="clearFormatsQcBtn" class="btn-clear-soft">Clear QC/Formats</button>
         </div>
-        <div id="ioDropZone" style="border:2px dashed #94a3b8; border-radius:8px; padding:12px; text-align:center; background:#f8fafc; margin-bottom:8px; font-size:12px; color:#334155;">
-          Drop a bioinformatics file here or <label style="color:#2563eb; cursor:pointer; text-decoration:underline;"><input id="ioFileInput" type="file" style="display:none;">browse</label> (supports <code>.gz</code> &amp; <code>.tar.gz</code> with bomb/Tar-Slip guards).
+        <div id="ioDropZone" style="border:2px dashed var(--studio-border-strong); border-radius:8px; padding:12px; text-align:center; background:var(--studio-surface-alt); margin-bottom:8px; font-size:12px; color:var(--text-secondary);">
+          Drop a bioinformatics file here or <label style="color:var(--text-accent-indigo); cursor:pointer; text-decoration:underline;"><input id="ioFileInput" type="file" style="display:none;">browse</label> (supports <code>.gz</code> &amp; <code>.tar.gz</code> with bomb/Tar-Slip guards).
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; align-items:center;">
-          <span style="font-size:11px; color:#64748b; font-weight:600;">Synthetic samples:</span>
+          <span style="font-size:12.5px; color:var(--text-muted); font-weight:600;">Synthetic samples:</span>
           <button type="button" class="export-btn io-sample-btn" data-io-sample="fastq">FASTQ</button>
           <button type="button" class="export-btn io-sample-btn" data-io-sample="vcf">VCF</button>
           <button type="button" class="export-btn io-sample-btn" data-io-sample="gff3">GFF3</button>
@@ -2771,8 +2771,8 @@
           <button type="button" class="export-btn" id="ioLoadPluginsBtn">View Plugin Registry</button>
         </div>
         <div style="display:grid; grid-template-columns:1fr 180px; gap:8px; margin-bottom:8px;">
-          <input id="ioFilenameInput" type="text" placeholder="Optional filename hint (e.g. sample.fastq)" style="padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-          <select id="ioFormatHint" style="padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+          <input id="ioFilenameInput" type="text" placeholder="Optional filename hint (e.g. sample.fastq)" style="padding:6px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;">
+          <select id="ioFormatHint" style="padding:6px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;">
             <option value="">Auto-detect format</option>
             <option value="fastq">FASTQ (Read QC)</option>
             <option value="genbank">GenBank</option>
@@ -2786,10 +2786,10 @@
             <option value="fasta">FASTA</option>
           </select>
         </div>
-        <textarea id="ioRawInput" rows="6" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px;" placeholder="Paste FASTQ, VCF, GFF3, BED, SAM, GenBank, EMBL, XML, YAML, or FASTA text here..."></textarea>
+        <textarea id="ioRawInput" rows="6" class="mono" style="width:100%; padding:8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12.5px;" placeholder="Paste FASTQ, VCF, GFF3, BED, SAM, GenBank, EMBL, XML, YAML, or FASTA text here..."></textarea>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center;">
           <button type="button" id="ioParseBtn" class="btn-primary">Parse &amp; Analyze</button>
-          <span id="ioStatus" style="font-size:12px; color:#475569;"></span>
+          <span id="ioStatus" style="font-size:12px; color:var(--text-muted);"></span>
         </div>
         <div id="ioError" class="error-msg" style="display:none; margin-top:8px;"></div>
         <div id="ioOutput" style="margin-top:12px;"></div>
@@ -2798,30 +2798,30 @@
 
       <div id="repSubWorkflows" style="display:none;">
         <div id="wfTemplateGrid" class="damage-pathway-grid" style="margin-bottom:10px;"></div>
-        <div id="wfProgressCard" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px;margin-bottom:10px;font-size:12px;">
+        <div id="wfProgressCard" style="display:none;background:var(--studio-sky-soft);border:1px solid #bfdbfe;border-radius:8px;padding:10px;margin-bottom:10px;font-size:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <strong id="wfProgressLabel">Step 0 / 0</strong>
             <span id="wfProgressEta" style="color:#1e40af;">Calculating...</span>
           </div>
           <div style="height:8px;background:#dbeafe;border-radius:99px;overflow:hidden;"><div id="wfProgressBar" style="height:100%;width:0%;background:#2563eb;transition:width .2s;"></div></div>
         </div>
-        <div style="border-top:1px solid #e2e8f0;padding-top:10px;margin-top:8px;">
+        <div style="border-top:1px solid var(--studio-border);padding-top:10px;margin-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
             <strong style="font-size:13px;">Saved Persistent Workflows (SQLite WAL)</strong>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <label class="export-btn" style="cursor:pointer;font-size:11px;">Import JSON<input id="wfImportFile" type="file" accept=".json" style="display:none;"></label>
-              <button type="button" id="wfSavedRefreshBtn" class="export-btn" style="font-size:11px;">Refresh</button>
+              <label class="export-btn" style="cursor:pointer;font-size:12.5px;">Import JSON<input id="wfImportFile" type="file" accept=".json" style="display:none;"></label>
+              <button type="button" id="wfSavedRefreshBtn" class="export-btn" style="font-size:12.5px;">Refresh</button>
               <button type="button" id="clearWfSavedBtn" class="btn-clear-soft">Clear Output</button>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin-bottom:6px;">
-            <input id="wfSaveNameInput" type="text" placeholder="Workflow name" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
-            <input id="wfSaveDescInput" type="text" placeholder="Description (optional)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+            <input id="wfSaveNameInput" type="text" placeholder="Workflow name" style="padding:5px 8px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
+            <input id="wfSaveDescInput" type="text" placeholder="Description (optional)" style="padding:5px 8px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
           </div>
-          <textarea id="wfSaveStepsInput" rows="3" class="mono" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder='[{"step":"fasta_load","params":{"sample":"insulin_NM_000207.fasta"}},{"step":"dna_stats","params":{}}]'></textarea>
+          <textarea id="wfSaveStepsInput" rows="3" class="mono" style="width:100%;padding:6px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12.5px;" placeholder='[{"step":"fasta_load","params":{"sample":"insulin_NM_000207.fasta"}},{"step":"dna_stats","params":{}}]'></textarea>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
             <button type="button" id="wfSaveBtn" class="btn-primary" style="padding:5px 12px;font-size:12px;">Save Workflow</button>
-            <span id="wfSavedStatus" style="font-size:12px;color:#475569;align-self:center;"></span>
+            <span id="wfSavedStatus" style="font-size:12px;color:var(--text-muted);align-self:center;"></span>
           </div>
           <div id="wfSavedList" style="margin-top:8px;overflow-x:auto;"></div>
         </div>
@@ -2837,21 +2837,21 @@
       </div>
 
       <div id="repSubMsa" style="display:none;">
-        <p class="learn-hint" style="margin:0 0 8px; font-size:12px; color:#475569;">Paste 2–20 sequences in FASTA format for a bounded <strong>lightweight star alignment</strong> (not ClustalW/MAFFT/MUSCLE).</p>
+        <p class="learn-hint" style="margin:0 0 8px; font-size:12px; color:var(--text-muted);">Paste 2–20 sequences in FASTA format for a bounded <strong>lightweight star alignment</strong> (not ClustalW/MAFFT/MUSCLE).</p>
         <button type="button" id="msaLoadSampleBtn" class="export-btn" style="margin-bottom:6px;">Load Synthetic 3-Seq Example</button>
-        <textarea id="msaFastaInput" rows="5" class="mono" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" placeholder=">SEQ1&#10;ATGGCCCTGTGGATG&#10;>SEQ2&#10;ATGGCCCTATGGATG&#10;>SEQ3&#10;ATGGCGCTGTGGATG"></textarea>
+        <textarea id="msaFastaInput" rows="5" class="mono" style="width:100%; padding:8px; border:1px solid var(--studio-border-strong); border-radius:6px; font-size:12px;" placeholder=">SEQ1&#10;ATGGCCCTGTGGATG&#10;>SEQ2&#10;ATGGCCCTATGGATG&#10;>SEQ3&#10;ATGGCGCTGTGGATG"></textarea>
         <button type="button" id="msaRunBtn" class="btn-primary" style="margin-top:8px;">Compute Conservation &amp; Consensus</button>
         <div id="msaError" class="error-msg" style="display:none; margin-top:8px;"></div>
         <div id="msaOutput" style="margin-top:10px;"></div>
-        <hr style="margin:14px 0;border:none;border-top:1px solid #e2e8f0;">
+        <hr style="margin:14px 0;border:none;border-top:1px solid var(--studio-border);">
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
           <strong style="font-size:13px;">Phylogenetic Tree</strong>
           <span class="prov-badge prov-inferred">lightweight_distance_tree</span>
-          <select id="phyloMethodSelect" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+          <select id="phyloMethodSelect" style="padding:4px 8px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
             <option value="upgma">UPGMA</option>
             <option value="nj">Neighbor-Joining (n≥3)</option>
           </select>
-          <select id="phyloModelSelect" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+          <select id="phyloModelSelect" style="padding:4px 8px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
             <option value="p_distance">p-distance</option>
             <option value="jukes_cantor">Jukes–Cantor</option>
           </select>
@@ -2872,7 +2872,7 @@
           </div>
           <button type="button" id="clearAssistantBtn" class="btn-clear-soft">Clear Chat</button>
         </div>
-        <p style="font-size:11.5px;color:#475569;margin:0 0 8px;">Answers strictly from SŪTRA's curated modules &amp; your active sequence session with cited sources. Zero external API calls.</p>
+        <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 8px;">Answers strictly from SŪTRA's curated modules &amp; your active sequence session with cited sources. Zero external API calls.</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
           <button type="button" class="export-btn asst-sample-btn" data-q="Which repair pathway handles UV dimers?">UV dimers repair?</button>
           <button type="button" class="export-btn asst-sample-btn" data-q="What does codon ATG encode?">Codon ATG?</button>
@@ -2880,7 +2880,7 @@
           <button type="button" class="export-btn asst-sample-btn" data-q="What is the GC content of my active sequence?">Active GC%?</button>
         </div>
         <div style="display:flex;gap:8px;">
-          <input id="asstQuestionInput" type="text" placeholder="Ask a grounded biology question..." style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+          <input id="asstQuestionInput" type="text" placeholder="Ask a grounded biology question..." style="flex:1;padding:7px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12.5px;">
           <button type="button" id="asstAskBtn" class="btn-primary">Ask</button>
         </div>
         <div id="asstOutput" style="margin-top:10px;font-size:12px;"></div>
@@ -2892,22 +2892,22 @@
           <button type="button" id="clearBenchBtn" class="btn-clear-soft">Clear</button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
-          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#f8fafc;">
+          <div style="border:1px solid var(--studio-border-strong);border-radius:8px;padding:12px;background:var(--studio-surface-alt);">
             <strong style="font-size:13px;">Scientific Benchmark (tracemalloc)</strong>
             <div style="display:flex;gap:6px;margin:8px 0;align-items:center;">
-              <select id="benchPresetSelect" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+              <select id="benchPresetSelect" style="padding:5px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
                 <option value="small">Small (500 bp, 2 kb)</option>
                 <option value="standard">Standard (500 bp–25 kb)</option>
               </select>
               <button type="button" id="benchRunBtn" class="btn-primary">Run Benchmark</button>
             </div>
-            <div id="benchOutput" style="font-size:11.5px;">Click Run Benchmark to measure real runtime &amp; peak Python heap.</div>
+            <div id="benchOutput" style="font-size:12.5px;">Click Run Benchmark to measure real runtime &amp; peak Python heap.</div>
           </div>
-          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#f8fafc;">
+          <div style="border:1px solid var(--studio-border-strong);border-radius:8px;padding:12px;background:var(--studio-surface-alt);">
             <strong style="font-size:13px;">External R / Bioconductor Bridge</strong>
-            <div id="rStatusBox" style="font-size:11.5px;color:#475569;margin:6px 0;">Status not checked yet.</div>
+            <div id="rStatusBox" style="font-size:12.5px;color:var(--text-muted);margin:6px 0;">Status not checked yet.</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-              <select id="rTemplateSelect" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+              <select id="rTemplateSelect" style="padding:5px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;">
                 <option value="sequence_stats">Sequence Stats (.R)</option>
                 <option value="fastq_qc">FASTQ QC (.R)</option>
                 <option value="mutation_damage">Mutation/Damage (.R)</option>
@@ -2916,16 +2916,16 @@
               <button type="button" id="rCheckBtn" class="export-btn">Check R Status</button>
               <button type="button" id="rGenScriptBtn" class="btn-primary">Generate .R Template</button>
             </div>
-            <pre id="rScriptOutput" class="mono" style="display:none;max-height:200px;overflow:auto;font-size:11px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:8px;"></pre>
+            <pre id="rScriptOutput" class="mono" style="display:none;max-height:200px;overflow:auto;font-size:12.5px;background:var(--studio-surface);border:1px solid var(--studio-border-strong);border-radius:6px;padding:8px;"></pre>
           </div>
         </div>
       </div>
       <div id="repSubStats" style="display:none;">
-        <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#78350f;">
+        <div style="background:var(--studio-amber-soft);border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:var(--text-accent-amber);">
           <strong>EXPLORATORY STATISTICS — NOT DESeq2 / edgeR / limma.</strong>
           Built-in Python SVD PCA, deterministic k-means, Welch t-test (normal approx, SciPy absent), and exact Benjamini-Hochberg FDR are for exploratory inspection only. Export the runnable <strong>DESeq2/ggplot2 .R template</strong> below for publication RNA-seq.
         </div>
-        <div id="systemCapabilitiesBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:11px;"></div>
+        <div id="systemCapabilitiesBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:12.5px;"></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
           <button type="button" id="omicsLoadDemoBtn" class="export-btn">Load SYNTHETIC DEMO Matrix</button>
           <label class="export-btn" style="cursor:pointer;">Upload CSV/TSV<input id="omicsFileInput" type="file" accept=".csv,.tsv,.txt" style="display:none;"></label>
@@ -2935,14 +2935,14 @@
             <option value="cpm">CPM</option>
             <option value="none">None (raw)</option>
           </select>
-          <label style="font-size:12px;">k <input id="omicsKInput" type="number" min="1" max="8" value="2" style="width:52px;padding:4px;border:1px solid #cbd5e1;border-radius:6px;"></label>
+          <label style="font-size:12px;">k <input id="omicsKInput" type="number" min="1" max="8" value="2" style="width:52px;padding:4px;border:1px solid var(--studio-border-strong);border-radius:6px;"></label>
           <button type="button" id="omicsRunBtn" class="btn-primary" style="padding:6px 14px;font-size:12px;">Explore Matrix</button>
           <button type="button" id="omicsDownloadRBtn" class="export-btn">Download DESeq2 .R Template</button>
           <button type="button" id="omicsExportJsonBtn" class="export-btn" disabled>Export JSON</button>
           <button type="button" id="clearOmicsBtn" class="btn-clear-soft">Clear</button>
         </div>
         <div style="margin-bottom:8px;">
-          <textarea id="omicsCsvInput" rows="4" class="mono" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder="gene,ctrl_1,ctrl_2,ctrl_3,treat_1,treat_2,treat_3&#10;GENE1,100,110,95,400,420,390"></textarea>
+          <textarea id="omicsCsvInput" rows="4" class="mono" style="width:100%;padding:7px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12.5px;" placeholder="gene,ctrl_1,ctrl_2,ctrl_3,treat_1,treat_2,treat_3&#10;GENE1,100,110,95,400,420,390"></textarea>
           <details class="sutra-advanced-drawer">
             <summary>
               <span class="sutra-advanced-summary-left">
@@ -2952,17 +2952,17 @@
               <span class="sutra-advanced-badge">Sample Groups JSON &amp; OLS Fit</span>
             </summary>
             <div class="sutra-advanced-body">
-              <label style="font-size:11.5px;color:#334155;display:block;margin-bottom:4px;">Sample Groups (JSON, optional)</label>
-              <textarea id="omicsGroupsInput" rows="3" class="mono" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;" placeholder='{"ctrl_1":"ctrl","ctrl_2":"ctrl","ctrl_3":"ctrl","treat_1":"treat","treat_2":"treat","treat_3":"treat"}'></textarea>
+              <label style="font-size:12.5px;color:var(--text-secondary);display:block;margin-bottom:4px;">Sample Groups (JSON, optional)</label>
+              <textarea id="omicsGroupsInput" rows="3" class="mono" style="width:100%;padding:7px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12.5px;" placeholder='{"ctrl_1":"ctrl","ctrl_2":"ctrl","ctrl_3":"ctrl","treat_1":"treat","treat_2":"treat","treat_3":"treat"}'></textarea>
               <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-                <input id="statsRegXInput" type="text" class="mono" placeholder="Reg X: 1,2,3,4,5" style="flex:1;min-width:120px;padding:5px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;">
-                <input id="statsRegYInput" type="text" class="mono" placeholder="Reg Y: 2,4,5,8,10" style="flex:1;min-width:120px;padding:5px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;">
-                <button type="button" id="statsRegRunBtn" class="export-btn" style="font-size:11px;padding:5px 10px;">OLS Fit</button>
+                <input id="statsRegXInput" type="text" class="mono" placeholder="Reg X: 1,2,3,4,5" style="flex:1;min-width:120px;padding:5px;border:1px solid var(--studio-border-strong);border-radius:5px;font-size:12.5px;">
+                <input id="statsRegYInput" type="text" class="mono" placeholder="Reg Y: 2,4,5,8,10" style="flex:1;min-width:120px;padding:5px;border:1px solid var(--studio-border-strong);border-radius:5px;font-size:12.5px;">
+                <button type="button" id="statsRegRunBtn" class="export-btn" style="font-size:12.5px;padding:5px 10px;">OLS Fit</button>
               </div>
             </div>
           </details>
         </div>
-        <div id="omicsStatus" style="font-size:12px;color:#475569;margin-bottom:8px;"></div>
+        <div id="omicsStatus" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;"></div>
         <div id="omicsPlotsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;">
           <div id="omicsPcaSvgWrap"></div>
           <div id="omicsVolcanoSvgWrap"></div>
@@ -3202,7 +3202,7 @@
         <div class="scale-controls-col">
           <div class="scale-layer-head">
             <h4 class="scale-layer-title" id="scaleLayerTitle">B-DNA Double Helix (Antiparallel Strands)</h4>
-            <button type="button" class="export-btn" id="scaleJumpBtn" style="font-size:11.5px;padding:5px 11px;">Jump into DNA / RNA Lab &rarr;</button>
+            <button type="button" class="export-btn" id="scaleJumpBtn" style="font-size:12.5px;padding:5px 11px;">Jump into DNA / RNA Lab &rarr;</button>
           </div>
           <p class="scale-layer-role" id="scaleLayerRole">Two complementary antiparallel strands twisted around a central axis with major/minor grooves (~3.4 nm/turn).</p>
           <input type="range" id="scaleRangeInput" class="scale-range-input" min="0" max="6" step="1" value="1" aria-label="Select biological scale layer">
@@ -3220,8 +3220,8 @@
             <p style="margin:2px 0 0;font-size:12px;color:var(--studio-text-subtle);">Edit up to 45 DNA bases to preview live transcription, DNA barcode &amp; H-bonds (NCBI Table 1).</p>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" id="dogmaSyncHelixBtn" class="export-btn" style="font-size:11.5px;padding:5px 10px;">Sync to 3D Helix</button>
-            <button type="button" id="dogmaOpenFullBtn" class="export-btn" style="font-size:11.5px;padding:5px 10px;">Open Full Analysis &rarr;</button>
+            <button type="button" id="dogmaSyncHelixBtn" class="export-btn" style="font-size:12.5px;padding:5px 10px;">Sync to 3D Helix</button>
+            <button type="button" id="dogmaOpenFullBtn" class="export-btn" style="font-size:12.5px;padding:5px 10px;">Open Full Analysis &rarr;</button>
           </div>
         </div>
         <div class="dogma-presets">
@@ -3281,9 +3281,9 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
             <h3 style="margin:0;font-size:15px;">Radial Codon Wheel</h3>
-            <p style="margin:2px 0 0;font-size:11.5px;color:var(--studio-text-subtle);">Read 5&prime;&rarr;3&prime; from center outward. Colored by AA class.</p>
+            <p style="margin:2px 0 0;font-size:12.5px;color:var(--studio-text-subtle);">Read 5&prime;&rarr;3&prime; from center outward. Colored by AA class.</p>
           </div>
-          <select id="codonWheelTableSelect" aria-label="Select genetic code table" style="padding:5px 8px;border:1px solid var(--studio-border-strong);border-radius:8px;font-size:11.5px;background:var(--studio-surface-alt);color:var(--studio-text);">
+          <select id="codonWheelTableSelect" aria-label="Select genetic code table" style="padding:5px 8px;border:1px solid var(--studio-border-strong);border-radius:8px;font-size:12.5px;background:var(--studio-surface-alt);color:var(--studio-text);">
             <option value="1" selected>Standard Table 1</option>
             <option value="2">Vert. Mito Table 2</option>
             <option value="11">Bacterial Table 11</option>
@@ -3303,9 +3303,9 @@
           <div style="font-size:12px;color:var(--sutra-text-subtle,#64748b);margin-top:2px;">Follow insulin from DNA sequence to 3D structure and report — click any step to jump straight there.</div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
-          <span id="insulinTourProgressLabel" style="font-size:11.5px;font-weight:700;color:var(--sutra-accent,#2563eb);">0 / 6 done</span>
-          <button type="button" id="insulinTourResetBtn" class="export-btn" style="font-size:11px;padding:3px 8px;">Reset</button>
-          <button type="button" id="insulinTourDismissBtn" class="export-btn" style="font-size:11px;padding:3px 8px;" aria-label="Dismiss Guided Insulin Tour">Dismiss</button>
+          <span id="insulinTourProgressLabel" style="font-size:12.5px;font-weight:700;color:var(--sutra-accent,#2563eb);">0 / 6 done</span>
+          <button type="button" id="insulinTourResetBtn" class="export-btn" style="font-size:12.5px;padding:3px 8px;">Reset</button>
+          <button type="button" id="insulinTourDismissBtn" class="export-btn" style="font-size:12.5px;padding:3px 8px;" aria-label="Dismiss Guided Insulin Tour">Dismiss</button>
         </div>
       </div>
       <div class="insulin-tour-progress-track" aria-hidden="true">
@@ -3362,7 +3362,7 @@
       </button>
       <button type="button" class="home-action-card" data-home-go="databases">
         <span class="bento-arrow" aria-hidden="true">&rarr;</span>
-        <span class="bento-icon-wrap" style="background:rgba(124,58,237,0.13);color:#7c3aed;" aria-hidden="true">
+        <span class="bento-icon-wrap" style="background:rgba(124,58,237,0.13);color:var(--text-accent-indigo);" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M11 7a4 4 0 0 1 4 4"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
         </span>
         <strong>3. Search Biology</strong><span>NCBI, UniProt, RCSB PDB &amp; Universal Search</span>
@@ -3403,33 +3403,33 @@
         <strong>8. Open Project</strong><span>Named workspaces &amp; lossless archives</span>
       </button>
     </div>
-    <div class="card" id="homeDrop3dZone" tabindex="0" role="region" aria-label="Quick 3D Structure Drop Zone" style="border:2px dashed #60a5fa;background:#eff6ff;text-align:center;cursor:pointer;transition:background .15s;">
-      <strong style="font-size:14px;color:#1e3a8a;">Drop a Custom <code>.pdb</code>, <code>.mmcif</code>, <code>.cif</code>, or <code>.sdf</code> File Here</strong>
-      <div style="font-size:12px;color:#475569;margin:4px 0 8px;">Opens directly in Structure 3D with automatic style selection and Binding Contacts ready.</div>
+    <div class="card" id="homeDrop3dZone" tabindex="0" role="region" aria-label="Quick 3D Structure Drop Zone" style="border:2px dashed #60a5fa;background:var(--studio-sky-soft);text-align:center;cursor:pointer;transition:background .15s;">
+      <strong style="font-size:14px;color:var(--text-accent-indigo);">Drop a Custom <code>.pdb</code>, <code>.mmcif</code>, <code>.cif</code>, or <code>.sdf</code> File Here</strong>
+      <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">Opens directly in Structure 3D with automatic style selection and Binding Contacts ready.</div>
       <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
         <label class="export-btn" style="cursor:pointer;display:inline-flex;align-items:center;">Choose 3D File<input type="file" id="homeDrop3dInput" accept=".pdb,.ent,.cif,.mmcif,.sdf,.mol" style="display:none;"></label>
         <button type="button" class="export-btn" id="homeComparePdbBtn">Quick Custom PDB vs PDB Compare</button>
       </div>
-      <div id="homeDrop3dStatus" style="font-size:11.5px;color:#1d4ed8;margin-top:6px;"></div>
+      <div id="homeDrop3dStatus" style="font-size:12.5px;color:#1d4ed8;margin-top:6px;"></div>
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
       <div class="card">
         <h3 style="margin:0 0 8px;font-size:14px;">Recent Projects</h3>
-        <div id="homeRecentProjects" style="font-size:12px;color:#475569;">No projects loaded yet.</div>
+        <div id="homeRecentProjects" style="font-size:12px;color:var(--text-muted);">No projects loaded yet.</div>
       </div>
       <div class="card">
         <h3 style="margin:0 0 8px;font-size:14px;">Recent Fetch History</h3>
-        <div id="homeRecentHistory" style="font-size:12px;color:#475569;">No recent fetches loaded yet.</div>
+        <div id="homeRecentHistory" style="font-size:12px;color:var(--text-muted);">No recent fetches loaded yet.</div>
       </div>
     </div>
 
     <details class="card method-card-learn" id="learningLabCard" style="margin-top:12px;">
-      <summary style="cursor:pointer;font-size:14px;font-weight:700;color:#1e3a8a;">Interactive Learning Lab: &ldquo;What Happens If?&rdquo; Scenarios &amp; Self-Check Quiz <span class="prov-badge prov-curated" style="margin-left:6px;">LEARNING MODE</span></summary>
+      <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--text-accent-indigo);">Interactive Learning Lab: &ldquo;What Happens If?&rdquo; Scenarios &amp; Self-Check Quiz <span class="prov-badge prov-curated" style="margin-left:6px;">LEARNING MODE</span></summary>
       <div style="margin-top:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <span style="font-size:12px;color:#475569;">Derived directly from real SŪTRA engines &amp; reference tables (hidden automatically in Research mode).</span>
-          <button type="button" id="learnLoadBtn" class="export-btn" style="font-size:11.5px;">Load Scenarios &amp; Quiz</button>
+          <span style="font-size:12px;color:var(--text-muted);">Derived directly from real SŪTRA engines &amp; reference tables (hidden automatically in Research mode).</span>
+          <button type="button" id="learnLoadBtn" class="export-btn" style="font-size:12.5px;">Load Scenarios &amp; Quiz</button>
         </div>
         <div id="learnScenariosBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-bottom:12px;"></div>
         <div id="learnQuizBox"></div>
@@ -3446,15 +3446,15 @@
     <div class="card">
       <h2 style="margin:0 0 10px;font-size:18px;">Projects Manager</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px;">
-        <input id="projNameInput" type="text" placeholder="Project name (e.g. Human Insulin Study)" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
-        <input id="projTagsInput" type="text" placeholder="Tags comma-separated (e.g. insulin, human)" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+        <input id="projNameInput" type="text" placeholder="Project name (e.g. Human Insulin Study)" style="padding:7px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12.5px;">
+        <input id="projTagsInput" type="text" placeholder="Tags comma-separated (e.g. insulin, human)" style="padding:7px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12.5px;">
       </div>
-      <textarea id="projNotesInput" rows="2" placeholder="Optional project description or lab notes..." style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;margin-bottom:8px;"></textarea>
+      <textarea id="projNotesInput" rows="2" placeholder="Optional project description or lab notes..." style="width:100%;padding:7px;border:1px solid var(--studio-border-strong);border-radius:6px;font-size:12px;margin-bottom:8px;"></textarea>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <button type="button" id="projCreateBtn" class="btn-primary">Create Project</button>
         <button type="button" id="projRefreshBtn" class="export-btn">Refresh List</button>
         <label class="export-btn" style="cursor:pointer;">Import Archive (.sutra.zip / .tar.gz)<input id="projImportFile" type="file" accept=".zip,.gz,.tgz" style="display:none;"></label>
-        <span id="projStatus" style="font-size:12px;color:#475569;"></span>
+        <span id="projStatus" style="font-size:12px;color:var(--text-muted);"></span>
       </div>
       <div id="projListBox" style="margin-top:12px;font-size:12px;">No projects yet.</div>
     </div>
@@ -3462,14 +3462,14 @@
 
   <!-- Slide-Over Universal Inspector Drawer (v0.21.0) -->
   <aside id="sutraInspectorDrawer" class="sutra-drawer" aria-label="Universal Biological Inspector">
-    <div style="padding:12px 16px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--studio-border);display:flex;justify-content:space-between;align-items:center;">
       <div>
-        <strong style="font-size:14px;color:#0f172a;">Universal Inspector</strong>
-        <div id="inspectorEntityType" style="font-size:10.5px;color:#64748b;text-transform:uppercase;">Select any object</div>
+        <strong style="font-size:14px;color:var(--text-primary);">Universal Inspector</strong>
+        <div id="inspectorEntityType" style="font-size:12px;color:var(--text-muted);text-transform:uppercase;">Select any object</div>
       </div>
       <button type="button" id="closeInspectorBtn" class="export-btn" aria-label="Close Universal Biological Inspector">Close</button>
     </div>
-    <div id="inspectorBody" style="padding:14px;overflow-y:auto;flex:1;font-size:12px;color:#334155;">
+    <div id="inspectorBody" style="padding:14px;overflow-y:auto;flex:1;font-size:12px;color:var(--text-secondary);">
       Click a residue in <strong>Protein Explorer</strong>, an atom in <strong>Structure 3D</strong>, or any inspected item to see identity, values, provenance, and jump actions.
     </div>
   </aside>
@@ -3481,7 +3481,7 @@
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" style="color:var(--studio-teal);flex-shrink:0;" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
         <input id="cmdPaletteInput" class="sutra-cmd-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="cmdPaletteResults" placeholder="Jump to module, run action, search enzyme, organism, pathway, project..." autocomplete="off" spellcheck="false">
         <span id="cmdPaletteSpinner" class="sutra-inline-spinner" style="display:none;flex-shrink:0;" title="Indexing SŪTRA catalogs..." aria-label="Indexing catalogs"></span>
-        <button type="button" id="closeCmdPaletteBtn" class="export-btn" style="font-size:11px;flex-shrink:0;" aria-label="Close Quick Jump Palette">Esc</button>
+        <button type="button" id="closeCmdPaletteBtn" class="export-btn" style="font-size:12.5px;flex-shrink:0;" aria-label="Close Quick Jump Palette">Esc</button>
       </div>
       <div id="cmdPaletteResults" class="sutra-cmd-results" role="listbox" aria-label="Quick Jump Suggestions"></div>
       <div id="cmdPaletteHydrateNote" class="sutra-cmd-note" style="display:none;"></div>
@@ -3507,24 +3507,24 @@
         <div class="sutra-shortcut-row"><span>Shortcuts Help</span><kbd class="sutra-kbd">?</kbd></div>
         <div class="sutra-shortcut-row"><span>Close Overlay / Exit</span><kbd class="sutra-kbd">Esc</kbd></div>
       </div>
-      <div style="padding:0 16px 14px;font-size:11.5px;color:var(--studio-text-subtle);">Single-key shortcuts pause automatically while typing inside text inputs, textareas, or dropdowns.</div>
+      <div style="padding:0 16px 14px;font-size:12.5px;color:var(--studio-text-subtle);">Single-key shortcuts pause automatically while typing inside text inputs, textareas, or dropdowns.</div>
     </div>
   </div>
 
   <!-- JSON / Raw Dataset Preview Modal -->
   <div id="libPreviewModal" class="sutra-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="libModalTitle">
     <div class="sutra-modal-card">
-      <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div style="padding:14px 18px; border-bottom:1px solid var(--studio-border); display:flex; justify-content:space-between; align-items:center; gap:10px;">
         <div>
-          <strong id="libModalTitle" style="font-size:15px; color:#0f172a;">Dataset Preview</strong>
-          <div id="libModalMeta" style="font-size:11px; color:#64748b;"></div>
+          <strong id="libModalTitle" style="font-size:15px; color:var(--text-primary);">Dataset Preview</strong>
+          <div id="libModalMeta" style="font-size:12.5px; color:var(--text-muted);"></div>
         </div>
         <div style="display:flex; gap:6px;">
           <button type="button" class="export-btn" id="libModalDownloadBtn">Download</button>
           <button type="button" class="export-btn" id="libModalCloseBtn" aria-label="Close Dataset Preview Modal">Close</button>
         </div>
       </div>
-      <pre id="libModalBody" class="mono" style="margin:0; padding:16px; font-size:11px; overflow:auto; flex:1; background:#f8fafc; white-space:pre-wrap; word-break:break-word;"></pre>
+      <pre id="libModalBody" class="mono" style="margin:0; padding:16px; font-size:12.5px; overflow:auto; flex:1; background:var(--studio-surface-alt); white-space:pre-wrap; word-break:break-word;"></pre>
     </div>
   </div>
 

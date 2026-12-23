@@ -207,7 +207,7 @@
             'stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + offset.toFixed(2) + '" transform="rotate(-90 23 23)"/>' +
           '<text x="23" y="27" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--studio-text-strong)">' + escHtml(Math.round(p) + "%") + "</text>" +
         "</svg>" +
-        (label ? '<span style="font-size:10px;color:var(--studio-text-subtle);font-weight:700;">' + escHtml(label) + "</span>" : "") +
+        (label ? '<span style="font-size:12px;color:var(--studio-text-subtle);font-weight:700;">' + escHtml(label) + "</span>" : "") +
       "</div>"
     );
   }
@@ -1296,7 +1296,7 @@
         const role = cur.isStart ? "Start Codon (Initiation)" : cur.isStop ? "Stop Codon (Termination)" : cur.isAmb ? "Degenerate / Ambiguous Codon" : "Sense Codon";
         detail.innerHTML =
           '<div><strong>Codon ' + (cur.idx + 1) + ":</strong> <code>" + escHtml(cur.dnaC) + "</code> &rarr; <code>" + escHtml(cur.rnaC) + "</code> &rarr; <strong>" + escHtml(cur.meta.name) + " (" + escHtml(cur.aa) + " / " + escHtml(cur.meta.code3) + ")</strong> &middot; " + escHtml(cur.meta.label) + " &middot; <em>" + escHtml(role) + "</em></div>" +
-          '<button type="button" class="export-btn" id="dogmaInspectCodonBtn" style="font-size:11px;padding:3px 9px;">Open RNA Lab &rarr;</button>';
+          '<button type="button" class="export-btn" id="dogmaInspectCodonBtn" style="font-size:12.5px;padding:3px 9px;">Open RNA Lab &rarr;</button>';
         document.getElementById("dogmaInspectCodonBtn")?.addEventListener("click", () => sendSequenceToRna(raw));
       }
     }
@@ -1536,10 +1536,10 @@
           '<div><strong style="font-size:14px;">' + escHtml(rnaC) + '</strong> <span style="color:var(--studio-text-subtle);">(DNA: ' + escHtml(dnaC) + ')</span> &rarr; <strong style="color:' + getAaColorVar(meta.cls) + ';">' + escHtml(meta.name) + " (" + escHtml(aa) + ")</strong></div>" +
           '<span class="prov-badge prov-curated">' + escHtml(role) + "</span>" +
         "</div>" +
-        '<div style="margin-top:4px;font-size:11.5px;color:var(--studio-text-subtle);">Class: ' + escHtml(meta.label) + " &middot; Table " + escHtml(tableId) + " (NCBI standard mapping)</div>" +
+        '<div style="margin-top:4px;font-size:12.5px;color:var(--studio-text-subtle);">Class: ' + escHtml(meta.label) + " &middot; Table " + escHtml(tableId) + " (NCBI standard mapping)</div>" +
         '<div style="display:flex;gap:6px;margin-top:7px;">' +
-          '<button type="button" class="export-btn" id="wheelInspectBtn" style="font-size:11px;padding:3px 9px;">Inspect</button>' +
-          '<button type="button" class="export-btn" id="wheelSendRnaBtn" style="font-size:11px;padding:3px 9px;">Send to RNA Lab</button>' +
+          '<button type="button" class="export-btn" id="wheelInspectBtn" style="font-size:12.5px;padding:3px 9px;">Inspect</button>' +
+          '<button type="button" class="export-btn" id="wheelSendRnaBtn" style="font-size:12.5px;padding:3px 9px;">Send to RNA Lab</button>' +
         "</div>";
       document.getElementById("wheelInspectBtn")?.addEventListener("click", () => {
         if (typeof window.__sutraOpenInspector === "function") {

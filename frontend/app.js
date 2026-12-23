@@ -148,7 +148,7 @@
       const chipRow = document.createElement("div");
       chipRow.className = "sutra-toast-chips";
       const lbl = document.createElement("span");
-      lbl.style.cssText = "font-size:10.5px; color:#94a3b8;";
+      lbl.style.cssText = "font-size:12px; color:var(--text-muted);";
       lbl.textContent = "Also open in:";
       chipRow.appendChild(lbl);
       chips.forEach((chip) => {
@@ -251,11 +251,11 @@
       const left = document.createElement("div");
       left.style.cssText = "display:flex; align-items:center; gap:6px; flex-wrap:wrap;";
       left.innerHTML = `<span class="prov-badge ${badgeCls}">${escHtml(item.provenance)}</span><strong>${escHtml(item.label)}</strong>` +
-        (item.metric ? `<span style="color:#64748b;">— ${escHtml(item.metric)}</span>` : "");
+        (item.metric ? `<span style="color:var(--text-muted);">— ${escHtml(item.metric)}</span>` : "");
       const goBtn = document.createElement("button");
       goBtn.type = "button";
       goBtn.className = "export-btn";
-      goBtn.style.cssText = "padding:2px 8px; font-size:11px;";
+      goBtn.style.cssText = "padding:3px 9px; font-size:12.5px;";
       goBtn.textContent = "Open";
       goBtn.addEventListener("click", () => switchView(item.view));
       row.appendChild(left);
@@ -681,7 +681,7 @@
       renderCodonStrip(data.orfs[0]);
     } else {
       const strip = document.getElementById("codonStrip");
-      if (strip) strip.innerHTML = "<p style='padding: 10px; color: #64748b;'>No ORFs found for this sequence.</p>";
+      if (strip) strip.innerHTML = "<p style='padding: 10px; color:var(--text-muted);'>No ORFs found for this sequence.</p>";
     }
   }
 
@@ -732,7 +732,7 @@
     track.innerHTML = "";
 
     if (!data.orfs || data.orfs.length === 0) {
-      track.innerHTML = "<p style='padding: 10px; color: #64748b;'>No ORFs found meeting criteria.</p>";
+      track.innerHTML = "<p style='padding: 10px; color:var(--text-muted);'>No ORFs found meeting criteria.</p>";
       return;
     }
 
@@ -808,10 +808,10 @@
     const seqId = (currentSequenceDetail && currentSequenceDetail.sequence_id) || "DNA";
     const strandLabel = orf.strand === "-" ? "reverse" : "forward";
     info.innerHTML = `
-      <div class="card" style="padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; margin-top: 10px;">
+      <div class="card" style="padding: 12px; background:var(--studio-surface-alt); border: 1px solid var(--studio-border); margin-top: 10px;">
         <strong>Selected ORF:</strong> Frame ${orf.frame > 0 ? "+" + orf.frame : orf.frame},
         strand ${orf.strand} (${strandLabel}), position ${orf.start}-${orf.end}, length ${orf.length} nt
-        <div class="mono" style="margin-top: 8px; font-size: 12px; color: #1e293b; word-break: break-all;">${escHtml(orf.translation || "")}</div>
+        <div class="mono" style="margin-top: 8px; font-size: 12px; color:var(--text-secondary); word-break: break-all;">${escHtml(orf.translation || "")}</div>
         <div class="trace-handoff-row">
           <button type="button" class="trace-handoff-btn" id="orfToRnaBtn">Transcribe in RNA Tab</button>
           <button type="button" class="trace-handoff-btn" id="orfToMutBtn">Mutate in Mutation Lab</button>
@@ -884,7 +884,7 @@
 
     const nt = orf.nt_sequence;
     if (!nt) {
-      strip.innerHTML = "<p style='color:#64748b;'>No nucleotide sequence data available for this ORF.</p>";
+      strip.innerHTML = "<p style='color:var(--text-muted);'>No nucleotide sequence data available for this ORF.</p>";
       return;
     }
 
@@ -1457,12 +1457,12 @@
     if (statsGrid) {
       statsGrid.innerHTML = `
         <div class="stat-box"><div class="label">Alignment Score</div><div class="value">${data.alignment_score}</div></div>
-        <div class="stat-box"><div class="label">Identity (aligned)</div><div class="value">${Number(data.percent_identity_aligned).toFixed(2)}%</div><div style="font-size:11px;color:#64748b;">matches / ${data.aligned_length}</div></div>
-        <div class="stat-box"><div class="label">Identity (ungapped)</div><div class="value">${Number(data.percent_identity_ungapped).toFixed(2)}%</div><div style="font-size:11px;color:#64748b;">matches / ${data.matches + data.mismatches}</div></div>
+        <div class="stat-box"><div class="label">Identity (aligned)</div><div class="value">${Number(data.percent_identity_aligned).toFixed(2)}%</div><div style="font-size:12.5px;color:var(--text-muted);">matches / ${data.aligned_length}</div></div>
+        <div class="stat-box"><div class="label">Identity (ungapped)</div><div class="value">${Number(data.percent_identity_ungapped).toFixed(2)}%</div><div style="font-size:12.5px;color:var(--text-muted);">matches / ${data.matches + data.mismatches}</div></div>
         <div class="stat-box"><div class="label">Aligned Length</div><div class="value">${data.aligned_length}</div></div>
-        <div class="stat-box"><div class="label">Matches</div><div class="value" style="color:#16a34a;">${data.matches}</div></div>
-        <div class="stat-box"><div class="label">Mismatches</div><div class="value" style="color:#dc2626;">${data.mismatches}</div></div>
-        <div class="stat-box"><div class="label">Gap Columns</div><div class="value" style="color:#b45309;">${data.gaps}</div></div>
+        <div class="stat-box"><div class="label">Matches</div><div class="value" style="color:var(--text-accent-emerald);">${data.matches}</div></div>
+        <div class="stat-box"><div class="label">Mismatches</div><div class="value" style="color:var(--text-accent-rose);">${data.mismatches}</div></div>
+        <div class="stat-box"><div class="label">Gap Columns</div><div class="value" style="color:var(--text-accent-amber);">${data.gaps}</div></div>
         <div class="stat-box"><div class="label">Gap Opens</div><div class="value">${data.gap_opens}</div></div>
       `;
     }
@@ -2032,14 +2032,14 @@
       tr.setAttribute("aria-label", `Inspect amino acid ${aa.name}`);
 
       const codonPills = aa.codons
-        .map((c) => `<span class="mono" style="background:#f1f5f9; padding:1px 5px; border-radius:3px; margin-right:3px; border:1px solid #e2e8f0;">${c}</span>`)
+        .map((c) => `<span class="mono" style="background:var(--studio-surface-muted); padding:1px 5px; border-radius:3px; margin-right:3px; border:1px solid var(--studio-border);">${c}</span>`)
         .join("");
 
       tr.innerHTML = `
         <td><strong>${aa.name}</strong></td>
         <td class="mono"><strong>${aa.code_1}</strong></td>
         <td class="mono">${aa.code_3}</td>
-        <td><span class="filter-pill chem-${aa.chemical_group}" style="font-size:11px; padding:2px 8px; pointer-events:none;">${aa.chemical_group_label}</span></td>
+        <td><span class="filter-pill chem-${aa.chemical_group}" style="font-size:12.5px; padding:2px 8px; pointer-events:none;">${aa.chemical_group_label}</span></td>
         <td>${aa.molecular_weight.toFixed(2)}</td>
         <td>${aa.hydropathy > 0 ? "+" : ""}${aa.hydropathy.toFixed(1)}</td>
         <td>${codonPills}</td>
@@ -2680,10 +2680,10 @@
       const labels = document.createElement("div");
       labels.className = "rna-track-labels";
       labels.innerHTML = `
-        <span style="height:14px; font-size:9px; color:#64748b;">Codon #</span>
+        <span style="height:14px; font-size:12px; color:var(--text-muted);">Codon #</span>
         <span>DNA (5'→3')</span>
-        <span style="color:#0369a1;">mRNA (5'→3')</span>
-        <span style="color:#15803d;">Protein</span>
+        <span style="color:var(--text-accent-sky);">mRNA (5'→3')</span>
+        <span style="color:var(--text-accent-emerald);">Protein</span>
       `;
       chunk.appendChild(labels);
 
@@ -3253,11 +3253,11 @@
       labels.className = "rna-track-labels";
       labels.style.width = "124px";
       labels.innerHTML = `
-        <span style="height:14px; font-size:9px; color:#64748b;">Codon #</span>
+        <span style="height:14px; font-size:12px; color:var(--text-muted);">Codon #</span>
         <span style="height:17px;">WT DNA / mRNA</span>
         <span style="height:17px;">WT Protein</span>
-        <span style="height:17px; color:#0369a1;">MUT DNA / mRNA</span>
-        <span style="height:17px; color:#b91c1c;">MUT Protein</span>
+        <span style="height:17px; color:var(--text-accent-sky);">MUT DNA / mRNA</span>
+        <span style="height:17px; color:var(--text-accent-rose);">MUT Protein</span>
       `;
       chunk.appendChild(labels);
 
@@ -3570,11 +3570,11 @@
       const ext = data.extinction_coefficient;
       statsGrid.innerHTML = `
         <div class="stat-box"><div class="label">Length</div><div class="value">${data.length} aa</div></div>
-        <div class="stat-box"><div class="label">MW (average)</div><div class="value">${data.molecular_weight.average_kda.toFixed(2)} kDa</div><div style="font-size:11px;color:#64748b;">${data.molecular_weight.average_da.toLocaleString()} Da</div></div>
-        <div class="stat-box"><div class="label">Theoretical pI</div><div class="value">${data.isoelectric_point.toFixed(2)}</div><div style="font-size:11px;color:#64748b;">EMBOSS pKa</div></div>
-        <div class="stat-box"><div class="label">Net Charge @ pH 7.4</div><div class="value">${data.net_charge_at_7_4 >= 0 ? "+" : ""}${data.net_charge_at_7_4.toFixed(2)}</div><div style="font-size:11px;color:#64748b;">@ pH ${data.ph}: ${data.net_charge_at_ph >= 0 ? "+" : ""}${data.net_charge_at_ph.toFixed(2)}</div></div>
-        <div class="stat-box"><div class="label">GRAVY</div><div class="value">${data.gravy.toFixed(3)}</div><div style="font-size:11px;color:#64748b;">Aromaticity: ${(data.aromaticity * 100).toFixed(1)}%</div></div>
-        <div class="stat-box"><div class="label">Ext. Coeff (280 nm)</div><div class="value">${ext.oxidized_m_inv_cm_inv.toLocaleString()}</div><div style="font-size:11px;color:#64748b;">Red: ${ext.reduced_m_inv_cm_inv.toLocaleString()} M⁻¹cm⁻¹</div></div>
+        <div class="stat-box"><div class="label">MW (average)</div><div class="value">${data.molecular_weight.average_kda.toFixed(2)} kDa</div><div style="font-size:12.5px;color:var(--text-muted);">${data.molecular_weight.average_da.toLocaleString()} Da</div></div>
+        <div class="stat-box"><div class="label">Theoretical pI</div><div class="value">${data.isoelectric_point.toFixed(2)}</div><div style="font-size:12.5px;color:var(--text-muted);">EMBOSS pKa</div></div>
+        <div class="stat-box"><div class="label">Net Charge @ pH 7.4</div><div class="value">${data.net_charge_at_7_4 >= 0 ? "+" : ""}${data.net_charge_at_7_4.toFixed(2)}</div><div style="font-size:12.5px;color:var(--text-muted);">@ pH ${data.ph}: ${data.net_charge_at_ph >= 0 ? "+" : ""}${data.net_charge_at_ph.toFixed(2)}</div></div>
+        <div class="stat-box"><div class="label">GRAVY</div><div class="value">${data.gravy.toFixed(3)}</div><div style="font-size:12.5px;color:var(--text-muted);">Aromaticity: ${(data.aromaticity * 100).toFixed(1)}%</div></div>
+        <div class="stat-box"><div class="label">Ext. Coeff (280 nm)</div><div class="value">${ext.oxidized_m_inv_cm_inv.toLocaleString()}</div><div style="font-size:12.5px;color:var(--text-muted);">Red: ${ext.reduced_m_inv_cm_inv.toLocaleString()} M⁻¹cm⁻¹</div></div>
       `;
     }
 
@@ -3596,9 +3596,9 @@
         return `
           <div class="prot-comp-row">
             <span class="prot-comp-code ${cls}" title="${escHtml(c.name)}">${escHtml(c.code_1)}</span>
-            <span style="min-width:28px; color:#334155;">${escHtml(c.code_3)}</span>
+            <span style="min-width:28px; color:var(--text-secondary);">${escHtml(c.code_3)}</span>
             <div class="prot-comp-bar-wrap"><div class="prot-comp-bar" style="width:${widthPct.toFixed(1)}%;"></div></div>
-            <span style="min-width:54px; text-align:right; color:#475569; font-variant-numeric:tabular-nums;">${c.count} (${c.percent}%)</span>
+            <span style="min-width:54px; text-align:right; color:var(--text-muted); font-variant-numeric:tabular-nums;">${c.count} (${c.percent}%)</span>
           </div>
         `;
       }).join("");
@@ -3647,7 +3647,7 @@
       }
       if (seqStr.length > maxButtons) {
         const note = document.createElement("span");
-        note.style.cssText = "font-size:12px; color:#64748b; padding:6px;";
+        note.style.cssText = "font-size:12.5px; color:var(--text-muted); padding:6px;";
         note.textContent = `Showing first ${maxButtons} of ${seqStr.length} residues.`;
         strip.appendChild(note);
       }
@@ -4260,7 +4260,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "export-btn";
-        btn.style.cssText = "font-size:11.5px; padding:4px 9px;";
+        btn.style.cssText = "font-size:12.5px; padding:4px 10px;";
         if (act.action_type === "remove_waters") {
           btn.textContent = "Remove Waters from 3D Preview";
           btn.addEventListener("click", () => applyQuickRemoveEdit({ remove_waters: true }, "removed waters (HOH)"));
@@ -4312,7 +4312,7 @@
         const rmChBtn = document.createElement("button");
         rmChBtn.type = "button";
         rmChBtn.className = "export-btn";
-        rmChBtn.style.cssText = "font-size:11.5px; padding:4px 9px;";
+        rmChBtn.style.cssText = "font-size:12.5px; padding:4px 10px;";
         rmChBtn.textContent = `Hide Chain ${chId} in Preview`;
         rmChBtn.addEventListener("click", () => {
           const keep = (lastStructData.chains || []).map((c) => c.chain_id).filter((id) => id !== chId);
@@ -5155,7 +5155,7 @@
     }
     if (chain.residues.length > maxRes) {
       const note = document.createElement("span");
-      note.style.cssText = "font-size:11px; color:#64748b; padding:4px;";
+      note.style.cssText = "font-size:12.5px; color:var(--text-muted); padding:4px;";
       note.textContent = `Showing first ${maxRes} of ${chain.residues.length} residues.`;
       strip.appendChild(note);
     }
@@ -6579,7 +6579,7 @@
 
   function statusPillColor(state) {
     if (state === "ok") return "#dcfce7;color:#166534";
-    if (state === "no_match") return "#f1f5f9;color:#475569";
+    if (state === "no_match") return "var(--studio-surface-muted);color:var(--text-muted)";
     if (state === "skipped_incompatible_id") return "#fef9c3;color:#854d0e";
     if (state === "timeout") return "#ffedd5;color:#9a3412";
     return "#fee2e2;color:#991b1b";
@@ -6628,7 +6628,7 @@
       if (univResultsList) {
         univResultsList.innerHTML = "";
         if (!hits.length) {
-          univResultsList.innerHTML = `<div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; font-size:12px; color:#475569;">No matches found. Check Provider Status Breakdown below.</div>`;
+          univResultsList.innerHTML = `<div style="padding:12px; background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:6px; font-size:12px; color:var(--text-muted);">No matches found. Check Provider Status Breakdown below.</div>`;
         } else {
           hits.forEach((h) => {
             const card = document.createElement("div");
@@ -6637,12 +6637,12 @@
             card.innerHTML = `
               <div style="flex:1; min-width:220px;">
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:3px;">
-                  <span style="font-size:11px; font-weight:700; color:#0f172a; background:#e2e8f0; padding:1px 6px; border-radius:4px;">${escHtml(h.provider_name || h.provider)}</span>
+                  <span style="font-size:12.5px; font-weight:700; color:var(--text-primary); background:var(--studio-surface-muted); padding:1px 6px; border-radius:4px;">${escHtml(h.provider_name || h.provider)}</span>
                   <span class="prov-badge ${badgeCls}">${escHtml(h.source_type || "database_retrieved")}</span>
-                  <span class="mono" style="font-size:12px; font-weight:700; color:#0369a1;">${escHtml(h.accession)}</span>
+                  <span class="mono" style="font-size:12px; font-weight:700; color:var(--text-accent-sky);">${escHtml(h.accession)}</span>
                 </div>
-                <div style="font-size:13px; font-weight:600; color:#0f172a;">${escHtml(h.title)}</div>
-                ${h.subtitle ? `<div style="font-size:11px; color:#64748b; margin-top:2px;">${escHtml(h.subtitle)}</div>` : ""}
+                <div style="font-size:13px; font-weight:600; color:var(--text-primary);">${escHtml(h.title)}</div>
+                ${h.subtitle ? `<div style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">${escHtml(h.subtitle)}</div>` : ""}
               </div>
               <div class="univ-card-actions" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"></div>
             `;
@@ -6667,7 +6667,7 @@
             const saveOnlyBtn = document.createElement("button");
             saveOnlyBtn.type = "button";
             saveOnlyBtn.className = "export-btn";
-            saveOnlyBtn.style.cssText = "padding:5px 9px; font-size:11px;";
+            saveOnlyBtn.style.cssText = "padding:5px 10px; font-size:12.5px;";
             saveOnlyBtn.textContent = "Save only";
             saveOnlyBtn.addEventListener("click", () => {
               runDbHubFetch({
@@ -6684,7 +6684,7 @@
               const afBtn = document.createElement("button");
               afBtn.type = "button";
               afBtn.className = "export-btn";
-              afBtn.style.cssText = "padding:5px 9px; font-size:11px;";
+              afBtn.style.cssText = "padding:5px 10px; font-size:12.5px;";
               afBtn.textContent = "AlphaFold 3D";
               afBtn.addEventListener("click", () => {
                 runDbHubFetch({
@@ -6707,9 +6707,9 @@
       }
       if (univProviderStatusList) {
         univProviderStatusList.innerHTML = statuses.map((s) => `
-          <div style="display:flex; justify-content:space-between; gap:8px; padding:3px 6px; border-bottom:1px solid #e2e8f0; align-items:center; flex-wrap:wrap;">
-            <span><strong>${escHtml(s.provider.toUpperCase())}</strong> <span style="padding:1px 6px; border-radius:999px; font-size:10px; font-weight:600; background:${statusPillColor(s.status)};">${escHtml(s.status)}</span></span>
-            <span style="color:#475569; flex:1; text-align:right;">${escHtml(s.message)} (${escHtml(s.latency_ms)} ms)</span>
+          <div style="display:flex; justify-content:space-between; gap:8px; padding:3px 6px; border-bottom:1px solid var(--studio-border); align-items:center; flex-wrap:wrap;">
+            <span><strong>${escHtml(s.provider.toUpperCase())}</strong> <span style="padding:1px 6px; border-radius:999px; font-size:12px; font-weight:600; background:${statusPillColor(s.status)};">${escHtml(s.status)}</span></span>
+            <span style="color:var(--text-muted); flex:1; text-align:right;">${escHtml(s.message)} (${escHtml(s.latency_ms)} ms)</span>
           </div>
         `).join("");
       }
@@ -6896,7 +6896,7 @@
       const items = data.items || [];
       if (histStatus) histStatus.textContent = `Showing ${items.length} of ${data.total || 0} recorded lookup(s).`;
       if (!items.length) {
-        histTableBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:16px;">No matching history entries.</td></tr>`;
+        histTableBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:16px;">No matching history entries.</td></tr>`;
         return;
       }
       histTableBody.innerHTML = "";
@@ -6911,8 +6911,8 @@
         tr.innerHTML = `
           <td class="mono" style="white-space:nowrap;">${escHtml(timeStr)}</td>
           <td><strong>${escHtml((row.provider || "").toUpperCase())}</strong></td>
-          <td class="mono"><div>${escHtml(row.accession_or_query)}</div><div style="font-size:10px; color:#64748b; font-family:inherit;">${escHtml(row.record_title || row.error_message || "")}</div></td>
-          <td style="font-size:11px; color:#475569;">${escHtml((row.facets || []).join(", "))}</td>
+          <td class="mono"><div>${escHtml(row.accession_or_query)}</div><div style="font-size:12px; color:var(--text-muted); font-family:inherit;">${escHtml(row.record_title || row.error_message || "")}</div></td>
+          <td style="font-size:12.5px; color:var(--text-muted);">${escHtml((row.facets || []).join(", "))}</td>
           <td>${stBadge}</td>
           <td><span class="prov-badge ${provMeta.cls}">${escHtml(provMeta.label)}</span>${cacheTag}</td>
           <td style="white-space:nowrap;"></td>
@@ -6940,7 +6940,7 @@
 
           const openBtn = document.createElement("button");
           openBtn.type = "button";
-          openBtn.style.cssText = "padding:3px 9px; font-size:11px;";
+          openBtn.style.cssText = "padding:4px 10px; font-size:12.5px;";
           openBtn.textContent = "Open ->";
           openBtn.addEventListener("click", () => {
             const chosen = sel.value;
@@ -6956,7 +6956,7 @@
           const refetchBtn = document.createElement("button");
           refetchBtn.type = "button";
           refetchBtn.className = "export-btn";
-          refetchBtn.style.cssText = "padding:2px 6px; font-size:10px;";
+          refetchBtn.style.cssText = "padding:3px 8px; font-size:12px;";
           refetchBtn.textContent = "Re-fetch";
           refetchBtn.title = "Bypass local cache and fetch fresh upstream data";
           refetchBtn.addEventListener("click", async () => {
@@ -6975,7 +6975,7 @@
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "export-btn";
-        delBtn.style.cssText = "padding:2px 6px; font-size:10px; color:#b91c1c; border-color:#fca5a5;";
+        delBtn.style.cssText = "padding:3px 8px; font-size:12px; color:var(--text-accent-rose); border-color:rgba(190,18,60,0.45);";
         delBtn.textContent = "Delete";
         delBtn.addEventListener("click", async () => {
           await fetch(`${API_URL}/api/v1/history/${encodeURIComponent(row.id)}`, { method: "DELETE" });
@@ -7159,16 +7159,16 @@
         banner.style.display = "block";
         const rowsHtml = data.report.map((r) => {
           const clr = r.status === "imported" ? "#166534" : (r.status === "warning" ? "#92400e" : "#991b1b");
-          return `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0;">
+          return `<div style="padding:3px 0; border-bottom:1px solid var(--studio-border);">
             <strong style="color:${clr};">[${escHtml(r.status.toUpperCase())}]</strong>
             <span class="mono">${escHtml(r.filename)}</span>
-            <span style="color:#475569;">(${escHtml(r.detected_format)} &rarr; ${escHtml(r.data_type)}) — ${escHtml(r.summary || "")}</span>
+            <span style="color:var(--text-muted);">(${escHtml(r.detected_format)} &rarr; ${escHtml(r.data_type)}) — ${escHtml(r.summary || "")}</span>
           </div>`;
         }).join("");
         const zipNote = (data.zip_security || []).map((z) =>
           `ZIP <code>${escHtml(z.archive)}</code>: ${escHtml(z.blocked_entries)} blocked, ${escHtml(z.skipped_junk)} junk skipped.`
         ).join(" ");
-        banner.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">Import Report (${escHtml(data.imported_count || 0)} imported, ${escHtml(data.warned_count || 0)} warned, ${escHtml(data.skipped_count || 0)} skipped)</div>${zipNote ? `<div style="font-size:11px; color:#0369a1; margin-bottom:4px;">${zipNote}</div>` : ""}<details ${data.skipped_count > 0 ? "open" : ""}><summary style="cursor:pointer; font-size:11px; color:#334155;">Per-file details (${data.report.length})</summary>${rowsHtml}</details>`;
+        banner.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">Import Report (${escHtml(data.imported_count || 0)} imported, ${escHtml(data.warned_count || 0)} warned, ${escHtml(data.skipped_count || 0)} skipped)</div>${zipNote ? `<div style="font-size:12.5px; color:var(--text-accent-sky); margin-bottom:4px;">${zipNote}</div>` : ""}<details ${data.skipped_count > 0 ? "open" : ""}><summary style="cursor:pointer; font-size:12.5px; color:var(--text-secondary);">Per-file details (${data.report.length})</summary>${rowsHtml}</details>`;
       }
       loadDataLibrary();
     } catch (err) {
@@ -7198,7 +7198,7 @@
       const items = data.items || [];
       if (libStatus) libStatus.textContent = `Showing ${items.length} of ${data.total || 0} stored dataset(s).`;
       if (!items.length) {
-        libTableBody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:16px;">No datasets found. Upload files above or fetch from the Databases tab.</td></tr>`;
+        libTableBody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:16px;">No datasets found. Upload files above or fetch from the Databases tab.</td></tr>`;
         return;
       }
       libTableBody.innerHTML = "";
@@ -7211,12 +7211,12 @@
 
         tr.innerHTML = `
           <td><input type="checkbox" class="lib-row-chk" data-id="${escHtml(ds.id)}" ${libSelectedIds.has(ds.id) ? "checked" : ""}></td>
-          <td><strong style="color:#0f172a;">${escHtml(ds.label)}</strong><div style="font-size:10px; color:#64748b;">${escHtml((ds.tags || []).join(", "))}</div></td>
+          <td><strong style="color:var(--text-primary);">${escHtml(ds.label)}</strong><div style="font-size:12px; color:var(--text-muted);">${escHtml((ds.tags || []).join(", "))}</div></td>
           <td><span class="data-type-badge ${dtCls}">${escHtml(ds.data_type)}</span></td>
-          <td style="font-size:11px; color:#334155;">${escHtml(srcText)}</td>
+          <td style="font-size:12.5px; color:var(--text-secondary);">${escHtml(srcText)}</td>
           <td class="mono">${escHtml(sizeStr)}</td>
-          <td class="mono" style="font-size:10px; color:#475569;" title="${escHtml(ds.sha256 || "")}">${escHtml((ds.sha256 || "").slice(0, 10))}…</td>
-          <td class="mono" style="white-space:nowrap; font-size:11px;">${escHtml(timeStr)}</td>
+          <td class="mono" style="font-size:12px; color:var(--text-muted);" title="${escHtml(ds.sha256 || "")}">${escHtml((ds.sha256 || "").slice(0, 10))}…</td>
+          <td class="mono" style="white-space:nowrap; font-size:12.5px;">${escHtml(timeStr)}</td>
           <td style="white-space:nowrap;"></td>
         `;
         const chk = tr.querySelector(".lib-row-chk");
@@ -7230,7 +7230,7 @@
         const openBtn = document.createElement("button");
         openBtn.type = "button";
         openBtn.className = "export-btn";
-        openBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
+        openBtn.style.cssText = "padding:3px 8px; font-size:12px; margin-right:4px;";
         openBtn.textContent = routeDatasetLabel(ds.data_type, ds.metadata);
         openBtn.addEventListener("click", () => openLibraryDataset(ds.id));
         actions.appendChild(openBtn);
@@ -7238,7 +7238,7 @@
         const viewBtn = document.createElement("button");
         viewBtn.type = "button";
         viewBtn.className = "export-btn";
-        viewBtn.style.cssText = "padding:2px 6px; font-size:10px; margin-right:4px;";
+        viewBtn.style.cssText = "padding:3px 8px; font-size:12px; margin-right:4px;";
         viewBtn.textContent = "Raw";
         viewBtn.addEventListener("click", async () => {
           const r = await fetch(`${API_URL}/api/v1/library/${encodeURIComponent(ds.id)}`);
@@ -7249,7 +7249,7 @@
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "export-btn";
-        delBtn.style.cssText = "padding:2px 6px; font-size:10px; color:#b91c1c; border-color:#fca5a5;";
+        delBtn.style.cssText = "padding:3px 8px; font-size:12px; color:var(--text-accent-rose); border-color:rgba(190,18,60,0.45);";
         delBtn.textContent = "Delete";
         delBtn.addEventListener("click", async () => {
           await fetch(`${API_URL}/api/v1/library/${encodeURIComponent(ds.id)}`, { method: "DELETE" });
@@ -7996,14 +7996,14 @@
       const cm = mid.slice(i, i + width);
       const cb = b.slice(i, i + width);
       blocks.push(
-        `<div style="margin-bottom:8px; font-size:11.5px; line-height:1.35;">` +
-        `<div><span style="color:#64748b; display:inline-block; width:46px;">A:${i + 1}</span><span>${escHtml(ca)}</span></div>` +
-        `<div><span style="display:inline-block; width:46px;"></span><span style="color:#0369a1;">${escHtml(cm)}</span></div>` +
-        `<div><span style="color:#64748b; display:inline-block; width:46px;">B:${i + 1}</span><span>${escHtml(cb)}</span></div>` +
+        `<div style="margin-bottom:8px; font-size:12.5px; line-height:1.35;">` +
+        `<div><span style="color:var(--text-muted); display:inline-block; width:46px;">A:${i + 1}</span><span>${escHtml(ca)}</span></div>` +
+        `<div><span style="display:inline-block; width:46px;"></span><span style="color:var(--text-accent-sky);">${escHtml(cm)}</span></div>` +
+        `<div><span style="color:var(--text-muted); display:inline-block; width:46px;">B:${i + 1}</span><span>${escHtml(cb)}</span></div>` +
         `</div>`
       );
     }
-    return `<div class="mono" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; max-height:300px; overflow:auto;">${blocks.join("")}</div>`;
+    return `<div class="mono" style="background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:8px; padding:10px; max-height:300px; overflow:auto;">${blocks.join("")}</div>`;
   }
 
   function ucRenderResult(data) {
@@ -8113,7 +8113,7 @@
       const spanB = sd.span_xyz_b ? sd.span_xyz_b.join(" × ") + " Å" : "—";
       if (ucDiffTableWrap) {
         ucDiffTableWrap.innerHTML =
-          `<div style="font-size:12px; color:#475569; margin-bottom:6px;">Bounding-box span: <strong>${escHtml(spanA)}</strong> vs <strong>${escHtml(spanB)}</strong></div>` +
+          `<div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">Bounding-box span: <strong>${escHtml(spanA)}</strong> vs <strong>${escHtml(spanB)}</strong></div>` +
           `<table><thead><tr><th>Element</th><th>${escHtml(idA)}</th><th>${escHtml(idB)}</th><th>Delta (B − A)</th></tr></thead><tbody>${elRows}</tbody></table>`;
       }
       const mapA = data.alignment_or_mapping && data.alignment_or_mapping.a;
@@ -8169,7 +8169,7 @@
     if (ucProvenanceBox) {
       const assumHtml = (data.assumptions || []).map((a) => `<li>${escHtml(a)}</li>`).join("");
       ucProvenanceBox.innerHTML =
-        `<div class="mono" style="font-size:11px; margin-bottom:6px;">` +
+        `<div class="mono" style="font-size:12.5px; margin-bottom:6px;">` +
         `Side A SHA-256: ${escHtml((data.inputs && data.inputs.a && data.inputs.a.sha256) || "—")}<br>` +
         `Side B SHA-256: ${escHtml((data.inputs && data.inputs.b && data.inputs.b.sha256) || "—")}` +
         `</div>` +
@@ -8405,7 +8405,7 @@
     const nickLabel = stepIdx === 0 ? "Lesion Detected" : stepIdx === 1 ? "Excision / End Processing" : stepIdx === 2 ? "Template Synthesis" : stepIdx === 3 ? "Ligase Sealing" : ("Outcome: " + String(status || "").replace(/_/g, " ").toUpperCase());
 
     return `
-      <svg viewBox="0 0 560 120" width="100%" style="max-width:560px; height:auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:6px;" role="img" aria-label="Conceptual ${escHtml(pathway)} repair step">
+      <svg viewBox="0 0 560 120" width="100%" style="max-width:560px; height:auto; background:var(--studio-surface); border:1px solid var(--studio-border); border-radius:6px;" role="img" aria-label="Conceptual ${escHtml(pathway)} repair step">
         <text x="16" y="22" font-size="12" font-weight="700" fill="#1e293b">${escHtml(pathway)} — Step ${stepIdx + 1}: ${escHtml(nickLabel)}</text>
         <line x1="20" y1="52" x2="${topBreak ? 245 : 540}" y2="52" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
         ${topBreak ? `<line x1="315" y1="52" x2="540" y2="52" stroke="#334155" stroke-width="5" stroke-linecap="round"/>` : ""}
@@ -8427,7 +8427,7 @@
     const dots = document.getElementById("dmgAnimDots");
     if (!stage || !cap || !dots) return;
     if (!dmgAnimSteps.length) {
-      stage.innerHTML = `<div style="padding:18px; color:#64748b; font-size:12px;">Simulate damage and apply a repair pathway to animate its conceptual steps.</div>`;
+      stage.innerHTML = `<div style="padding:18px; color:var(--text-muted); font-size:12px;">Simulate damage and apply a repair pathway to animate its conceptual steps.</div>`;
       cap.textContent = "";
       dots.innerHTML = "";
       return;
@@ -8455,10 +8455,10 @@
       const isAct = dmgSelectedPathway === pw.id;
       return `<button type="button" class="damage-pw-card ${isAct ? "active" : ""}" data-dmg-pw="${escHtml(pw.id)}">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong style="font-size:13px; color:#0f172a;">${escHtml(pw.title)}</strong>
-          ${isRec ? `<span class="prov-badge prov-computed" style="font-size:9px;">RECOMMENDED</span>` : ""}
+          <strong style="font-size:13px; color:var(--text-primary);">${escHtml(pw.title)}</strong>
+          ${isRec ? `<span class="prov-badge prov-computed" style="font-size:12px;">RECOMMENDED</span>` : ""}
         </div>
-        <div style="font-size:11px; color:#475569; margin-top:4px;">${escHtml(pw.sub)}</div>
+        <div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">${escHtml(pw.sub)}</div>
       </button>`;
     }).join("");
     container.querySelectorAll("[data-dmg-pw]").forEach((card) => {
@@ -8482,21 +8482,21 @@
 
     diffEl.innerHTML = `
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:8px;">
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
-          <div style="font-size:11px; font-weight:700; color:#475569;">mRNA (5'→3' preview)</div>
-          <div class="mono" style="font-size:11px; word-break:break-all; margin-top:4px;"><strong>WT:</strong> ${escHtml(wtMrna)}${(shown.wt_mrna || "").length > 90 ? "…" : ""}</div>
-          <div class="mono" style="font-size:11px; word-break:break-all; color:${shown.changed ? "#b91c1c" : "#15803d"};"><strong>Out:</strong> ${escHtml(resMrna)}${(shown.result_mrna || "").length > 90 ? "…" : ""}</div>
+        <div style="background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:6px; padding:8px 10px;">
+          <div style="font-size:12.5px; font-weight:700; color:var(--text-muted);">mRNA (5'→3' preview)</div>
+          <div class="mono" style="font-size:12.5px; word-break:break-all; margin-top:4px;"><strong>WT:</strong> ${escHtml(wtMrna)}${(shown.wt_mrna || "").length > 90 ? "…" : ""}</div>
+          <div class="mono" style="font-size:12.5px; word-break:break-all; color:${shown.changed ? "#b91c1c" : "#15803d"};"><strong>Out:</strong> ${escHtml(resMrna)}${(shown.result_mrna || "").length > 90 ? "…" : ""}</div>
         </div>
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
-          <div style="font-size:11px; font-weight:700; color:#475569;">Protein (preview)</div>
-          <div class="mono" style="font-size:11px; word-break:break-all; margin-top:4px;"><strong>WT:</strong> ${escHtml(wtProt)}${(shown.wt_protein || "").length > 60 ? "…" : ""}</div>
-          <div class="mono" style="font-size:11px; word-break:break-all; color:${shown.changed ? "#b91c1c" : "#15803d"};"><strong>Out:</strong> ${escHtml(resProt)}${(shown.result_protein || "").length > 60 ? "…" : ""}</div>
+        <div style="background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:6px; padding:8px 10px;">
+          <div style="font-size:12.5px; font-weight:700; color:var(--text-muted);">Protein (preview)</div>
+          <div class="mono" style="font-size:12.5px; word-break:break-all; margin-top:4px;"><strong>WT:</strong> ${escHtml(wtProt)}${(shown.wt_protein || "").length > 60 ? "…" : ""}</div>
+          <div class="mono" style="font-size:12.5px; word-break:break-all; color:${shown.changed ? "#b91c1c" : "#15803d"};"><strong>Out:</strong> ${escHtml(resProt)}${(shown.result_protein || "").length > 60 ? "…" : ""}</div>
         </div>
       </div>`;
 
     const d = shown.amino_acid_delta && shown.amino_acid_delta.deltas;
     const deltaHtml = d
-      ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; font-size:11.5px;">
+      ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; font-size:12.5px;">
           <span class="prov-badge prov-computed">ΔLen: ${escHtml(d.length)} aa</span>
           <span class="prov-badge prov-computed">ΔMW: ${escHtml(d.molecular_weight_da)} Da</span>
           <span class="prov-badge prov-computed">ΔpI: ${escHtml(d.isoelectric_point)}</span>
@@ -8507,7 +8507,7 @@
     consEl.innerHTML = `<div style="font-size:12.5px;">
       <strong>Consequence (${repairObj ? "After " + escHtml(repairObj.pathway) : "Unrepaired"}):</strong>
       <span class="prov-badge ${shown.changed ? "prov-inferred" : "prov-parsed"}" style="margin-left:6px;">${escHtml(shown.consequence_label || shown.consequence_class)}</span>
-      <div style="color:#334155; margin-top:4px;">${escHtml(shown.consequence_summary || "")}</div>
+      <div style="color:var(--text-secondary); margin-top:4px;">${escHtml(shown.consequence_summary || "")}</div>
       ${deltaHtml}
     </div>`;
     ctxEl.textContent = contextNote || "";
@@ -8526,7 +8526,7 @@
     if (exportBtn) exportBtn.disabled = false;
     const d = data.damage;
     if (meta) {
-      meta.innerHTML = `${escHtml(`Len: ${d.original_length} nt · Lesions: ${d.lesion_count} · Seed: ${d.parameters.seed} · SHA-256: ${(d.input_sha256 || "").slice(0, 12)}…`)} <button type="button" class="export-btn dmg-trace-btn" style="font-size:10.5px;padding:2px 7px;margin-left:6px;">Trace in SŪTRA</button>`;
+      meta.innerHTML = `${escHtml(`Len: ${d.original_length} nt · Lesions: ${d.lesion_count} · Seed: ${d.parameters.seed} · SHA-256: ${(d.input_sha256 || "").slice(0, 12)}…`)} <button type="button" class="export-btn dmg-trace-btn" style="font-size:12px;padding:2px 7px;margin-left:6px;">Trace in SŪTRA</button>`;
       meta.querySelector(".dmg-trace-btn")?.addEventListener("click", () => {
         const q = (d.damage_info && (d.damage_info.typical_repair || d.damage_info.name)) || "DNA repair";
         if (typeof window.__sutraTraceInGraph === "function") window.__sutraTraceInGraph(q);
@@ -8557,10 +8557,10 @@
     track.innerHTML = trackHtml;
 
     if (!d.lesions || !d.lesions.length) {
-      tableDiv.innerHTML = `<div style="font-size:12px; color:#64748b;">No eligible motif sites found in this sequence for ${escHtml(d.damage_info.name)}.</div>`;
+      tableDiv.innerHTML = `<div style="font-size:12px; color:var(--text-muted);">No eligible motif sites found in this sequence for ${escHtml(d.damage_info.name)}.</div>`;
     } else {
       tableDiv.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:12px;">
-        <thead><tr style="background:#f1f5f9;"><th>ID</th><th>Pos</th><th>Motif</th><th>Kind</th><th>Change</th><th>Description</th></tr></thead>
+        <thead><tr style="background:var(--studio-surface-muted);"><th>ID</th><th>Pos</th><th>Motif</th><th>Kind</th><th>Change</th><th>Description</th></tr></thead>
         <tbody>${d.lesions.map((l) => `<tr>
           <td><strong>${escHtml(l.lesion_id)}</strong></td>
           <td class="mono">${escHtml(l.position)}${l.end_position && l.end_position !== l.position ? "-" + escHtml(l.end_position) : ""}</td>
@@ -8824,7 +8824,7 @@
       replIdx = Math.max(0, Math.min(replIdx, replData.timeline.length - 1));
       const s = replData.timeline[replIdx];
       const openW = Math.min(440, 120 + replIdx * 80);
-      stage.innerHTML = `<svg viewBox="0 0 560 130" width="100%" style="max-width:560px; background:#fff; border:1px solid #e2e8f0; border-radius:6px;">
+      stage.innerHTML = `<svg viewBox="0 0 560 130" width="100%" style="max-width:560px; background:var(--studio-surface); border:1px solid var(--studio-border); border-radius:6px;">
         <text x="16" y="20" font-size="12" font-weight="700" fill="#1e293b">Step ${s.step}/5: ${escHtml(s.stage)} (${escHtml(s.enzyme)})</text>
         <path d="M 20 45 L ${60 + openW * 0.4} 45 Q ${60 + openW * 0.7} 45 ${60 + openW} 65 L 540 65" stroke="#1e293b" stroke-width="4" fill="none"/>
         <path d="M 20 95 L ${60 + openW * 0.4} 95 Q ${60 + openW * 0.7} 95 ${60 + openW} 75 L 540 75" stroke="#475569" stroke-width="4" fill="none"/>
@@ -8868,7 +8868,7 @@
         const mmrBtn = document.getElementById("replSendMmrBtn"); if (mmrBtn) mmrBtn.disabled = data.error_count === 0;
         const sum = document.getElementById("replSummary");
         if (sum) {
-          sum.innerHTML = `<div class="mono" style="background:#f8fafc; padding:8px; border:1px solid #e2e8f0; border-radius:6px; word-break:break-all;">
+          sum.innerHTML = `<div class="mono" style="background:var(--studio-surface-alt); padding:8px; border:1px solid var(--studio-border); border-radius:6px; word-break:break-all;">
             <div><strong>Top 5'→3':</strong> ${escHtml(data.parent_top_5to3.slice(0, 90))}${data.length_nt > 90 ? "…" : ""}</div>
             <div><strong>Lead 5'→3':</strong> ${escHtml(data.leading_daughter_5to3.slice(0, 90))}${data.length_nt > 90 ? "…" : ""}</div>
             <div><strong>Bot 3'→5':</strong> ${escHtml(data.parent_bottom_3to5.slice(0, 90))}${data.length_nt > 90 ? "…" : ""}</div>
@@ -8956,17 +8956,17 @@
             return `<rect x="${x}" y="22" width="120" height="28" rx="5" fill="#2563eb"/><text x="${x + 60}" y="40" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">${escHtml(ex.name)} (${ex.length}nt)</text>` +
               (i < data.introns.length ? `<line x1="${x + 120}" y1="36" x2="${x + 165}" y2="36" stroke="#d97706" stroke-width="2" stroke-dasharray="4,3"/><text x="${x + 142}" y="20" text-anchor="middle" fill="#92400e" font-size="9">${escHtml(data.introns[i].donor_dinucleotide)}..${escHtml(data.introns[i].acceptor_dinucleotide)}</text>` : "");
           }).join("");
-          const isoBHtml = data.isoform_b ? `<div style="padding:8px; background:#fffbeb; border:1px solid #fde68a; border-radius:6px;">
+          const isoBHtml = data.isoform_b ? `<div style="padding:8px; background:var(--studio-amber-soft); border:1px solid #fde68a; border-radius:6px;">
             <strong>${escHtml(data.isoform_b.label)}</strong>: ${data.isoform_b.mature_length_nt} nt &rarr; ${data.isoform_b.protein_length_aa} aa
-            <div class="mono" style="font-size:11px; margin-top:3px;">${escHtml(data.isoform_b.protein)}</div>
+            <div class="mono" style="font-size:12.5px; margin-top:3px;">${escHtml(data.isoform_b.protein)}</div>
           </div>` : "";
-          const warnHtml = data.splice_variant_warning ? `<div style="margin-top:8px; padding:8px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; font-size:12px; color:#991b1b;"><strong>Splice-Site Warning:</strong> ${escHtml(data.splice_variant_warning)}</div>` : "";
-          box.innerHTML = `<svg viewBox="0 0 ${Math.max(520, data.exons.length * 170)}" width="100%" style="max-width:680px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px;">${exonSvg}</svg>
-            <div style="font-size:11.5px; color:#475569; margin:6px 0;">5' Cap: ${escHtml(data.five_prime_cap.annotation)} &middot; Poly-A signals: ${data.poly_a_signals.length ? data.poly_a_signals.map((p) => escHtml(p.motif + "@" + p.position_1based)).join(", ") : "none found"} &middot; Source: ${escHtml(data.exon_source)}</div>
+          const warnHtml = data.splice_variant_warning ? `<div style="margin-top:8px; padding:8px; background:var(--studio-rose-soft); border:1px solid #fecaca; border-radius:6px; font-size:12px; color:var(--text-accent-rose);"><strong>Splice-Site Warning:</strong> ${escHtml(data.splice_variant_warning)}</div>` : "";
+          box.innerHTML = `<svg viewBox="0 0 ${Math.max(520, data.exons.length * 170)}" width="100%" style="max-width:680px; background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:6px;">${exonSvg}</svg>
+            <div style="font-size:12.5px; color:var(--text-muted); margin:6px 0;">5' Cap: ${escHtml(data.five_prime_cap.annotation)} &middot; Poly-A signals: ${data.poly_a_signals.length ? data.poly_a_signals.map((p) => escHtml(p.motif + "@" + p.position_1based)).join(", ") : "none found"} &middot; Source: ${escHtml(data.exon_source)}</div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:8px;">
-              <div style="padding:8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px;">
+              <div style="padding:8px; background:var(--studio-sky-soft); border:1px solid #bfdbfe; border-radius:6px;">
                 <strong>${escHtml(data.isoform_a.label)}</strong>: ${data.isoform_a.mature_length_nt} nt &rarr; ${data.isoform_a.protein_length_aa} aa
-                <div class="mono" style="font-size:11px; margin-top:3px;">${escHtml(data.isoform_a.protein)}</div>
+                <div class="mono" style="font-size:12.5px; margin-top:3px;">${escHtml(data.isoform_a.protein)}</div>
               </div>
               ${isoBHtml}
             </div>
@@ -9001,10 +9001,10 @@
       try {
         const data = await fetchJsonCached("/api/v1/rna/ncrna/catalog");
         ncrnaCatLoaded = true;
-        grid.innerHTML = (data.items || []).map((c) => `<div style="padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">
-          <strong style="font-size:12.5px; color:#0f172a;">${escHtml(c.name)}</strong>
-          <div style="font-size:11px; color:#64748b;">${escHtml(c.category)} &middot; ${escHtml(c.typical_length)}</div>
-          <div style="font-size:11.5px; color:#334155; margin-top:4px;">${escHtml(c.role)}</div>
+        grid.innerHTML = (data.items || []).map((c) => `<div style="padding:10px; background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); border-radius:8px;">
+          <strong style="font-size:12.5px; color:var(--text-primary);">${escHtml(c.name)}</strong>
+          <div style="font-size:12.5px; color:var(--text-muted);">${escHtml(c.category)} &middot; ${escHtml(c.typical_length)}</div>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">${escHtml(c.role)}</div>
         </div>`).join("");
       } catch (e) {
         grid.textContent = "Could not load ncRNA catalog.";
@@ -9041,7 +9041,7 @@
         if (box) {
           box.style.display = "block";
           const acHtml = data.trna_anticodon_lookup
-            ? `<div style="margin-bottom:8px; padding:8px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:6px; font-size:12px;">
+            ? `<div style="margin-bottom:8px; padding:8px; background:var(--studio-emerald-soft); border:1px solid #a7f3d0; border-radius:6px; font-size:12px;">
                 <strong>tRNA Anticodon Lookup (5'→3'):</strong> <code>${escHtml(data.trna_anticodon_lookup.anticodon_5to3)}</code> &harr; mRNA Codon <code>${escHtml(data.trna_anticodon_lookup.matched_mrna_codon_5to3)}</code> &rarr; <strong>${escHtml(data.trna_anticodon_lookup.amino_acid)}</strong> (${escHtml(data.trna_anticodon_lookup.genetic_code_label)})
               </div>` : "";
           const hpRows = (data.hairpin_candidates || []).slice(0, 8).map((h) => `<tr>
@@ -9053,7 +9053,7 @@
           </tr>`).join("");
           box.innerHTML = `${acHtml}
             <div style="font-size:12px; margin-bottom:8px;"><strong>Len:</strong> ${data.length_nt} nt &middot; <strong>GC%:</strong> ${data.gc_percent}% &middot; <strong>Candidates:</strong> ${data.hairpin_count} <span class="prov-badge prov-inferred" style="margin-left:6px;">NOT MFE FOLDING</span></div>
-            ${hpRows ? `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#f1f5f9;"><th>Span</th><th>Stem</th><th>Loop</th><th>Dot-Bracket</th><th>Sequence</th></tr></thead><tbody>${hpRows}</tbody></table></div>` : `<div style="font-size:12px; color:#64748b;">No hairpin candidates met minimum stem length.</div>`}`;
+            ${hpRows ? `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:var(--studio-surface-muted);"><th>Span</th><th>Stem</th><th>Loop</th><th>Dot-Bracket</th><th>Sequence</th></tr></thead><tbody>${hpRows}</tbody></table></div>` : `<div style="font-size:12px; color:var(--text-muted);">No hairpin candidates met minimum stem length.</div>`}`;
         }
       } catch (e) {
         if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
@@ -9092,16 +9092,16 @@
       }
       selectedOrgId = org.id;
       const launchBtns = (org.linked_modules || []).map((m) =>
-        `<button type="button" class="export-btn" data-bio-launch="${escHtml(m)}" style="padding:4px 8px; font-size:11px;">Open ${escHtml(m)}</button>`
+        `<button type="button" class="export-btn" data-bio-launch="${escHtml(m)}" style="padding:4px 8px; font-size:12.5px;">Open ${escHtml(m)}</button>`
       ).join(" ");
       inspector.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <strong style="font-size:15px; color:#0f172a;">${escHtml(org.name)}</strong>
-          <span class="prov-badge prov-curated" style="font-size:9px;">CURATED</span>
+          <strong style="font-size:15px; color:var(--text-primary);">${escHtml(org.name)}</strong>
+          <span class="prov-badge prov-curated" style="font-size:12px;">CURATED</span>
         </div>
-        <p style="margin:6px 0; color:#334155;">${escHtml(org.role)}</p>
-        <div style="font-size:11.5px; margin-bottom:4px;"><strong>Key processes:</strong> ${escHtml((org.processes || []).join(", "))}</div>
-        <div style="font-size:11.5px; margin-bottom:4px;"><strong>Genetic code context:</strong> ${escHtml(org.genetic_code_note || "N/A")}</div>
-        <div style="font-size:11.5px; margin-bottom:8px; color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:4px; padding:6px 8px;"><strong>If disrupted:</strong> ${escHtml(org.disruption_note)}</div>
+        <p style="margin:6px 0; color:var(--text-secondary);">${escHtml(org.role)}</p>
+        <div style="font-size:12.5px; margin-bottom:4px;"><strong>Key processes:</strong> ${escHtml((org.processes || []).join(", "))}</div>
+        <div style="font-size:12.5px; margin-bottom:4px;"><strong>Genetic code context:</strong> ${escHtml(org.genetic_code_note || "N/A")}</div>
+        <div style="font-size:12.5px; margin-bottom:8px; color:var(--text-accent-amber); background:var(--studio-amber-soft); border:1px solid #fde68a; border-radius:4px; padding:6px 8px;"><strong>If disrupted:</strong> ${escHtml(org.disruption_note)}</div>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">${launchBtns}</div>`;
       inspector.querySelectorAll("[data-bio-launch]").forEach((b) => {
         b.addEventListener("click", () => {
@@ -9118,7 +9118,7 @@
     function renderCellSvg(cell) {
       currentCellData = cell;
       if (summaryEl) {
-        summaryEl.innerHTML = `<strong>${escHtml(cell.name)}</strong> — ${escHtml(cell.summary)} <br><span style="color:#475569;">Default code: <strong>${escHtml(cell.default_genetic_code_label)}</strong></span>`;
+        summaryEl.innerHTML = `<strong>${escHtml(cell.name)}</strong> — ${escHtml(cell.summary)} <br><span style="color:var(--text-muted);">Default code: <strong>${escHtml(cell.default_genetic_code_label)}</strong></span>`;
       }
       const shapes = (cell.organelles || []).map((o) => {
         const p = o.svg_pos || { cx: 280, cy: 150, rx: 30, ry: 20, color: "#e2e8f0" };
@@ -9140,7 +9140,7 @@
       });
       if (pills) {
         pills.innerHTML = (cell.organelles || []).map((o) =>
-          `<button type="button" class="sub-nav-btn ${o.id === selectedOrgId ? "active" : ""}" data-org-pill="${escHtml(o.id)}" style="font-size:11px; padding:3px 9px;">${escHtml(o.name)}</button>`
+          `<button type="button" class="sub-nav-btn ${o.id === selectedOrgId ? "active" : ""}" data-org-pill="${escHtml(o.id)}" style="font-size:12.5px; padding:3px 9px;">${escHtml(o.name)}</button>`
         ).join("");
         pills.querySelectorAll("[data-org-pill]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -9174,14 +9174,14 @@
       try {
         const data = await fetchJsonCached("/api/v1/biology/organisms");
         orgWs.innerHTML = `<div class="damage-pathway-grid">${(data.items || []).map((o) => `
-          <div style="padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">
-            <div style="font-weight:700; font-size:14px; color:#0f172a;"><em>${escHtml(o.scientific_name)}</em></div>
-            <div style="font-size:11.5px; color:#64748b;">${escHtml(o.common_name)} &middot; ${escHtml(o.taxonomy)}</div>
-            <div style="font-size:11.5px; color:#334155; margin:6px 0;">${escHtml(o.genome_note)}</div>
-            <div style="font-size:11px; margin-bottom:6px;"><strong>Default Code:</strong> ${escHtml(o.genetic_code_label)}</div>
+          <div style="padding:12px; background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); border-radius:8px;">
+            <div style="font-weight:700; font-size:14px; color:var(--text-primary);"><em>${escHtml(o.scientific_name)}</em></div>
+            <div style="font-size:12.5px; color:var(--text-muted);">${escHtml(o.common_name)} &middot; ${escHtml(o.taxonomy)}</div>
+            <div style="font-size:12.5px; color:var(--text-secondary); margin:6px 0;">${escHtml(o.genome_note)}</div>
+            <div style="font-size:12.5px; margin-bottom:6px;"><strong>Default Code:</strong> ${escHtml(o.genetic_code_label)}</div>
             <div style="display:flex; flex-wrap:wrap; gap:5px;">
-              <button type="button" class="export-btn" data-org-cell="${escHtml(o.cell_type)}" style="padding:3px 7px; font-size:11px;">View ${escHtml(o.cell_type)} Cell</button>
-              ${(o.sample_links || []).map((lk) => `<button type="button" class="export-btn" data-org-tab="${escHtml(lk.target_tab)}" style="padding:3px 7px; font-size:11px;">${escHtml(lk.label)}</button>`).join("")}
+              <button type="button" class="export-btn" data-org-cell="${escHtml(o.cell_type)}" style="padding:3px 7px; font-size:12.5px;">View ${escHtml(o.cell_type)} Cell</button>
+              ${(o.sample_links || []).map((lk) => `<button type="button" class="export-btn" data-org-tab="${escHtml(lk.target_tab)}" style="padding:3px 7px; font-size:12.5px;">${escHtml(lk.label)}</button>`).join("")}
             </div>
           </div>`).join("")}</div>`;
         orgWs.querySelectorAll("[data-org-cell]").forEach((b) => {
@@ -9257,9 +9257,9 @@
       try {
         const data = await fetchJsonCached("/api/v1/knowledge/pathways");
         pwCards.innerHTML = (data.items || []).map((p) => `<button type="button" class="damage-pw-card" data-kg-pw="${escHtml(p.id)}">
-          <strong style="font-size:13px; color:#0f172a;">${escHtml(p.name)}</strong>
-          <div style="font-size:11px; color:#64748b; margin-top:2px;">${escHtml(p.compartment)} &middot; ${p.reaction_count} step(s)</div>
-          <div style="font-size:11.5px; color:#334155; margin-top:4px;">${escHtml(p.summary)}</div>
+          <strong style="font-size:13px; color:var(--text-primary);">${escHtml(p.name)}</strong>
+          <div style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">${escHtml(p.compartment)} &middot; ${p.reaction_count} step(s)</div>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">${escHtml(p.summary)}</div>
         </button>`).join("");
         pwCards.querySelectorAll("[data-kg-pw]").forEach((btn) => {
           btn.addEventListener("click", () => loadPathwayDetail(btn.getAttribute("data-kg-pw")));
@@ -9287,11 +9287,11 @@
           <td>${escHtml((r.substrates || []).join(", "))}</td>
           <td>${escHtml((r.products || []).join(", "))}</td>
           <td>${escHtml((r.cofactors || []).join(", ") || "—")}</td>
-          <td class="mono" style="font-size:10.5px;">${escHtml((r.external_refs || []).join(", "))}</td>
+          <td class="mono" style="font-size:12px;">${escHtml((r.external_refs || []).join(", "))}</td>
         </tr>`).join("");
-        pwDetail.innerHTML = `<div style="font-size:12px; color:#334155; margin-bottom:8px;"><strong>${escHtml(p.name)}</strong> — ${escHtml(p.stoichiometry_note || "")} <span class="prov-badge prov-curated" style="margin-left:6px;">CURATED EDUCATIONAL</span></div>
-          <div style="overflow-x:auto; margin-bottom:8px;"><svg viewBox="0 0 ${Math.max(420, p.reactions.length * 205)}" width="100%" style="max-width:860px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px;"><defs><marker id="kgArr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker></defs>${flowSvg}</svg></div>
-          <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#f1f5f9;"><th>Step</th><th>Enzyme / Complex</th><th>Substrates</th><th>Products</th><th>Cofactors</th><th>Refs</th></tr></thead><tbody>${rxnRows}</tbody></table></div>`;
+        pwDetail.innerHTML = `<div style="font-size:12px; color:var(--text-secondary); margin-bottom:8px;"><strong>${escHtml(p.name)}</strong> — ${escHtml(p.stoichiometry_note || "")} <span class="prov-badge prov-curated" style="margin-left:6px;">CURATED EDUCATIONAL</span></div>
+          <div style="overflow-x:auto; margin-bottom:8px;"><svg viewBox="0 0 ${Math.max(420, p.reactions.length * 205)}" width="100%" style="max-width:860px; background:var(--studio-surface-alt); border:1px solid var(--studio-border); border-radius:6px;"><defs><marker id="kgArr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker></defs>${flowSvg}</svg></div>
+          <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:var(--studio-surface-muted);"><th>Step</th><th>Enzyme / Complex</th><th>Substrates</th><th>Products</th><th>Cofactors</th><th>Refs</th></tr></thead><tbody>${rxnRows}</tbody></table></div>`;
       } catch (e) {
         pwDetail.textContent = "Failed to load pathway details.";
       }
@@ -9330,7 +9330,7 @@
           const nid = g.getAttribute("data-kg-nid");
           const node = nodes.find((x) => x.id === nid);
           if (node && nodeInsp) {
-            nodeInsp.innerHTML = `<strong>${escHtml(node.label)}</strong> (<code>${escHtml(node.id)}</code>) &middot; type: <strong>${escHtml(node.node_type)}</strong> &middot; <span class="prov-badge prov-curated" style="font-size:9px;">${escHtml(node.evidence_type)}</span><div style="margin-top:4px; color:#334155;">${escHtml(node.summary)}</div>`;
+            nodeInsp.innerHTML = `<strong>${escHtml(node.label)}</strong> (<code>${escHtml(node.id)}</code>) &middot; type: <strong>${escHtml(node.node_type)}</strong> &middot; <span class="prov-badge prov-curated" style="font-size:12px;">${escHtml(node.evidence_type)}</span><div style="margin-top:4px; color:var(--text-secondary);">${escHtml(node.summary)}</div>`;
           }
         });
       });
@@ -9358,7 +9358,7 @@
       if (out) {
         out.innerHTML = data.found
           ? `<strong>Trace (${data.path.length} nodes):</strong> ${data.path.map((n) => `<span class="prov-badge prov-computed">${escHtml(n.label)}</span>`).join(" &rarr; ")}`
-          : `<span style="color:#b91c1c;">${escHtml(data.reason || "No path found.")}</span>`;
+          : `<span style="color:var(--text-accent-rose);">${escHtml(data.reason || "No path found.")}</span>`;
       }
     });
     document.getElementById("kgZoomInBtn")?.addEventListener("click", () => { kgZoom = Math.min(2.2, kgZoom + 0.2); renderGraphSvg(); });
@@ -9377,11 +9377,11 @@
       const cards = (data.stages || []).map((st) => `<div style="padding:8px 10px; border-radius:6px; border:1px solid ${st.status === "linked" ? "#93c5fd" : "#e2e8f0"}; background:${st.status === "linked" ? "#eff6ff" : "#f8fafc"};">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong style="font-size:12px;">${escHtml(st.stage_label)}</strong>
-          <span class="prov-badge ${st.status === "linked" ? "prov-curated" : "prov-inferred"}" style="font-size:9px;">${st.status === "linked" ? escHtml(st.evidence_type) : "MISSING LINK"}</span>
+          <span class="prov-badge ${st.status === "linked" ? "prov-curated" : "prov-inferred"}" style="font-size:12px;">${st.status === "linked" ? escHtml(st.evidence_type) : "MISSING LINK"}</span>
         </div>
-        <div style="font-size:11.5px; color:#334155; margin-top:3px;">${st.node ? `<strong>${escHtml(st.node.label)}:</strong> ` : ""}${escHtml(st.note)}</div>
+        <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">${st.node ? `<strong>${escHtml(st.node.label)}:</strong> ` : ""}${escHtml(st.note)}</div>
       </div>`).join("");
-      out.innerHTML = `<div style="font-size:12px; color:#475569; margin-bottom:8px;">${escHtml(data.disclaimer)}</div><div class="damage-pathway-grid">${cards}</div>`;
+      out.innerHTML = `<div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">${escHtml(data.disclaimer)}</div><div class="damage-pathway-grid">${cards}</div>`;
     });
 
     async function runKgSmartSearch() {
@@ -9402,7 +9402,7 @@
         });
         const data = await res.json();
         out.innerHTML = (data.results || []).length
-          ? `<div class="damage-pathway-grid">${data.results.map((n) => `<div style="padding:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;"><strong>${escHtml(n.label)}</strong> <span class="prov-badge prov-curated" style="font-size:9px;">${escHtml(n.node_type)}</span><div style="font-size:11px; color:#475569; margin-top:3px;">${escHtml(n.summary)}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;"><span class="mono" style="font-size:10px; color:#64748b;">${escHtml(n.id)}</span><button type="button" class="export-btn kg-node-trace-btn" data-trace-q="${escHtml(n.label || n.id)}" style="font-size:10px;padding:2px 6px;">Trace in SŪTRA</button></div></div>`).join("")}</div>`
+          ? `<div class="damage-pathway-grid">${data.results.map((n) => `<div style="padding:8px; background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); border-radius:6px;"><strong>${escHtml(n.label)}</strong> <span class="prov-badge prov-curated" style="font-size:12px;">${escHtml(n.node_type)}</span><div style="font-size:12.5px; color:var(--text-muted); margin-top:3px;">${escHtml(n.summary)}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;"><span class="mono" style="font-size:12px; color:var(--text-muted);">${escHtml(n.id)}</span><button type="button" class="export-btn kg-node-trace-btn" data-trace-q="${escHtml(n.label || n.id)}" style="font-size:12px;padding:2px 6px;">Trace in SŪTRA</button></div></div>`).join("")}</div>`
           : "No matching graph nodes found (deterministic search never fabricates entities).";
         out.querySelectorAll(".kg-node-trace-btn").forEach((b) => {
           b.addEventListener("click", () => {
@@ -9542,10 +9542,10 @@
       if (!grid) return;
       const res = await fetch("/api/v1/workflows/templates");
       const data = await res.json();
-      grid.innerHTML = (data.templates || []).map((t) => `<div style="padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">
+      grid.innerHTML = (data.templates || []).map((t) => `<div style="padding:10px; background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); border-radius:8px;">
         <strong style="font-size:13px;">${escHtml(t.name)}</strong>
-        <div style="font-size:11.5px; color:#475569; margin:4px 0 8px;">${escHtml(t.description)}</div>
-        <button type="button" class="btn-primary" data-wf-run="${escHtml(t.id)}" style="font-size:11.5px; padding:4px 10px;">Run Workflow</button>
+        <div style="font-size:12.5px; color:var(--text-muted); margin:4px 0 8px;">${escHtml(t.description)}</div>
+        <button type="button" class="btn-primary" data-wf-run="${escHtml(t.id)}" style="font-size:12.5px; padding:4px 10px;">Run Workflow</button>
       </div>`).join("");
       grid.querySelectorAll("[data-wf-run]").forEach((btn) => {
         btn.addEventListener("click", async () => {
@@ -9558,8 +9558,8 @@
           if (out) {
             out.innerHTML = r.ok
               ? `<div class="prov-badge prov-parsed" style="margin-bottom:6px;">${escHtml(d.workflow_name)} — ${escHtml(d.status.toUpperCase())} (${d.completed_steps}/${d.total_steps})</div>
-                 <pre class="mono" style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px; border-radius:6px; max-height:260px; overflow:auto; font-size:11px;">${escHtml(JSON.stringify(d.outputs, null, 2))}</pre>`
-              : `<span style="color:#b91c1c;">${escHtml(d.detail || "Workflow failed")}</span>`;
+                 <pre class="mono" style="background:var(--studio-surface-alt); border:1px solid var(--studio-border); padding:8px; border-radius:6px; max-height:260px; overflow:auto; font-size:12.5px;">${escHtml(JSON.stringify(d.outputs, null, 2))}</pre>`
+              : `<span style="color:var(--text-accent-rose);">${escHtml(d.detail || "Workflow failed")}</span>`;
           }
           if (r.ok && bundleEl) bundleEl.value = JSON.stringify(d.outputs, null, 2);
         });
@@ -9574,13 +9574,13 @@
       const data = await res.json();
       const jobs = data.jobs || [];
       if (!jobs.length) { box.textContent = "No background jobs queued yet."; return; }
-      box.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#f1f5f9;"><th>ID</th><th>Name</th><th>Status</th><th>Progress</th><th>ETA</th><th>Action</th></tr></thead><tbody>${jobs.map((j) => `<tr>
+      box.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:var(--studio-surface-muted);"><th>ID</th><th>Name</th><th>Status</th><th>Progress</th><th>ETA</th><th>Action</th></tr></thead><tbody>${jobs.map((j) => `<tr>
         <td class="mono">${escHtml(j.job_id)}</td>
         <td>${escHtml(j.name)}</td>
         <td><span class="prov-badge ${j.status === "completed" ? "prov-parsed" : j.status === "failed" ? "prov-error" : "prov-computed"}">${escHtml(j.status)}</span></td>
         <td>${j.completed_steps}/${j.total_steps} (${j.progress_percent}%)</td>
         <td>${escHtml(j.eta_display)}</td>
-        <td>${j.status === "queued" || j.status === "running" ? `<button type="button" class="export-btn" data-job-cancel="${escHtml(j.job_id)}" style="padding:2px 6px; font-size:10.5px;">Cancel</button>` : "—"}</td>
+        <td>${j.status === "queued" || j.status === "running" ? `<button type="button" class="export-btn" data-job-cancel="${escHtml(j.job_id)}" style="padding:2px 6px; font-size:12px;">Cancel</button>` : "—"}</td>
       </tr>`).join("")}</tbody></table>`;
       box.querySelectorAll("[data-job-cancel]").forEach((b) => {
         b.addEventListener("click", async () => {
@@ -9639,7 +9639,7 @@
         return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="2" fill="${color}"><title>${escHtml(it.label)}: ${escHtml(String(it.value))}</title></rect>` +
           (items.length <= 12 ? `<text x="${x + bw / 2}" y="${h - 10}" font-size="8.5" text-anchor="middle" fill="#475569">${escHtml(String(it.label).slice(0, 7))}</text>` : "");
       }).join("");
-      return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">
+      return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:8px;">
         <text x="12" y="16" font-size="11" font-weight="700" fill="#0f172a">${escHtml(title)}</text>${bars}</svg>`;
     }
 
@@ -9650,23 +9650,23 @@
       const qSvg = renderMiniBarSvg("Per-Base Mean Phred Quality", (data.per_base_quality || []).slice(0, 60).map((p) => ({ label: p.position, value: p.mean_q })), "#16a34a");
       const lSvg = renderMiniBarSvg("Read Length Histogram", (data.length_histogram || []).map((b) => ({ label: b.label, value: b.count })), "#2563eb");
       const gSvg = renderMiniBarSvg("GC% Distribution Across Reads", (data.gc_distribution || []).map((b) => ({ label: b.label, value: b.count })), "#7c3aed");
-      const overRows = (data.overrepresented_prefixes || []).map((o) => `<tr><td class="mono">${escHtml(o.prefix)}</td><td>${o.count}</td><td>${o.percent}%</td></tr>`).join("") || "<tr><td colspan='3' style='color:#64748b;'>No overrepresented 20-bp prefixes.</td></tr>";
+      const overRows = (data.overrepresented_prefixes || []).map((o) => `<tr><td class="mono">${escHtml(o.prefix)}</td><td>${o.count}</td><td>${o.percent}%</td></tr>`).join("") || "<tr><td colspan='3' style='color:var(--text-muted);'>No overrepresented 20-bp prefixes.</td></tr>";
       return `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">
           <span class="prov-badge prov-computed">FASTQ READ QC</span>
           <span style="font-size:12px;"><strong>Encoding:</strong> ${escHtml(data.phred_encoding || "")}</span>
           ${badge("Q:" + (chk.base_quality || "pass"))} ${badge("Q30:" + (chk.q30_fraction || "pass"))} ${badge("N:" + (chk.n_content || "pass"))} ${badge("DUP:" + (chk.duplication || "pass"))}
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:10px;">
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">READS</div><div style="font-size:18px;font-weight:700;">${s.read_count}</div></div>
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">TOTAL BASES</div><div style="font-size:18px;font-weight:700;">${s.total_bases}</div></div>
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">LEN (MIN/MED/MAX)</div><div style="font-size:14px;font-weight:700;">${s.min_length}/${s.median_length}/${s.max_length}</div></div>
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">MEAN Q / Q20 / Q30</div><div style="font-size:14px;font-weight:700;">${s.mean_q} / ${s.q20_percent}% / ${s.q30_percent}%</div></div>
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">GC% / N%</div><div style="font-size:14px;font-weight:700;">${s.gc_percent}% / ${s.n_percent}%</div></div>
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#64748b;">EXACT DUP RATE</div><div style="font-size:18px;font-weight:700;">${s.duplicate_rate_percent}%</div></div>
+          <div style="background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:8px;padding:8px;"><div style="font-size:12px;color:var(--text-muted);">READS</div><div style="font-size:18px;font-weight:700;">${s.read_count}</div></div>
+          <div style="background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:8px;padding:8px;"><div style="font-size:12px;color:var(--text-muted);">TOTAL BASES</div><div style="font-size:18px;font-weight:700;">${s.total_bases}</div></div>
+          <div style="background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:8px;padding:8px;"><div style="font-size:12px;color:var(--text-muted);">LEN (MIN/MED/MAX)</div><div style="font-size:14px;font-weight:700;">${s.min_length}/${s.median_length}/${s.max_length}</div></div>
+          <div style="background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:8px;padding:8px;"><div style="font-size:12px;color:var(--text-muted);">MEAN Q / Q20 / Q30</div><div style="font-size:14px;font-weight:700;">${s.mean_q} / ${s.q20_percent}% / ${s.q30_percent}%</div></div>
+          <div style="background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:8px;padding:8px;"><div style="font-size:12px;color:var(--text-muted);">GC% / N%</div><div style="font-size:14px;font-weight:700;">${s.gc_percent}% / ${s.n_percent}%</div></div>
+          <div style="background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:8px;padding:8px;"><div style="font-size:12px;color:var(--text-muted);">EXACT DUP RATE</div><div style="font-size:18px;font-weight:700;">${s.duplicate_rate_percent}%</div></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:10px;">${qSvg}${lSvg}${gSvg}</div>
-        <table class="data-table" style="width:100%;font-size:11.5px;"><thead><tr><th>Overrepresented Prefix</th><th>Count</th><th>%</th></tr></thead><tbody>${overRows}</tbody></table>
-        <div style="font-size:11px;color:#64748b;margin-top:6px;">${escHtml(data.method_note || "")}</div>`;
+        <table class="data-table" style="width:100%;font-size:12.5px;"><thead><tr><th>Overrepresented Prefix</th><th>Count</th><th>%</th></tr></thead><tbody>${overRows}</tbody></table>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:6px;">${escHtml(data.method_note || "")}</div>`;
     }
 
     function renderParsedIoResult(data) {
@@ -9678,12 +9678,12 @@
       }
       if (data.format === "vcf") {
         const rows = (data.variants || []).slice(0, 50).map((v, i) => {
-          const btn = v.mutation_lab_handoff ? `<button type="button" class="export-btn io-vcf-send-btn" data-vcf-idx="${i}" style="font-size:10.5px;padding:2px 6px;">Send → Mutation Lab</button>` : "";
+          const btn = v.mutation_lab_handoff ? `<button type="button" class="export-btn io-vcf-send-btn" data-vcf-idx="${i}" style="font-size:12px;padding:2px 6px;">Send → Mutation Lab</button>` : "";
           return `<tr><td>${escHtml(v.chrom)}</td><td>${v.pos}</td><td>${escHtml(v.id)}</td><td class="mono">${escHtml(v.ref)}→${escHtml(v.alt)}</td><td>${escHtml(v.variant_type)}</td><td>${v.qual ?? "—"}</td><td>${btn}</td></tr>`;
         }).join("");
         out.innerHTML = `<div style="font-size:12px;margin-bottom:6px;"><span class="prov-badge prov-computed">VCF</span> <strong>${escHtml(data.file_format)}</strong> &middot; ${data.variant_count} variants (SNP: ${data.type_counts?.snp || 0}, INS: ${data.type_counts?.insertion || 0}, DEL: ${data.type_counts?.deletion || 0})</div>
-          <table class="data-table" style="width:100%;font-size:11.5px;"><thead><tr><th>Chrom</th><th>Pos</th><th>ID</th><th>Ref→Alt</th><th>Type</th><th>Qual</th><th>Handoff</th></tr></thead><tbody>${rows}</tbody></table>
-          <div style="font-size:11px;color:#64748b;margin-top:6px;">${escHtml(data.note || "")}</div>`;
+          <table class="data-table" style="width:100%;font-size:12.5px;"><thead><tr><th>Chrom</th><th>Pos</th><th>ID</th><th>Ref→Alt</th><th>Type</th><th>Qual</th><th>Handoff</th></tr></thead><tbody>${rows}</tbody></table>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:6px;">${escHtml(data.note || "")}</div>`;
         out.querySelectorAll(".io-vcf-send-btn").forEach((b) => {
           b.addEventListener("click", () => {
             const v = (data.variants || [])[Number(b.getAttribute("data-vcf-idx"))];
@@ -9713,7 +9713,7 @@
             <div><span class="prov-badge prov-computed">${escHtml(data.format.toUpperCase())}</span> ${data.feature_count} features &middot; ${escHtml(data.coordinate_note || "")}</div>
             <button type="button" class="export-btn" id="ioSendAnnotBtn">Load into Annotation Track</button>
           </div>
-          <table class="data-table" style="width:100%;font-size:11.5px;"><thead><tr><th>SeqID</th><th>Type</th><th>1-based Range</th><th>Strand</th><th>ID</th></tr></thead><tbody>${rows}</tbody></table>`;
+          <table class="data-table" style="width:100%;font-size:12.5px;"><thead><tr><th>SeqID</th><th>Type</th><th>1-based Range</th><th>Strand</th><th>ID</th></tr></thead><tbody>${rows}</tbody></table>`;
         document.getElementById("ioSendAnnotBtn")?.addEventListener("click", () => {
           window.__sutraLoadedAnnotations = feats;
           if (typeof window.__sutraRefreshAnnotTrack === "function") window.__sutraRefreshAnnotTrack();
@@ -9725,13 +9725,13 @@
       if (data.format === "sam") {
         const cs = data.cigar_summary || {};
         out.innerHTML = `<div style="font-size:12px;margin-bottom:6px;"><span class="prov-badge prov-computed">SAM SUMMARY</span> ${data.alignment_count} alignments &middot; Mapped: ${data.mapped_count} (${data.mapped_percent}%) &middot; Unmapped: ${data.unmapped_count} &middot; Refs: ${data.reference_count}</div>
-          <div style="font-size:11.5px;margin-bottom:6px;"><strong>CIGAR Ops:</strong> M/=/X=${cs.match_M_eq_X || 0}, I=${cs.insertions_I || 0}, D=${cs.deletions_D || 0}, S=${cs.soft_clip_S || 0}, H=${cs.hard_clip_H || 0}</div>
+          <div style="font-size:12.5px;margin-bottom:6px;"><strong>CIGAR Ops:</strong> M/=/X=${cs.match_M_eq_X || 0}, I=${cs.insertions_I || 0}, D=${cs.deletions_D || 0}, S=${cs.soft_clip_S || 0}, H=${cs.hard_clip_H || 0}</div>
           ${renderMiniBarSvg("MAPQ Distribution", Object.entries(data.mapq_distribution || {}).map(([k, v]) => ({ label: k, value: v })), "#0284c7")}
-          <div style="font-size:11px;color:#64748b;margin-top:6px;">${escHtml(data.note || "")}</div>`;
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:6px;">${escHtml(data.note || "")}</div>`;
         return;
       }
       out.innerHTML = `<div style="font-size:12px;margin-bottom:6px;"><span class="prov-badge prov-computed">${escHtml((data.format || "PARSED").toUpperCase())}</span> Plugin: <code>${escHtml(data.plugin || data.format || "")}</code></div>
-        <pre class="mono" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:10px;max-height:300px;overflow:auto;font-size:11px;">${escHtml(JSON.stringify(data, null, 2).slice(0, 18000))}</pre>`;
+        <pre class="mono" style="background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:6px;padding:10px;max-height:300px;overflow:auto;font-size:12.5px;">${escHtml(JSON.stringify(data, null, 2).slice(0, 18000))}</pre>`;
     }
 
     document.querySelectorAll(".io-sample-btn").forEach((btn) => {
@@ -9811,7 +9811,7 @@
         const rows = (data.format_plugins || []).map((p) => `<tr><td><code>${escHtml(p.name)}</code></td><td>${escHtml(p.display_name)}</td><td>${escHtml((p.extensions || []).join(", "))}</td><td>${p.priority}</td><td>${escHtml(p.description)}</td></tr>`).join("");
         box.style.display = "block";
         box.innerHTML = `<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Registered Plugins (${data.format_count} format, ${data.analysis_count} analysis)</div>
-          <table class="data-table" style="width:100%;font-size:11px;"><thead><tr><th>Name</th><th>Display</th><th>Extensions</th><th>Priority</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table>`;
+          <table class="data-table" style="width:100%;font-size:12.5px;"><thead><tr><th>Name</th><th>Display</th><th>Extensions</th><th>Priority</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table>`;
       } catch (e) {
         box.style.display = "block";
         box.textContent = "Failed to load plugins: " + (e.message || e);
@@ -9859,8 +9859,8 @@
         if (out) {
           const rows = (data.aligned_sequences || []).map((a) => `<div><strong>${escHtml(a.id.padEnd(10))}</strong> ${escHtml(a.aligned)}</div>`).join("");
           out.innerHTML = `<div style="font-size:12px; margin-bottom:6px;"><strong>Method:</strong> <span class="prov-badge prov-inferred">${escHtml(data.method)}</span> &middot; <strong>Mean Conservation:</strong> ${(data.mean_conservation * 100).toFixed(1)}% &middot; <strong>Conserved Regions:</strong> ${(data.conserved_regions || []).length}</div>
-            <pre class="mono" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px; overflow-x:auto; font-size:11.5px;">${rows}\n<strong>CONSENSUS </strong> ${escHtml(data.consensus)}</pre>
-            <div style="font-size:11px; color:#64748b;">${escHtml(data.disclaimer)}</div>`;
+            <pre class="mono" style="background:var(--studio-surface-alt); border:1px solid var(--studio-border-strong); border-radius:6px; padding:10px; overflow-x:auto; font-size:12.5px;">${rows}\n<strong>CONSENSUS </strong> ${escHtml(data.consensus)}</pre>
+            <div style="font-size:12.5px; color:var(--text-muted);">${escHtml(data.disclaimer)}</div>`;
         }
       } catch (e) {
         if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
@@ -9906,13 +9906,13 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-        const factHtml = (data.facts || []).map((f) => `<li style="margin-bottom:4px;">${escHtml(f.statement)} <span class="prov-badge prov-computed">${escHtml(f.provenance_tag)}</span> <code style="font-size:10px;color:#64748b;">${escHtml(f.source)}</code></li>`).join("");
+        const factHtml = (data.facts || []).map((f) => `<li style="margin-bottom:4px;">${escHtml(f.statement)} <span class="prov-badge prov-computed">${escHtml(f.provenance_tag)}</span> <code style="font-size:12px;color:var(--text-muted);">${escHtml(f.source)}</code></li>`).join("");
         const jumpHtml = (data.suggested_tabs || []).map((t) => `<button type="button" class="export-btn asst-jump-btn" data-jump="${escHtml(t)}" style="margin-right:6px;margin-top:4px;">Open ${escHtml(t)}</button>`).join("");
-        out.innerHTML = `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;">
-          <div style="margin-bottom:6px;"><span class="prov-badge ${data.grounded ? "prov-computed" : "prov-inferred"}">${data.grounded ? "GROUNDED" : "NOT FOUND IN DATA"}</span> <span style="font-size:11px;color:#475569;">mode: <code>${escHtml(data.mode)}</code></span></div>
+        out.innerHTML = `<div style="border:1px solid var(--studio-border-strong);border-radius:8px;padding:10px;background:var(--studio-surface-alt);">
+          <div style="margin-bottom:6px;"><span class="prov-badge ${data.grounded ? "prov-computed" : "prov-inferred"}">${data.grounded ? "GROUNDED" : "NOT FOUND IN DATA"}</span> <span style="font-size:12.5px;color:var(--text-muted);">mode: <code>${escHtml(data.mode)}</code></span></div>
           ${factHtml ? `<ul style="margin:4px 0 6px 18px;padding:0;">${factHtml}</ul>` : `<p style="margin:4px 0;">${escHtml(data.answer)}</p>`}
           <div>${jumpHtml}</div>
-          <div style="font-size:10.5px;color:#64748b;margin-top:6px;">${escHtml(data.honesty_note || "")}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${escHtml(data.honesty_note || "")}</div>
         </div>`;
         out.querySelectorAll(".asst-jump-btn").forEach((b) => b.addEventListener("click", () => switchView(b.getAttribute("data-jump"))));
       } catch (e) {
@@ -9944,7 +9944,7 @@
         });
         const data = await res.json();
         const rows = (data.results || []).map((r) => `<tr><td>${r.length_bp} bp</td><td>×${r.batch_size}</td><td>${r.elapsed_ms} ms</td><td>${r.peak_memory_kb} KB</td></tr>`).join("");
-        if (out) out.innerHTML = `<table class="data-table" style="width:100%;font-size:11px;"><thead><tr><th>Length</th><th>Batch</th><th>Time</th><th>Peak Heap</th></tr></thead><tbody>${rows}</tbody></table><div style="font-size:10px;color:#64748b;margin-top:4px;">Python ${escHtml(data.python_version)} &middot; ${escHtml(data.caveat || "")}</div>`;
+        if (out) out.innerHTML = `<table class="data-table" style="width:100%;font-size:12.5px;"><thead><tr><th>Length</th><th>Batch</th><th>Time</th><th>Peak Heap</th></tr></thead><tbody>${rows}</tbody></table><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Python ${escHtml(data.python_version)} &middot; ${escHtml(data.caveat || "")}</div>`;
       } catch (e) {
         if (out) out.textContent = "Benchmark error: " + (e.message || e);
       }
@@ -10050,13 +10050,13 @@
           const data = await res.json();
           if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
           lastRestrictionCuts = data.cut_sites || [];
-          const cutRows = lastRestrictionCuts.map((c) => `<tr><td><strong>${escHtml(c.enzyme)}</strong></td><td class="mono">${escHtml(c.recognition_site)}</td><td>${c.cut_position_1based}</td><td>${escHtml(c.overhang)}</td><td style="font-size:10.5px;">${escHtml(c.methylation_note)}</td></tr>`).join("") || "<tr><td colspan='5'>No cut sites found.</td></tr>";
+          const cutRows = lastRestrictionCuts.map((c) => `<tr><td><strong>${escHtml(c.enzyme)}</strong></td><td class="mono">${escHtml(c.recognition_site)}</td><td>${c.cut_position_1based}</td><td>${escHtml(c.overhang)}</td><td style="font-size:12px;">${escHtml(c.methylation_note)}</td></tr>`).join("") || "<tr><td colspan='5'>No cut sites found.</td></tr>";
           if (out) {
             const traceLabel = (lastRestrictionCuts[0] && lastRestrictionCuts[0].enzyme) || "restriction";
-            out.innerHTML = `<div style="font-size:12px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"><span class="prov-badge prov-computed">${escHtml(data.topology.toUpperCase())}</span> <span>${data.total_cuts} cuts &middot; ${data.fragment_count} fragments: <strong>${escHtml((data.fragment_sizes_bp_desc || []).join(", "))} bp</strong></span> <button type="button" class="export-btn res-trace-btn" data-trace-q="${escHtml(traceLabel)}" style="font-size:10.5px;padding:2px 7px;">Trace in SŪTRA</button></div>
+            out.innerHTML = `<div style="font-size:12px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"><span class="prov-badge prov-computed">${escHtml(data.topology.toUpperCase())}</span> <span>${data.total_cuts} cuts &middot; ${data.fragment_count} fragments: <strong>${escHtml((data.fragment_sizes_bp_desc || []).join(", "))} bp</strong></span> <button type="button" class="export-btn res-trace-btn" data-trace-q="${escHtml(traceLabel)}" style="font-size:12px;padding:2px 7px;">Trace in SŪTRA</button></div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start;">
-                <div>${renderVirtualGelSvg(data.virtual_gel || {})}<div style="font-size:10.5px;color:#64748b;margin-top:4px;">${escHtml(data.virtual_gel?.note || "")}</div></div>
-                <table class="data-table" style="width:100%;font-size:11px;"><thead><tr><th>Enzyme</th><th>Site</th><th>Cut</th><th>End</th><th>Methylation</th></tr></thead><tbody>${cutRows}</tbody></table>
+                <div>${renderVirtualGelSvg(data.virtual_gel || {})}<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${escHtml(data.virtual_gel?.note || "")}</div></div>
+                <table class="data-table" style="width:100%;font-size:12.5px;"><thead><tr><th>Enzyme</th><th>Site</th><th>Cut</th><th>End</th><th>Methylation</th></tr></thead><tbody>${cutRows}</tbody></table>
               </div>`;
             out.querySelector(".res-trace-btn")?.addEventListener("click", (ev) => {
               const tq = ev.currentTarget.getAttribute("data-trace-q") || "DNA";
@@ -10082,11 +10082,11 @@
       });
       function renderPrimerCard(p) {
         const flags = (p.flags || []).map((f) => `<li>${escHtml(f)}</li>`).join("") || "<li>No heuristic warnings.</li>";
-        return `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;font-size:11.5px;">
+        return `<div style="border:1px solid var(--studio-border-strong);border-radius:8px;padding:10px;background:var(--studio-surface-alt);font-size:12.5px;">
           <div style="font-weight:700;margin-bottom:4px;">${escHtml(p.label)} (${p.length_nt} nt) — <span class="mono">${escHtml(p.sequence)}</span></div>
           <div>GC: <strong>${p.gc_percent}%</strong> &middot; Salt-adj Tm: <strong>${p.tm_salt_adjusted_c}°C</strong> (Wallace: ${p.tm_wallace_c}°C) &middot; 3′ GC clamp: ${p.gc_clamp_3prime_5nt}/5</div>
           <div>Self-dimer run: ${p.self_dimer_max_run_bp} bp &middot; Hairpin stem: ${p.hairpin_max_stem_bp} bp</div>
-          <ul style="margin:4px 0 0 16px;padding:0;color:#475569;">${flags}</ul>
+          <ul style="margin:4px 0 0 16px;padding:0;color:var(--text-muted);">${flags}</ul>
         </div>`;
       }
       document.getElementById("prmAnalyzeBtn")?.addEventListener("click", async () => {
@@ -10107,7 +10107,7 @@
           const cards = [renderPrimerCard(data.forward), data.reverse ? renderPrimerCard(data.reverse) : ""].join("");
           const pairHtml = data.pair_metrics ? `<div style="margin-top:8px;font-size:12px;"><strong>Pair ΔTm:</strong> ${data.pair_metrics.tm_difference_c}°C (${data.pair_metrics.tm_balanced ? "balanced" : "unbalanced >5°C"}) &middot; <strong>Heterodimer run:</strong> ${data.pair_metrics.heterodimer_max_run_bp} bp</div>` : "";
           const ampHtml = data.template_binding?.amplicons ? `<div style="margin-top:4px;font-size:12px;"><strong>Amplicons found:</strong> ${data.template_binding.amplicon_count} ${(data.template_binding.amplicons || []).map((a) => `(${a.start_1based}–${a.end_1based}, ${a.size_bp} bp)`).join(" ")}</div>` : "";
-          if (out) out.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;">${cards}</div>${pairHtml}${ampHtml}<div style="font-size:10.5px;color:#64748b;margin-top:6px;">${escHtml(data.tm_method_note || "")}</div>`;
+          if (out) out.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;">${cards}</div>${pairHtml}${ampHtml}<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${escHtml(data.tm_method_note || "")}</div>`;
         } catch (e) {
           if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
         }
@@ -10123,7 +10123,7 @@
           const data = await res.json();
           if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
           const rows = (data.candidates || []).map((c) => `<tr><td>#${c.rank}</td><td>${c.amplicon_size_bp} bp (${c.amplicon_start_1based}–${c.amplicon_end_1based})</td><td class="mono">${escHtml(c.forward.sequence)}</td><td class="mono">${escHtml(c.reverse.sequence)}</td><td>${c.forward.tm_salt_adjusted_c}/${c.reverse.tm_salt_adjusted_c}°C</td></tr>`).join("") || "<tr><td colspan='5'>No candidate pairs met constraints.</td></tr>";
-          if (out) out.innerHTML = `<table class="data-table" style="width:100%;font-size:11px;"><thead><tr><th>Rank</th><th>Amplicon</th><th>Forward</th><th>Reverse</th><th>Tm (F/R)</th></tr></thead><tbody>${rows}</tbody></table><div style="font-size:10.5px;color:#64748b;margin-top:6px;">${escHtml(data.note || "")}</div>`;
+          if (out) out.innerHTML = `<table class="data-table" style="width:100%;font-size:12.5px;"><thead><tr><th>Rank</th><th>Amplicon</th><th>Forward</th><th>Reverse</th><th>Tm (F/R)</th></tr></thead><tbody>${rows}</tbody></table><div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${escHtml(data.note || "")}</div>`;
         } catch (e) {
           if (err) { err.style.display = "block"; err.textContent = e.message || String(e); }
         }
@@ -10266,12 +10266,12 @@
         }
         draw(root, null, 0, 0);
         const dispW = Math.round(baseW * phyloZoom);
-        return `<svg viewBox="0 0 ${baseW} ${h}" width="${dispW}" style="max-width:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">${lines.join("")}${nodes.join("")}${texts.join("")}</svg>`;
+        return `<svg viewBox="0 0 ${baseW} ${h}" width="${dispW}" style="max-width:none;background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:8px;">${lines.join("")}${nodes.join("")}${texts.join("")}</svg>`;
       }
       function rerenderPhyloBox(disclaimer) {
         const out = document.getElementById("phyloOutput");
         if (!out || !phyloTreeRoot) return;
-        out.innerHTML = `${renderTreeSvg(phyloTreeRoot)}<div class="mono" style="margin-top:6px;font-size:11px;background:#f8fafc;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;overflow-x:auto;">${escHtml(lastNewick)}</div><div style="font-size:10.5px;color:#64748b;margin-top:4px;">Click internal blue nodes to collapse/expand clades. Zoom: ${Math.round(phyloZoom * 100)}%. ${escHtml(disclaimer || "")}</div>`;
+        out.innerHTML = `${renderTreeSvg(phyloTreeRoot)}<div class="mono" style="margin-top:6px;font-size:12.5px;background:var(--studio-surface-alt);padding:6px 8px;border:1px solid var(--studio-border-strong);border-radius:6px;overflow-x:auto;">${escHtml(lastNewick)}</div><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Click internal blue nodes to collapse/expand clades. Zoom: ${Math.round(phyloZoom * 100)}%. ${escHtml(disclaimer || "")}</div>`;
         out.querySelectorAll(".phylo-node").forEach((el) => {
           el.addEventListener("click", () => {
             const nid = Number(el.getAttribute("data-nid"));
@@ -10363,7 +10363,7 @@
             const d = await rp.json();
             const list = d.projects || [];
             pBox.innerHTML = list.length
-              ? list.map((p) => `<div style="padding:4px 0;border-bottom:1px solid #f1f5f9;"><strong>${escHtml(p.name)}</strong> <span style="color:#64748b;">(${(p.snapshots || []).length} snapshots)</span></div>`).join("")
+              ? list.map((p) => `<div style="padding:4px 0;border-bottom:1px solid #f1f5f9;"><strong>${escHtml(p.name)}</strong> <span style="color:var(--text-muted);">(${(p.snapshots || []).length} snapshots)</span></div>`).join("")
               : "No saved projects yet — open <strong>Projects</strong> to create one.";
           }
         } catch (_) {}
@@ -10403,16 +10403,16 @@
         if (!obj) return;
         if (inspType) inspType.textContent = String(obj.type || "object").replace(/_/g, " ");
         if (inspBody) {
-          const valRows = Object.entries(obj.values || {}).map(([k, v]) => `<tr><th style="text-align:left;padding:4px;color:#475569;">${escHtml(k)}</th><td style="padding:4px;" class="mono">${escHtml(String(v))}</td></tr>`).join("");
+          const valRows = Object.entries(obj.values || {}).map(([k, v]) => `<tr><th style="text-align:left;padding:4px;color:var(--text-muted);">${escHtml(k)}</th><td style="padding:4px;" class="mono">${escHtml(String(v))}</td></tr>`).join("");
           const actions = Array.isArray(obj.actions) ? obj.actions.slice() : [];
           const hasTraceAction = actions.some((a) => a && (a.traceQuery || /trace in/i.test(a.label || "")));
           if (!hasTraceAction && (obj.traceQuery || obj.identity)) {
             actions.push({ label: "Trace in SŪTRA", traceQuery: obj.traceQuery || obj.identity });
           }
           const actBtns = actions.map((a, idx) => `<button type="button" class="export-btn insp-act-btn" data-act-idx="${idx}" style="margin-right:6px;margin-top:6px;">${escHtml(a.label)}</button>`).join("");
-          inspBody.innerHTML = `<div style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:6px;">${escHtml(obj.identity || "")}</div>
+          inspBody.innerHTML = `<div style="font-size:15px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">${escHtml(obj.identity || "")}</div>
             <div style="margin-bottom:8px;"><span class="prov-badge prov-computed">${escHtml(obj.provenance || "computed")}</span></div>
-            <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:10px;">${valRows}</table>
+            <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:10px;">${valRows}</table>
             <div>${actBtns}</div>`;
           inspBody.querySelectorAll(".insp-act-btn").forEach((b) => {
             b.addEventListener("click", () => {
@@ -10916,7 +10916,7 @@
           if (refPreview.length) {
             addSection(`Indexed Reference Items (${cmdIndexedItems.length} ready — type to filter all)`, refPreview);
           } else if (cmdHydrating) {
-            html += `<div class="sutra-cmd-group">Indexed Reference Items</div><div style="padding:10px 14px;font-size:11.5px;color:#64748b;">Indexing organisms, organelles, pathways, enzymes &amp; projects…</div>`;
+            html += `<div class="sutra-cmd-group">Indexed Reference Items</div><div style="padding:10px 14px;font-size:12.5px;color:var(--text-muted);">Indexing organisms, organelles, pathways, enzymes &amp; projects…</div>`;
           }
         } else {
           const tokens = ql.split(/\s+/).filter(Boolean);
@@ -11069,9 +11069,9 @@
           const res = await fetch("/api/v1/projects");
           const data = await res.json();
           const list = data.projects || [];
-          if (!list.length) { box.innerHTML = "<span style='color:#64748b;'>No saved projects yet.</span>"; return; }
-          box.innerHTML = list.map((p) => `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:8px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div><strong>${escHtml(p.name)}</strong> <span style="color:#64748b;font-size:11px;">(${(p.snapshots || []).length} snapshots &middot; ${escHtml((p.tags || []).join(", "))})</span><div style="font-size:11px;color:#475569;">${escHtml(p.notes || p.description || "")}</div></div>
+          if (!list.length) { box.innerHTML = "<span style='color:var(--text-muted);'>No saved projects yet.</span>"; return; }
+          box.innerHTML = list.map((p) => `<div style="border:1px solid var(--studio-border-strong);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--studio-surface-alt);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div><strong>${escHtml(p.name)}</strong> <span style="color:var(--text-muted);font-size:12.5px;">(${(p.snapshots || []).length} snapshots &middot; ${escHtml((p.tags || []).join(", "))})</span><div style="font-size:12.5px;color:var(--text-muted);">${escHtml(p.notes || p.description || "")}</div></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="export-btn proj-attach-btn" data-pid="${escHtml(p.project_id)}">Attach Active Seq</button>
               <a class="export-btn" style="text-decoration:none;" href="/api/v1/projects/${encodeURIComponent(p.project_id)}/export?format=sutra_zip">.sutra.zip</a>
@@ -11165,7 +11165,7 @@
           const data = await fetchJsonCached(`${API_URL}/api/v1/dna/motifs/presets`);
           dnaPresetsLoaded = true;
           bar.innerHTML = (data.presets || []).map((p) =>
-            `<button type="button" class="export-btn motif-preset-chip" data-preset-id="${escHtml(p.id)}" title="${escHtml(p.description || "")}" style="font-size:11px;padding:4px 8px;">${escHtml(p.name)} <code style="opacity:.8;">${escHtml(p.pattern)}</code></button>`
+            `<button type="button" class="export-btn motif-preset-chip" data-preset-id="${escHtml(p.id)}" title="${escHtml(p.description || "")}" style="font-size:12.5px;padding:4px 8px;">${escHtml(p.name)} <code style="opacity:.8;">${escHtml(p.pattern)}</code></button>`
           ).join("");
           bar.querySelectorAll(".motif-preset-chip").forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -11183,7 +11183,7 @@
             });
           });
         } catch (e) {
-          bar.innerHTML = `<span style="font-size:11px;color:#b91c1c;">Could not load presets: ${escHtml(e.message || e)}</span>`;
+          bar.innerHTML = `<span style="font-size:12.5px;color:var(--text-accent-rose);">Could not load presets: ${escHtml(e.message || e)}</span>`;
         }
       }
       document.getElementById("tabBtnMotifs")?.addEventListener("click", loadDnaMotifPresets);
@@ -11214,7 +11214,7 @@
           const fill = ht.strand === "+" ? "#2563eb" : "#ea580c";
           return `<rect x="${x.toFixed(1)}" y="${y}" width="${hw.toFixed(1)}" height="12" rx="2" fill="${fill}"><title>${escHtml(ht.label)} (${ht.strand}) ${ht.start}-${ht.end}: ${escHtml(ht.matched_sequence)}</title></rect>`;
         }).join("");
-        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:780px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:780px;border:1px solid var(--studio-border-strong);border-radius:8px;background:var(--studio-surface-alt);">
           <text x="24" y="16" font-size="10" fill="#334155">1 bp</text>
           <text x="${w - 24}" y="16" font-size="10" text-anchor="end" fill="#334155">${total} bp • Blue (+), Orange (−), Teal (CpG), Violet (Repeat)</text>
           <line x1="24" y1="60" x2="${w - 24}" y2="60" stroke="#94a3b8" stroke-width="1.5"/>
@@ -11283,8 +11283,8 @@
             const traceLabel = (data.hits && data.hits[0] && data.hits[0].label) || "promoter";
             outEl.innerHTML = (rows
               ? `<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th>Motif</th><th>Strand</th><th>Coords (1-based)</th><th>Match</th></tr></thead><tbody>${rows}</tbody></table>`
-              : `<div style="font-size:12px;color:#475569;">No motif hits found for the selected pattern/presets.</div>`) + cpgHtml + repHtml +
-              `<div style="margin-top:8px;"><button type="button" class="export-btn motif-trace-btn" data-trace-q="${escHtml(traceLabel)}" style="font-size:10.5px;padding:2px 7px;">Trace in SŪTRA</button></div>`;
+              : `<div style="font-size:12px;color:var(--text-muted);">No motif hits found for the selected pattern/presets.</div>`) + cpgHtml + repHtml +
+              `<div style="margin-top:8px;"><button type="button" class="export-btn motif-trace-btn" data-trace-q="${escHtml(traceLabel)}" style="font-size:12px;padding:2px 7px;">Trace in SŪTRA</button></div>`;
             outEl.querySelector(".motif-trace-btn")?.addEventListener("click", (ev) => {
               const tq = ev.currentTarget.getAttribute("data-trace-q") || "DNA";
               if (typeof window.__sutraTraceInGraph === "function") window.__sutraTraceInGraph(tq);
@@ -11351,7 +11351,7 @@
           `<rect x="${xOf(t.start).toFixed(1)}" y="${padT}" width="${Math.max(4, xOf(t.end) - xOf(t.start)).toFixed(1)}" height="${ph}" fill="#f59e0b" opacity="0.22"><title>Putative TM window ${t.start}-${t.end} (mean KD ${t.mean_region_kd})</title></rect>`
         ).join("");
         const yZero = yOf(0), yTm = yOf(data.tm_threshold || 1.6);
-        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:780px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;">
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:780px;border:1px solid var(--studio-border-strong);border-radius:8px;background:var(--studio-surface);">
           ${tmBands}
           <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${w - padR}" y2="${yZero.toFixed(1)}" stroke="#94a3b8" stroke-dasharray="3,3"/>
           <line x1="${padL}" y1="${yTm.toFixed(1)}" x2="${w - padR}" y2="${yTm.toFixed(1)}" stroke="#dc2626" stroke-dasharray="4,3"/>
@@ -11397,7 +11397,7 @@
             ).join("");
             outEl.innerHTML = rows
               ? `<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th>Motif</th><th>Residues</th><th>Match</th><th>Evidence</th></tr></thead><tbody>${rows}</tbody></table>`
-              : `<div style="font-size:12px;color:#475569;">No PROSITE-style preset motif hits found.</div>`;
+              : `<div style="font-size:12px;color:var(--text-muted);">No PROSITE-style preset motif hits found.</div>`;
             outEl.querySelectorAll(".prot-motif-row").forEach((tr) => {
               tr.addEventListener("click", () => {
                 const pos = Number(tr.getAttribute("data-pos"));
@@ -11483,7 +11483,7 @@
             ).join("");
             outEl.innerHTML = rows
               ? `<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th>Residue</th><th>Min Dist</th><th>Closest Atoms</th><th>Pairs</th></tr></thead><tbody>${rows}</tbody></table>`
-              : `<div style="font-size:12px;color:#475569;">No contacting residues within ${escHtml(cutoff)} Å.</div>`;
+              : `<div style="font-size:12px;color:var(--text-muted);">No contacting residues within ${escHtml(cutoff)} Å.</div>`;
             outEl.querySelectorAll(".contact-res-row").forEach((tr) => {
               tr.addEventListener("click", () => {
                 const ch = tr.getAttribute("data-chain");
@@ -11567,9 +11567,9 @@
           if (chipsEl) {
             chipsEl.innerHTML = runs.length
               ? runs.slice(0, 30).map((r) =>
-                `<button type="button" class="export-btn run-chip-btn" data-run-id="${escHtml(r.run_id)}" title="Click to set as parent_run_id for next version" style="font-size:11px;padding:3px 8px;"><strong>${escHtml(r.version_tag)}</strong> ${escHtml(r.label)} <span style="opacity:.7;">(${escHtml(r.module)})</span></button>`
+                `<button type="button" class="export-btn run-chip-btn" data-run-id="${escHtml(r.run_id)}" title="Click to set as parent_run_id for next version" style="font-size:12.5px;padding:3px 8px;"><strong>${escHtml(r.version_tag)}</strong> ${escHtml(r.label)} <span style="opacity:.7;">(${escHtml(r.module)})</span></button>`
               ).join("")
-              : `<span style="font-size:12px;color:#64748b;">No saved run versions yet.</span>`;
+              : `<span style="font-size:12px;color:var(--text-muted);">No saved run versions yet.</span>`;
             chipsEl.querySelectorAll(".run-chip-btn").forEach((btn) => {
               btn.addEventListener("click", () => {
                 const parentInp = document.getElementById("runParentSelect");
@@ -11629,7 +11629,7 @@
         const idB = document.getElementById("runDiffBSelect")?.value || "";
         const outEl = document.getElementById("runDiffOutput");
         if (!idA || !idB) {
-          if (outEl) outEl.innerHTML = `<div style="font-size:12px;color:#b91c1c;">Pick both Run A and Run B to diff.</div>`;
+          if (outEl) outEl.innerHTML = `<div style="font-size:12px;color:var(--text-accent-rose);">Pick both Run A and Run B to diff.</div>`;
           return;
         }
         try {
@@ -11649,7 +11649,7 @@
           if (outEl) {
             outEl.innerHTML = `<div style="font-size:12px;margin-bottom:6px;"><strong>${escHtml(d.run_a.version_tag)} ${escHtml(d.run_a.label)}</strong> vs <strong>${escHtml(d.run_b.version_tag)} ${escHtml(d.run_b.label)}</strong> &middot; Same lineage: ${d.same_lineage ? "Yes" : "No"} &middot; Input changed: ${d.input_changed ? "Yes" : "No"}</div>` +
               (mRows ? `<table style="width:100%;font-size:12px;margin-bottom:8px;"><thead><tr><th>Metric</th><th>A</th><th>B</th><th>Delta</th><th>% Change</th></tr></thead><tbody>${mRows}</tbody></table>` : "") +
-              (pRows ? `<table style="width:100%;font-size:12px;"><thead><tr><th>Parameter</th><th>Status</th><th>A</th><th>B</th></tr></thead><tbody>${pRows}</tbody></table>` : `<div style="font-size:12px;color:#475569;">No parameter differences.</div>`);
+              (pRows ? `<table style="width:100%;font-size:12px;"><thead><tr><th>Parameter</th><th>Status</th><th>A</th><th>B</th></tr></thead><tbody>${pRows}</tbody></table>` : `<div style="font-size:12px;color:var(--text-muted);">No parameter differences.</div>`);
           }
         } catch (e) {
           if (outEl) outEl.innerHTML = `<div class="error-msg">${escHtml(e.message || e)}</div>`;
@@ -11683,7 +11683,7 @@
         const revDots = showRev ? (data.reverse_points || []).map(([x, y]) =>
           `<circle cx="${xOf(x).toFixed(1)}" cy="${yOf(y).toFixed(1)}" r="1.6" fill="#ea580c"/>`
         ).join("") : "";
-        const svg = `<svg id="dotplotMainSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="420" height="420" style="border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;cursor:crosshair;">
+        const svg = `<svg id="dotplotMainSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="420" height="420" style="border:1px solid var(--studio-border-strong);border-radius:8px;background:var(--studio-surface);cursor:crosshair;">
           <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="#f8fafc" stroke="#94a3b8"/>
           ${fwdDots}${revDots}
           <text x="${padL + pw / 2}" y="${size - 10}" font-size="11" text-anchor="middle" fill="#334155">Side A (1–${lenA})</text>
@@ -11866,7 +11866,7 @@
           const col = palette[grps.indexOf(s.group || "unassigned") % palette.length];
           return `<circle cx="${xOf(s.pc1 || 0).toFixed(1)}" cy="${yOf(s.pc2 || 0).toFixed(1)}" r="5" fill="${col}" opacity="0.9"><title>${escHtml(s.sample)} (${escHtml(s.group)}): PC1=${s.pc1}, PC2=${s.pc2 || 0}</title></circle><text x="${(xOf(s.pc1 || 0) + 7).toFixed(1)}" y="${(yOf(s.pc2 || 0) + 3).toFixed(1)}" font-size="9" fill="#334155">${escHtml(s.sample)}</text>`;
         }).join("");
-        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;border:1px solid var(--studio-border-strong);border-radius:8px;background:var(--studio-surface);">
           <rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="#f8fafc" stroke="#cbd5e1"/>
           <text x="${w / 2}" y="18" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">PCA (SVD)</text>
           ${dots}
@@ -11880,7 +11880,7 @@
         if (!wrap) return;
         const pts = (de && de.volcano_points) || [];
         if (!pts.length) {
-          wrap.innerHTML = `<div style="font-size:11.5px;color:#64748b;padding:12px;border:1px dashed #cbd5e1;border-radius:8px;">Provide 2 sample groups (≥2 replicates each) to compute exploratory DE volcano plot.</div>`;
+          wrap.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);padding:12px;border:1px dashed var(--studio-border-strong);border-radius:8px;">Provide 2 sample groups (≥2 replicates each) to compute exploratory DE volcano plot.</div>`;
           return;
         }
         const xs = pts.map((p) => p.log2_fold_change);
@@ -11896,7 +11896,7 @@
           const col = sig ? (p.log2_fold_change > 0 ? "#dc2626" : "#2563eb") : "#64748b";
           return `<circle class="volcano-pt" data-vidx="${idx}" cx="${xOf(p.log2_fold_change).toFixed(1)}" cy="${yOf(p.neg_log10_fdr).toFixed(1)}" r="${sig ? 4.5 : 3}" fill="${col}" style="cursor:pointer;"><title>${escHtml(p.feature)}: log2FC=${p.log2_fold_change}, FDR=${p.fdr_q_value}</title></circle>`;
         }).join("");
-        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;border:1px solid var(--studio-border-strong);border-radius:8px;background:var(--studio-surface);">
           <rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="#f8fafc" stroke="#cbd5e1"/>
           <line x1="${pad}" y1="${fdrLineY.toFixed(1)}" x2="${w - pad}" y2="${fdrLineY.toFixed(1)}" stroke="#dc2626" stroke-dasharray="3,3"/>
           <text x="${w / 2}" y="18" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">Volcano Plot (Exploratory BH-FDR)</text>
@@ -11948,7 +11948,7 @@
         const sLabels = hm.samples.map((s, c) =>
           `<text x="${padL + c * cw + cw / 2}" y="${padT + rows * ch + 12}" font-size="8" text-anchor="middle" fill="#475569">${escHtml(s.slice(0, 7))}</text>`
         ).join("");
-        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:340px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:340px;border:1px solid var(--studio-border-strong);border-radius:8px;background:var(--studio-surface);">
           <text x="${w / 2}" y="16" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">Top-${rows} Heatmap (Row Z-Score)</text>
           ${cells}${sLabels}
         </svg>`;
@@ -12027,7 +12027,7 @@
           const yOf = (v) => h - pad - ((v - yMin) / Math.max(1e-6, yMax - yMin)) * (h - pad * 2);
           const dots = pts.map(([px, py]) => `<circle cx="${xOf(px).toFixed(1)}" cy="${yOf(py).toFixed(1)}" r="3.5" fill="#0f172a"/>`).join("");
           if (wrap) {
-            wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
+            wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;border:1px solid var(--studio-border-strong);border-radius:8px;background:var(--studio-surface);">
               <rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="#f8fafc" stroke="#cbd5e1"/>
               <line x1="${xOf(xMin).toFixed(1)}" y1="${yOf(d.slope * xMin + d.intercept).toFixed(1)}" x2="${xOf(xMax).toFixed(1)}" y2="${yOf(d.slope * xMax + d.intercept).toFixed(1)}" stroke="#2563eb" stroke-width="2"/>
               ${dots}
@@ -12110,19 +12110,19 @@
           if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
           const wfs = data.workflows || [];
           if (!wfs.length) {
-            listEl.innerHTML = `<div style="font-size:12px;color:#64748b;">No saved workflows yet.</div>`;
+            listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">No saved workflows yet.</div>`;
             return;
           }
           listEl.innerHTML = `<table style="width:100%;font-size:12px;"><thead><tr><th>Name</th><th>Steps</th><th>Runs</th><th>Actions</th></tr></thead><tbody>` +
             wfs.map((w) => `<tr>
-              <td><strong>${escHtml(w.name)}</strong><div style="font-size:10.5px;color:#64748b;">${escHtml(w.description || "")}</div></td>
+              <td><strong>${escHtml(w.name)}</strong><div style="font-size:12px;color:var(--text-muted);">${escHtml(w.description || "")}</div></td>
               <td>${(w.steps || []).length}</td>
               <td>${w.run_count || 0}</td>
               <td style="white-space:nowrap;">
-                <button type="button" class="export-btn wf-act-rerun" data-wf-id="${escHtml(w.wf_id)}" style="font-size:10.5px;padding:3px 6px;">Rerun</button>
-                <button type="button" class="export-btn wf-act-dup" data-wf-id="${escHtml(w.wf_id)}" style="font-size:10.5px;padding:3px 6px;">Duplicate</button>
-                <button type="button" class="export-btn wf-act-exp" data-wf-idx="${escHtml(w.wf_id)}" style="font-size:10.5px;padding:3px 6px;">Export</button>
-                <button type="button" class="export-btn wf-act-del" data-wf-id="${escHtml(w.wf_id)}" style="font-size:10.5px;padding:3px 6px;color:#b91c1c;">Delete</button>
+                <button type="button" class="export-btn wf-act-rerun" data-wf-id="${escHtml(w.wf_id)}" style="font-size:12px;padding:3px 6px;">Rerun</button>
+                <button type="button" class="export-btn wf-act-dup" data-wf-id="${escHtml(w.wf_id)}" style="font-size:12px;padding:3px 6px;">Duplicate</button>
+                <button type="button" class="export-btn wf-act-exp" data-wf-idx="${escHtml(w.wf_id)}" style="font-size:12px;padding:3px 6px;">Export</button>
+                <button type="button" class="export-btn wf-act-del" data-wf-id="${escHtml(w.wf_id)}" style="font-size:12px;padding:3px 6px;color:var(--text-accent-rose);">Delete</button>
               </td>
             </tr>`).join("") + `</tbody></table>`;
 
@@ -12140,7 +12140,7 @@
                 if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
                 updateWfProgress(d.completed_steps || stepCount, d.total_steps || stepCount, performance.now() - t0);
                 const out = document.getElementById("wfRunOutput");
-                if (out) out.innerHTML = `<pre class="mono" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px;overflow:auto;max-height:220px;">${escHtml(JSON.stringify(d.outputs || d, null, 2))}</pre>`;
+                if (out) out.innerHTML = `<pre class="mono" style="background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:6px;padding:8px;overflow:auto;max-height:220px;">${escHtml(JSON.stringify(d.outputs || d, null, 2))}</pre>`;
                 refreshSavedWorkflows();
               } catch (e) {
                 if (stEl) stEl.textContent = "Rerun error: " + (e.message || e);
@@ -12246,29 +12246,29 @@
           ]);
           learnLoaded = true;
           scBox.innerHTML = (scData.scenarios || []).map((s) =>
-            `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font-size:12px;">
-              <strong style="color:#0f172a;">${escHtml(s.title)}</strong>
-              <p style="margin:4px 0;color:#334155;">${escHtml(s.summary)}</p>
-              <div style="font-size:11px;color:#0369a1;margin-bottom:4px;">${escHtml(s.grounded_fact)}</div>
+            `<div style="background:var(--studio-surface-alt);border:1px solid var(--studio-border-strong);border-radius:8px;padding:10px;font-size:12px;">
+              <strong style="color:var(--text-primary);">${escHtml(s.title)}</strong>
+              <p style="margin:4px 0;color:var(--text-secondary);">${escHtml(s.summary)}</p>
+              <div style="font-size:12.5px;color:var(--text-accent-sky);margin-bottom:4px;">${escHtml(s.grounded_fact)}</div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <span class="prov-badge prov-curated">${escHtml(s.source_module)}</span>
-                <button type="button" class="export-btn learn-jump-btn" data-jump-view="${escHtml(s.try_in_view)}" style="font-size:10.5px;padding:2px 7px;">Try It</button>
+                <button type="button" class="export-btn learn-jump-btn" data-jump-view="${escHtml(s.try_in_view)}" style="font-size:12px;padding:2px 7px;">Try It</button>
               </div>
             </div>`
           ).join("");
           scBox.querySelectorAll(".learn-jump-btn").forEach((b) => {
             b.addEventListener("click", () => switchView(b.getAttribute("data-jump-view") || "analysis"));
           });
-          qBox.innerHTML = `<h4 style="margin:6px 0;font-size:13px;color:#1e3a8a;">Self-Check Quiz (${(qData.questions || []).length} grounded items)</h4>` +
+          qBox.innerHTML = `<h4 style="margin:6px 0;font-size:13px;color:var(--text-accent-indigo);">Self-Check Quiz (${(qData.questions || []).length} grounded items)</h4>` +
             (qData.questions || []).map((q, qi) =>
-              `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;">
+              `<div style="background:var(--studio-surface);border:1px solid var(--studio-border);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;">
                 <div style="font-weight:600;margin-bottom:4px;">${qi + 1}. ${escHtml(q.question)}</div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
                   ${(q.options || []).map((opt, oi) =>
-                    `<button type="button" class="export-btn quiz-opt-btn" data-qi="${qi}" data-oi="${oi}" data-ci="${q.correct_index}" style="font-size:11px;padding:3px 8px;">${escHtml(opt)}</button>`
+                    `<button type="button" class="export-btn quiz-opt-btn" data-qi="${qi}" data-oi="${oi}" data-ci="${q.correct_index}" style="font-size:12.5px;padding:3px 8px;">${escHtml(opt)}</button>`
                   ).join("")}
                 </div>
-                <div class="quiz-fb" id="quizFb_${qi}" style="font-size:11px;margin-top:4px;color:#475569;"></div>
+                <div class="quiz-fb" id="quizFb_${qi}" style="font-size:12.5px;margin-top:4px;color:var(--text-muted);"></div>
               </div>`
             ).join("");
           qBox.querySelectorAll(".quiz-opt-btn").forEach((btn) => {

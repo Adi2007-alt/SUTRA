@@ -3,6 +3,17 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.7.0] — 2026-12-23 (M-TYPOGRAPHY-CONTRAST-MODERN-V170)
+
+### Added & Changed
+- **M-TYPOGRAPHY-CONTRAST-MODERN-V170 (Typography, Color-Contrast & Overall Site Modernization):**
+  - **Offline Modern Typography System (`frontend/styles.css`):** Introduced clean zero-CDN font stacks (`--font-sans`, `--font-display`, `--font-mono`) targeting locally installed families (`Ubuntu Sans`, `Ubuntu`, `Carlito`, `JetBrainsMono Nerd Font`, `JetBrainsMono NF`, `Ubuntu Sans Mono`, plus crisp fallbacks), enabled `optimizeLegibility`, antialiasing, and `tabular-nums` on numbers/KPIs/tables/coordinates/sequences.
+  - **Larger, Airy Type Scale:** Upgraded base body text to `--fs-base: 15.5px` (`line-height: 1.6`), labels/nav/tables to `--fs-sm: 13.5px`, micro-floor badges/tags/captions to `--fs-xs: 12.5px`, lead/card titles to `--fs-md: 16.5px`, and fluid display headings (`--fs-lg`, `--fs-xl`, `--fs-hero`). Eliminated all sub-`12px` UI font sizes across `styles.css` (117 rules), `index.html` (111 inline rules), `ui_gfx.js` (5 rules), and `app.js` (117 inline + 13 `cssText` rules).
+  - **WCAG 2.1 AA/AAA Multi-Color Text Role System:** Added vivid, distinct semantic foreground tokens for both **Crisp Porcelain Lab (Light)** and **Luminous Deep Obsidian (Dark)** (`--text-primary`, `--text-secondary`, `--text-muted`, `--text-heading`, `--text-eyebrow`, `--text-link`, `--text-accent-indigo`, `--text-accent-teal`, `--text-accent-emerald`, `--text-accent-amber`, `--text-accent-rose`, `--text-accent-sky`, `--text-code`), achieving **17.4–18.9:1** primary ink, **13.1–15.4:1** secondary copy, **6.9–9.8:1** muted text, and **>= 4.5:1** on every single colored semantic role across canvas, card, and alt surfaces.
+  - **Hardcoded Inline Style Cleanup (`index.html`, `app.js`, `styles.css`):** Replaced hardcoded dim colors (`color:` — 213 in `index.html`, 119 in `app.js`, 78 token/color/font updates + 7 stragglers in `styles.css`), neutral light inline backgrounds (37 in `index.html`, 50 in `app.js`), and inline borders (101 in `index.html`, 43 in `app.js`) with theme-aware CSS variables so Dark Mode has zero blinding white boxes or unreadable dark-on-dark ink.
+  - **Overall Site Modernization & Button Contrast:** Added saturated `--btn-primary-start`/`--btn-primary-end` jewel-toned gradients ensuring `>= 5.0:1` white button ink across all 4 accents (`teal`, `indigo`, `emerald`, `amber`) in both Light and Dark themes. Refined card radius (`14px–16px`), visible `1px` borders, shadows, padding (`22px 24px`), color-coded KPI tiles, zebra-striped sticky tables with Indigo uppercase headers, crisp `opacity: 1` placeholders, bold `13.5px` sidebar nav with active Teal bar, high-opacity frosted modals/Quick Jump/Inspector, and clean responsive scaling (`1280px`, `720px`, `390px`).
+  - **Service Worker & Automated Contrast Test:** Bumped `core/version.py` -> `1.7.0`, `frontend/sw.js` -> `sutra-app-shell-v38`, updated `tests/test_v160_studio_ui.py` version/SW checks to `>=`, and added pure-stdlib `tests/test_v170_typography_contrast.py` enforcing WCAG 2.1 luminance contrast ratios, distinct semantic hues, type-scale floors, zero sub-`11.5px` font declarations, zero external URLs, and CSS brace balance (`541 passed, 1 warning`).
+
 ## [1.6.0] — 2026-12-23 (M-STUDIO-UI-GFX-V160)
 
 ### Added & Changed

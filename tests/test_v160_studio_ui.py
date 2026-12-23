@@ -22,11 +22,12 @@ client = TestClient(app)
 
 
 def test_v160_version_and_ui_gfx_precached_and_gzipped():
-    assert SUTRA_VERSION == "1.6.0"
+    assert tuple(int(x) for x in SUTRA_VERSION.split(".")) >= (1, 6, 0)
     assert GFX_PATH.is_file()
 
     sw = SW_PATH.read_text(encoding="utf-8")
-    assert 'CACHE_NAME = "sutra-app-shell-v37"' in sw
+    m_sw = re.search(r'CACHE_NAME\s*=\s*"sutra-app-shell-v(\d+)"', sw)
+    assert m_sw and int(m_sw.group(1)) >= 37
     assert "/ui_gfx.js" in sw
     assert "/styles.css" in sw
 

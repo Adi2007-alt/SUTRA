@@ -910,12 +910,22 @@
       ctx.fill();
     });
 
-    // Position the 3D helix cleanly on the right side on wide screens
+    // Position the 3D helix cleanly inside .studio-hero-gfx on wide screens
     const wide = w >= 720;
-    const cx = wide ? w * 0.74 : w * 0.5;
-    const cy = h * 0.5;
-    const radius = wide ? Math.min(72, h * 0.28) : 52;
-    const spanH = h * 0.84;
+    const gfxEl = canvas.parentElement ? canvas.parentElement.querySelector(".studio-hero-gfx") : null;
+    let cx = wide ? w * 0.74 : w * 0.5;
+    let cy = h * 0.5;
+    let radius = wide ? Math.min(64, h * 0.27) : 48;
+    let spanH = h * 0.8;
+    if (wide && gfxEl) {
+      const gr = gfxEl.getBoundingClientRect();
+      if (gr.width > 80 && gr.height > 80) {
+        cx = (gr.left - rect.left) + gr.width * 0.5;
+        cy = (gr.top - rect.top) + gr.height * 0.5;
+        radius = Math.min(58, gr.width * 0.22, gr.height * 0.28);
+        spanH = Math.min(h * 0.8, gr.height * 0.82);
+      }
+    }
     const nPairs = heroSeq.length;
     const fov = 320;
     const camDist = 280;
@@ -993,10 +1003,10 @@
         ctx.fill();
         if (helixLabels) {
           ctx.shadowBlur = 0;
-          ctx.font = "800 8px ui-monospace, Menlo, monospace";
+          ctx.font = "800 10px ui-monospace, Menlo, monospace";
           ctx.fillStyle = "#060a14";
           ctx.textAlign = "center";
-          ctx.fillText(pt.base, pt.p.sx, pt.p.sy + 3);
+          ctx.fillText(pt.base, pt.p.sx, pt.p.sy + 3.5);
         }
         ctx.restore();
       });
@@ -1105,7 +1115,7 @@
           ctx.fill();
         }
         if (helixLabels) {
-          ctx.font = "700 9px ui-monospace, Menlo, monospace";
+          ctx.font = "700 10.5px ui-monospace, Menlo, monospace";
           ctx.fillStyle = "#f8fafc";
           ctx.textAlign = "center";
           ctx.fillText(it.base, (it.p1.sx + mx) * 0.5, (it.p1.sy + my) * 0.5 - 4);

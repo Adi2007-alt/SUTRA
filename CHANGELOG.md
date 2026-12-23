@@ -3,6 +3,16 @@
 All notable changes to **SŪTRA** are documented here, derived chronologically
 from Git commit history on `main`.
 
+## [1.7.2] — 2026-12-23 (M-HERO-CONTRAST-TYPE-FIX-V170)
+
+### Fixed & Polished
+- **Root-Cause Hero Card Background Bug (`frontend/styles.css`, `frontend/ui_gfx.js`):** Removed legacy global `canvas { background: white; }` (line 1482) and enforced `#sutraHeroCanvas { background: transparent !important; z-index: 1 !important; }` so the transparent `<canvas>` no longer paints a solid white sheet over `.studio-hero` in Dark or Light mode.
+- **Cohesive Dark & Light Hero Palettes + WCAG 2.1 Verification (`frontend/styles.css`):** Added explicit `--hero-*` tokens achieving **16.29–17.82:1** title, **13.28–14.53:1** subtitle, **10.15:1** Dark / **6.41:1** Light eyebrow pill, **12.81–14.97:1** chips, **14.24–17.85:1** ghost buttons, and **12.56–17.06:1** viewport caption/HUD pill contrast. Dark mode uses deep Obsidian/Indigo glass (`#0b1224` → `#101b36`) with bio-teal/indigo radial glow; Light mode uses Porcelain (`#f8fbff` → `#eef6ff`) with dark ink and a dark rounded viewport frame behind `.studio-hero-gfx`.
+- **Hero Centering, Eyebrow & Above-the-Fold Compacting (`frontend/index.html`, `frontend/ui_gfx.js`, `frontend/styles.css`):** Reordered eyebrow to `Biotech Studio · v1.7.2 · A ZORO Project`, synced `homeKpiServerSub` to `v1.7.2 · 16 engines`, centered the 3D helix inside `.studio-hero-gfx` on wide viewports, bumped canvas base labels (`10px`/`10.5px`), and tightened Hero/Smart Start/KPI/Specimens vertical spacing so the 5 Featured Bio-Specimens cards sit comfortably near/above the fold on laptop screens.
+- **Sidebar De-Clutter, Thin Dark Scrollbars & Top Bar Polish (`frontend/styles.css`, `frontend/index.html`):** Visually hid the redundant 2-row `.nav-group-bar` filter pills via CSS (all DOM nodes & IDs preserved), tightened sidebar nav spacing so all 6 groups (`HOME` → `REPORTS`) fit cleanly, added thin dark-aware scrollbars (`scrollbar-width: thin`), replaced the redundant Sun icon on `#studioLookBtn` with a distinct palette SVG icon, shortened `#resetWorkspaceBtn` label to `Reset`, and tuned top-bar padding/widths for a single clean row at `1280px+`.
+- **Legacy Surface Dark-Mode Audit & Secondary Copy Cleanup (`frontend/styles.css`, `frontend/index.html`):** Added `[data-theme="dark"]` overrides for `.struct-res-btn`, `.mode-pill-btn.active`, `.toggle-btn.active`, `.inspector-card`, `.genetic-code-grid-wrapper`, `.codon-box`, `.codon-box.stop`, `.db-box-accent-univ`, and `.upload-box.dragover`; brightened secondary copy and cleaned remaining hardcoded `#576574`, `#52606d`, `#1d4ed8`, and `#64748b` inline styles.
+- **Cache Reliability & Regression Tests (`core/version.py`, `frontend/sw.js`, `tests/test_v170_contrast_cache.py`):** Bumped forward to `1.7.2` (preserving existing `v1.7.0` tag and `1.7.1` SW fix `e757040`) and `sutra-app-shell-v40`, updated `?v=1.7.2` query strings in `frontend/index.html`, and added `tests/test_v170_contrast_cache.py` verifying transparent Hero canvas, Hero + body WCAG 2.1 contrast, eyebrow order, hidden filter pills, thin scrollbars, dark surface overrides, network-first SW, `Cache-Control: no-cache`, and native `hidden` overlay fail-safes (`549 passed, 1 warning`).
+
 ## [1.7.0] — 2026-12-23 (M-TYPOGRAPHY-CONTRAST-MODERN-V170)
 
 ### Added & Changed

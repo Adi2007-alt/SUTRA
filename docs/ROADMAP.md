@@ -359,6 +359,12 @@ Every new engine module needs, before merge:
 - [DONE] **Interactive Offline GFX**: Real-time perspective 3D-projected DNA double helix `<canvas>` (z-depth sorting, drag-to-spin, HUD controls), Live Central Dogma Ribbon, 3-Ring Radial Codon Wheel (NCBI Tables 1/2/11), radial KPI gauges, stacked base bars, 10 custom SVG empty states, 3D observatory bezel with quick-load chips, and 5 progressive-disclosure `<details>` drawers.
 - [DONE] `SUTRA_VERSION` `1.6.0`, SW `v37` (precaching `/ui_gfx.js`), extended `scripts/audit_sutra.py` & `tests/test_v160_studio_ui.py` (`537 passed, 1 warning`).
 
+## Completed in v1.7.0–v1.7.2 (Typography, SW Network-First & Hero Contrast Fix)
+
+- [DONE] **v1.7.0 (`M-TYPOGRAPHY-CONTRAST-MODERN-V170`)**: Offline modern font stacks (`--font-sans`/`--font-display`/`--font-mono`), larger type scale (`15.5px` base / `13.5px` sm / `12.5px` xs), WCAG 2.1 semantic text roles, inline style cleanup (`541 passed, 1 warning`).
+- [DONE] **v1.7.1 (`M-SW-CACHEBUST-FIX`)**: Network-first app-shell Service Worker (`ignoreSearch: true`), `Cache-Control: no-cache` on app shell + `/sw.js`, `?v=` query busting, native `hidden` overlay fail-safes & bounded `#sutraSplash` SVG.
+- [DONE] **v1.7.2 (`M-HERO-CONTRAST-TYPE-FIX-V170`)**: Removed legacy `canvas { background: white; }` root cause painting over Dark-mode `.studio-hero`, added cohesive Dark (`#0b1224`→`#101b36`) & Light (`#f8fbff`→`#eef6ff` + dark helix viewport) Hero palettes, centered 3D helix in `.studio-hero-gfx`, reordered eyebrow to `Biotech Studio · v1.7.2 · A ZORO Project`, compacted Hero/Home vertical spacing, visually hid redundant sidebar filter pills while preserving DOM/IDs, added thin dark-aware scrollbars, polished single-row top bar (`Reset` + palette icon), added legacy dark-surface overrides, bumped SW to `v40`, and added `tests/test_v170_contrast_cache.py` (`549 passed, 1 warning`).
+
 ## Post-v1.0.0 Future Directions (Non-Goals for v1.0.0)
 
 - Optional `pysam`/htslib adapter for binary BAM/CRAM decoding.

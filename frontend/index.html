@@ -6,7 +6,7 @@
 <title>SUTRA - DNA Sequence Analysis Dashboard</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
-<link rel="stylesheet" href="/styles.css?v=1.7.1">
+<link rel="stylesheet" href="/styles.css?v=1.7.2">
 <script>
   (function () {
     try {
@@ -96,8 +96,8 @@
         <button type="button" id="modeResearchBtn" class="mode-toggle-btn" title="Compact view hiding verbose educational hints">Research</button>
       </div>
       <div class="studio-look-wrap">
-        <button type="button" id="studioLookBtn" class="topbar-icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="studioLookPopover" title="Studio Look: Theme, Accent Palette &amp; Density">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <button type="button" id="studioLookBtn" class="topbar-icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="studioLookPopover" aria-label="Studio Look: Accent Palette and Density" title="Studio Look: Accent Palette &amp; Density">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 2a10 10 0 1 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-1-.6-1.6 0-1.4 1.1-2.5 2.5-2.5H18a4 4 0 0 0 4-4c0-4.4-4.5-7.8-10-7.8z"/></svg>
         </button>
         <div id="studioLookPopover" class="studio-look-popover" hidden role="region" aria-label="Studio Look settings">
           <div>
@@ -134,7 +134,7 @@
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
         <span class="topbar-util-label">Inspector</span>
       </button>
-      <button type="button" id="resetWorkspaceBtn" class="btn-reset-workspace" title="Clear Active Trace, in-memory Trace History, and active tab outputs/errors without deleting saved SQLite History or Data Library records."><span class="btn-reset-workspace-label">Reset Workspace</span><span class="topbar-util-icon-only" aria-hidden="true" style="display:none;">&#8634;</span></button>
+      <button type="button" id="resetWorkspaceBtn" class="btn-reset-workspace" aria-label="Reset Workspace" title="Clear Active Trace, in-memory Trace History, and active tab outputs/errors without deleting saved SQLite History or Data Library records."><span class="btn-reset-workspace-label">Reset</span><span class="topbar-util-icon-only" aria-hidden="true" style="display:none;">&#8634;</span></button>
     </div>
   </div>
 </header>
@@ -928,7 +928,7 @@
         <div>
           <div class="results-kicker">Reference Platform</div>
           <h2 style="margin: 4px 0 0; border: none; padding: 0;">Standard Genetic Code &amp; Codon Explorer</h2>
-          <p style="margin: 6px 0 0; color: #576574; font-size: 13px;">
+          <p style="margin: 6px 0 0; color: var(--text-secondary); font-size: 13.5px;">
             Comprehensive biochemical reference for all 64 codons and 20 proteinogenic amino acids (NCBI Translation Table 1).
           </p>
         </div>
@@ -1596,7 +1596,7 @@
     </details>
     <div class="card">
       <h2 style="margin-top:0;">Protein Explorer</h2>
-      <p style="font-size:13px; color:#52606d; margin-top:4px;">
+      <p style="font-size:13.5px; color:var(--text-secondary); margin-top:4px;">
         Compute physicochemical properties, amino acid composition, Kyte-Doolittle hydropathy profile,
         isoelectric point (pI), net charge, and UV extinction coefficient (280 nm) from a protein sequence,
         FASTA file, or DNA sequence (auto-translated via NCBI Table 1).
@@ -2979,7 +2979,7 @@
     <section class="studio-hero" aria-label="SŪTRA Biotech Studio Hero">
       <canvas id="sutraHeroCanvas" aria-hidden="true"></canvas>
       <div class="studio-hero-content">
-        <span class="studio-hero-eyebrow">A ZORO Project &middot; Biotech Studio v1.6.0</span>
+        <span class="studio-hero-eyebrow">Biotech Studio &middot; v1.7.2 &middot; A ZORO Project</span>
         <h2 class="studio-hero-title">SŪTRA <span>Workbench</span></h2>
         <p class="studio-hero-subtitle">Explore the Thread of Life — from DNA sequence to 3D structure &amp; pathway.</p>
         <div class="studio-hero-chips" aria-label="Platform capabilities">
@@ -3091,7 +3091,7 @@
         <div>
           <div class="studio-kpi-label">Server Status</div>
           <div class="studio-kpi-val" id="homeKpiServerVal">Checking</div>
-          <div class="studio-kpi-sub" id="homeKpiServerSub">v1.6.0 &middot; 16 engines</div>
+          <div class="studio-kpi-sub" id="homeKpiServerSub">v1.7.2 &middot; 16 engines</div>
         </div>
       </div>
       <div class="studio-kpi-tile">
@@ -3217,7 +3217,7 @@
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
           <div>
             <h3 style="margin:0;font-size:15px;">Live Central Dogma Ribbon</h3>
-            <p style="margin:2px 0 0;font-size:12px;color:var(--studio-text-subtle);">Edit up to 45 DNA bases to preview live transcription, DNA barcode &amp; H-bonds (NCBI Table 1).</p>
+            <p style="margin:2px 0 0;font-size:13px;color:var(--text-muted);">Edit up to 45 DNA bases to preview live transcription, DNA barcode &amp; H-bonds (NCBI Table 1).</p>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" id="dogmaSyncHelixBtn" class="export-btn" style="font-size:12.5px;padding:5px 10px;">Sync to 3D Helix</button>
@@ -3281,7 +3281,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
             <h3 style="margin:0;font-size:15px;">Radial Codon Wheel</h3>
-            <p style="margin:2px 0 0;font-size:12.5px;color:var(--studio-text-subtle);">Read 5&prime;&rarr;3&prime; from center outward. Colored by AA class.</p>
+            <p style="margin:2px 0 0;font-size:13px;color:var(--text-muted);">Read 5&prime;&rarr;3&prime; from center outward. Colored by AA class.</p>
           </div>
           <select id="codonWheelTableSelect" aria-label="Select genetic code table" style="padding:5px 8px;border:1px solid var(--studio-border-strong);border-radius:8px;font-size:12.5px;background:var(--studio-surface-alt);color:var(--studio-text);">
             <option value="1" selected>Standard Table 1</option>
@@ -3300,7 +3300,7 @@
       <div class="insulin-tour-header">
         <div>
           <strong style="font-size:14px;">60-Second Guided Tour: Human Insulin Biological Thread</strong>
-          <div style="font-size:12px;color:var(--sutra-text-subtle,#64748b);margin-top:2px;">Follow insulin from DNA sequence to 3D structure and report — click any step to jump straight there.</div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Follow insulin from DNA sequence to 3D structure and report — click any step to jump straight there.</div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <span id="insulinTourProgressLabel" style="font-size:12.5px;font-weight:700;color:var(--sutra-accent,#2563eb);">0 / 6 done</span>
@@ -3405,22 +3405,22 @@
     </div>
     <div class="card" id="homeDrop3dZone" tabindex="0" role="region" aria-label="Quick 3D Structure Drop Zone" style="border:2px dashed #60a5fa;background:var(--studio-sky-soft);text-align:center;cursor:pointer;transition:background .15s;">
       <strong style="font-size:14px;color:var(--text-accent-indigo);">Drop a Custom <code>.pdb</code>, <code>.mmcif</code>, <code>.cif</code>, or <code>.sdf</code> File Here</strong>
-      <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">Opens directly in Structure 3D with automatic style selection and Binding Contacts ready.</div>
+      <div style="font-size:13px;color:var(--text-muted);margin:4px 0 8px;">Opens directly in Structure 3D with automatic style selection and Binding Contacts ready.</div>
       <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
         <label class="export-btn" style="cursor:pointer;display:inline-flex;align-items:center;">Choose 3D File<input type="file" id="homeDrop3dInput" accept=".pdb,.ent,.cif,.mmcif,.sdf,.mol" style="display:none;"></label>
         <button type="button" class="export-btn" id="homeComparePdbBtn">Quick Custom PDB vs PDB Compare</button>
       </div>
-      <div id="homeDrop3dStatus" style="font-size:12.5px;color:#1d4ed8;margin-top:6px;"></div>
+      <div id="homeDrop3dStatus" style="font-size:12.5px;color:var(--text-accent-sky);margin-top:6px;"></div>
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
       <div class="card">
         <h3 style="margin:0 0 8px;font-size:14px;">Recent Projects</h3>
-        <div id="homeRecentProjects" style="font-size:12px;color:var(--text-muted);">No projects loaded yet.</div>
+        <div id="homeRecentProjects" style="font-size:13px;color:var(--text-muted);">No projects loaded yet.</div>
       </div>
       <div class="card">
         <h3 style="margin:0 0 8px;font-size:14px;">Recent Fetch History</h3>
-        <div id="homeRecentHistory" style="font-size:12px;color:var(--text-muted);">No recent fetches loaded yet.</div>
+        <div id="homeRecentHistory" style="font-size:13px;color:var(--text-muted);">No recent fetches loaded yet.</div>
       </div>
     </div>
 
@@ -3533,8 +3533,8 @@
 
 <div id="sutraToastContainer" class="sutra-toast-container" aria-live="polite" aria-label="Notifications"></div>
 
-<script src="/app.js?v=1.7.1"></script>
-<script src="/ui_gfx.js?v=1.7.1" defer></script>
+<script src="/app.js?v=1.7.2"></script>
+<script src="/ui_gfx.js?v=1.7.2" defer></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {

@@ -1479,7 +1479,7 @@
   .orf-legend { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
   .orf-legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 
-  canvas { background: white; }
+  canvas { background: transparent; }
 
   .codon-strip { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; }
   .codon-box {
@@ -3794,8 +3794,7 @@ body.sidebar-collapsed .sidebar-collapse-btn svg {
   /* Always expand labels inside mobile drawer */
   body.sidebar-collapsed .sidebar-top-label,
   body.sidebar-collapsed .nav-rail-group-label,
-  body.sidebar-collapsed .nav-btn-label,
-  body.sidebar-collapsed .sutra-sidebar .nav-group-bar {
+  body.sidebar-collapsed .nav-btn-label {
     display: revert !important;
   }
   body.sidebar-collapsed .sutra-sidebar .nav-btn {
@@ -6863,3 +6862,463 @@ html[data-density="compact"] .card {
     font-size: 14px !important;
   }
 }
+
+/* =========================================================================
+   v1.7.2 (M-HERO-CONTRAST-TYPE-FIX-V170):
+   Root-cause fix for solid-white canvas behind .studio-hero, cohesive
+   Dark & Light Hero palettes with WCAG AA/AAA tokens, compact above-the-fold
+   layout, sidebar filter-pill de-clutter, thin dark-aware scrollbars,
+   one-row top bar at 1280px+, and legacy dark-mode surface overrides.
+   ========================================================================= */
+
+:root,
+html[data-theme="light"] {
+  --hero-bg-start: #f8fbff;
+  --hero-bg-end: #eef6ff;
+  --hero-border: #cbd5e1;
+  --hero-title: #0f172a;
+  --hero-subtitle: #1e293b;
+  --hero-eyebrow: #4338ca;
+  --hero-eyebrow-bg: #e0e7ff;
+  --hero-eyebrow-border: #a5b4fc;
+  --hero-chip-bg: #e2ecfa;
+  --hero-chip-border: #bfdbfe;
+  --hero-chip-text: #0f172a;
+  --hero-btn-ghost-bg: #ffffff;
+  --hero-btn-ghost-border: #b8c5d6;
+  --hero-btn-ghost-text: #0f172a;
+  --hero-viewport-bg: #0b1224;
+  --hero-caption: #e2e8f0;
+  --hero-hud-bg: #0f172a;
+  --hero-hud-border: #334155;
+  --hero-hud-text: #f8fafc;
+  --scrollbar-thumb: rgba(100, 116, 139, 0.36);
+  --scrollbar-thumb-hover: rgba(71, 85, 105, 0.56);
+}
+
+html[data-theme="dark"] {
+  --hero-bg-start: #0b1224;
+  --hero-bg-end: #101b36;
+  --hero-border: #263554;
+  --hero-title: #f8fafc;
+  --hero-subtitle: #dbe4f0;
+  --hero-eyebrow: #5eead4;
+  --hero-eyebrow-bg: #0f293a;
+  --hero-eyebrow-border: #1e5b68;
+  --hero-chip-bg: #15223e;
+  --hero-chip-border: #2e4166;
+  --hero-chip-text: #e2e8f0;
+  --hero-btn-ghost-bg: #16233f;
+  --hero-btn-ghost-border: #384d73;
+  --hero-btn-ghost-text: #f1f5f9;
+  --hero-viewport-bg: #0b1224;
+  --hero-caption: #cbd5e1;
+  --hero-hud-bg: #0b1326;
+  --hero-hud-border: #33486e;
+  --hero-hud-text: #f1f5f9;
+  --scrollbar-thumb: rgba(148, 163, 184, 0.24);
+  --scrollbar-thumb-hover: rgba(148, 163, 184, 0.44);
+}
+
+/* Keep Hero canvas strictly transparent so Hero gradient/viewport frame shows through */
+#sutraHeroCanvas {
+  background: transparent !important;
+  z-index: 1 !important;
+}
+
+/* Flagship Hero Card — Compacted & Theme-Cohesive */
+.studio-hero {
+  position: relative;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  gap: 18px;
+  padding: 20px 24px !important;
+  margin-bottom: 12px !important;
+  min-height: 208px !important;
+  border-radius: 16px;
+}
+
+html[data-theme="dark"] .studio-hero {
+  background:
+    radial-gradient(ellipse 68% 92% at 82% 48%, rgba(20, 184, 166, 0.16), transparent 62%),
+    radial-gradient(ellipse 56% 78% at 14% 12%, rgba(99, 102, 241, 0.18), transparent 60%),
+    linear-gradient(135deg, var(--hero-bg-start) 0%, var(--hero-bg-end) 100%) !important;
+  border: 1px solid var(--hero-border) !important;
+  color: var(--hero-title) !important;
+  box-shadow: 0 20px 48px rgba(2, 6, 23, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-theme="light"] .studio-hero {
+  background:
+    radial-gradient(ellipse 58% 82% at 10% 10%, rgba(13, 148, 136, 0.08), transparent 62%),
+    radial-gradient(ellipse 48% 72% at 48% 95%, rgba(79, 70, 229, 0.07), transparent 60%),
+    linear-gradient(135deg, var(--hero-bg-start) 0%, var(--hero-bg-end) 100%) !important;
+  border: 1px solid var(--hero-border) !important;
+  color: var(--hero-title) !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+}
+
+/* Subtle dark viewport frame around glowing 3D helix in Light mode */
+html[data-theme="light"] .studio-hero-gfx {
+  z-index: 0 !important;
+  background:
+    radial-gradient(circle at 50% 42%, #132544 0%, var(--hero-viewport-bg) 100%);
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 24px rgba(15, 23, 42, 0.16);
+}
+
+.studio-hero-content {
+  z-index: 2 !important;
+  gap: 8px !important;
+}
+
+.studio-hero-gfx {
+  min-height: 184px !important;
+  z-index: 0 !important;
+}
+
+.studio-hero-title {
+  color: var(--hero-title) !important;
+  font-size: clamp(2rem, 3.4vw, 2.75rem) !important;
+  line-height: 1.06 !important;
+  letter-spacing: -0.028em !important;
+}
+
+.studio-hero-eyebrow {
+  background: var(--hero-eyebrow-bg) !important;
+  border: 1px solid var(--hero-eyebrow-border) !important;
+  color: var(--hero-eyebrow) !important;
+  font-size: 12.5px !important;
+  padding: 3px 10px !important;
+}
+
+.studio-hero-subtitle {
+  color: var(--hero-subtitle) !important;
+  font-size: 15.5px !important;
+  line-height: 1.48 !important;
+  max-width: 540px;
+}
+
+.studio-hero-chips {
+  gap: 6px !important;
+  margin-top: 0 !important;
+}
+
+.studio-hero-chip {
+  background: var(--hero-chip-bg) !important;
+  border: 1px solid var(--hero-chip-border) !important;
+  color: var(--hero-chip-text) !important;
+  font-size: 12.5px !important;
+  padding: 4px 10px !important;
+  backdrop-filter: none;
+}
+
+.studio-hero-actions {
+  gap: 8px !important;
+  margin-top: 2px !important;
+}
+
+.studio-hero-btn-primary {
+  font-size: 14px !important;
+  min-height: 38px !important;
+  padding: 7px 15px !important;
+}
+
+.studio-hero-btn-ghost {
+  background: var(--hero-btn-ghost-bg) !important;
+  border: 1px solid var(--hero-btn-ghost-border) !important;
+  color: var(--hero-btn-ghost-text) !important;
+  font-size: 14px !important;
+  min-height: 38px !important;
+  padding: 7px 13px !important;
+  backdrop-filter: blur(6px);
+}
+.studio-hero-btn-ghost:hover {
+  border-color: var(--accent) !important;
+  color: var(--text-accent-teal) !important;
+}
+html[data-theme="dark"] .studio-hero-btn-ghost:hover {
+  background: #1e2f52 !important;
+  color: #5eead4 !important;
+}
+
+.studio-hud-caption {
+  top: 16px !important;
+  right: 32px !important;
+  color: var(--hero-caption) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  z-index: 3 !important;
+  text-shadow: 0 1px 4px rgba(2, 6, 23, 0.65);
+}
+
+.studio-hero-hud {
+  bottom: 16px !important;
+  right: 28px !important;
+  z-index: 3 !important;
+  gap: 5px !important;
+}
+
+.studio-hud-mode-group {
+  background: var(--hero-hud-bg) !important;
+  border-color: var(--hero-hud-border) !important;
+}
+.studio-hud-mode-btn {
+  color: var(--hero-hud-text) !important;
+  font-size: 12.5px !important;
+}
+.studio-hud-mode-btn.active {
+  background: #14b8a6 !important;
+  color: #042f2e !important;
+}
+
+.studio-hud-pill {
+  background: var(--hero-hud-bg) !important;
+  border-color: var(--hero-hud-border) !important;
+  color: var(--hero-hud-text) !important;
+  font-size: 12.5px !important;
+  padding: 4px 9px !important;
+}
+.studio-hud-pill:hover,
+.studio-hud-pill.active {
+  border-color: #2dd4bf !important;
+  background: #115e59 !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 980px) {
+  .studio-hero {
+    grid-template-columns: 1fr;
+    padding: 18px 18px !important;
+    min-height: auto !important;
+  }
+  .studio-hero-gfx {
+    min-height: 156px !important;
+  }
+  .studio-hud-caption {
+    position: static;
+    text-shadow: none;
+    color: var(--hero-subtitle) !important;
+    margin-bottom: -4px;
+  }
+  .studio-hero-hud {
+    position: static;
+    justify-content: flex-start;
+  }
+}
+
+/* Above-the-fold Compacting: Smart Start, KPI Strip & Featured Bio-Specimens */
+.studio-smartstart-card {
+  padding: 12px 16px !important;
+  margin-bottom: 12px !important;
+}
+.studio-starter-grid {
+  margin-top: 9px !important;
+  gap: 8px !important;
+}
+.studio-starter-card {
+  padding: 8px 11px !important;
+}
+.studio-kpi-strip {
+  margin-bottom: 12px !important;
+  gap: 9px !important;
+}
+.studio-kpi-tile {
+  padding: 10px 12px !important;
+}
+.studio-specimens-section {
+  margin: 10px 0 12px !important;
+}
+.studio-specimen-art {
+  height: 64px !important;
+  margin-bottom: 7px !important;
+}
+.studio-specimen-card {
+  padding: 10px !important;
+}
+
+/* Brighter, Larger Secondary Copy on Specimens, KPIs, Badges & Sidebar */
+.studio-specimen-title {
+  font-size: 13.5px !important;
+  color: var(--text-heading) !important;
+}
+.studio-specimen-desc {
+  font-size: 13px !important;
+  color: var(--text-secondary) !important;
+  line-height: 1.42 !important;
+}
+.studio-specimen-badge {
+  font-size: 12.5px !important;
+  color: var(--text-primary) !important;
+  background: var(--studio-surface-muted) !important;
+}
+.studio-specimen-cta {
+  font-size: 12.5px !important;
+  color: var(--text-link) !important;
+}
+.studio-kpi-sub,
+.studio-starter-sub,
+.studio-section-sub {
+  font-size: 13px !important;
+  color: var(--text-muted) !important;
+}
+
+/* Sidebar De-Clutter: hide redundant 2-row filter pills via CSS (keep DOM & IDs intact!) */
+.sutra-sidebar .nav-group-bar {
+  display: none !important;
+}
+.sutra-sidebar {
+  padding: 8px 8px 12px !important;
+}
+.sutra-sidebar .main-nav {
+  gap: 6px !important;
+}
+.nav-rail-group {
+  gap: 1px !important;
+}
+.nav-rail-group-label {
+  padding: 4px 10px 2px !important;
+  font-size: 12px !important;
+}
+.sutra-sidebar .nav-btn {
+  padding: 6px 10px !important;
+  font-size: 13.5px !important;
+  color: var(--text-secondary) !important;
+}
+
+/* Thin Dark-Aware Subtle Scrollbars */
+html,
+body,
+.sutra-sidebar,
+.sutra-main,
+.sutra-drawer,
+.dogma-ribbon-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+
+/* Clean Single-Row Top Bar at 1280px+ */
+.studio-topbar,
+header {
+  padding: 0 12px !important;
+}
+.header-inner {
+  gap: 8px !important;
+}
+.topbar-left {
+  gap: 8px !important;
+}
+.topbar-crumb {
+  max-width: 165px !important;
+  padding-left: 10px !important;
+}
+.header-actions {
+  gap: 6px !important;
+  flex-shrink: 0;
+}
+.topbar-context-pill {
+  max-width: 165px !important;
+  padding: 4px 9px !important;
+  font-size: 12.5px !important;
+}
+.topbar-cmd-pill {
+  padding: 4px 9px !important;
+  min-height: 34px !important;
+}
+.topbar-health-pill,
+.theme-toggle-btn,
+.topbar-util-btn,
+.btn-reset-workspace {
+  padding: 4px 9px !important;
+  min-height: 34px !important;
+  font-size: 12.5px !important;
+}
+.mode-toggle-btn {
+  padding: 3px 9px !important;
+  min-height: 28px !important;
+  font-size: 12.5px !important;
+}
+.topbar-icon-btn {
+  height: 32px !important;
+  min-width: 32px !important;
+  padding: 0 7px !important;
+}
+
+/* Dark-mode overrides for legacy light-only surfaces */
+html[data-theme="dark"] .struct-res-btn {
+  background: #131d31;
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+html[data-theme="dark"] .struct-res-btn:hover {
+  background: #1e2d4a;
+  border-color: #38bdf8;
+}
+html[data-theme="dark"] .struct-res-btn.selected {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #38bdf8;
+}
+html[data-theme="dark"] .struct-res-btn.mapped-mismatch {
+  background: rgba(220, 38, 38, 0.22);
+  color: #fecaca;
+  border-color: #f87171;
+}
+html[data-theme="dark"] .struct-res-btn.mapped-exact {
+  background: rgba(22, 163, 74, 0.22);
+  color: #bbf7d0;
+  border-color: #4ade80;
+}
+html[data-theme="dark"] .mode-pill-btn.active,
+html[data-theme="dark"] .toggle-btn.active {
+  background: #1b273d;
+  color: #f8fafc;
+}
+html[data-theme="dark"] .inspector-card,
+html[data-theme="dark"] .genetic-code-grid-wrapper {
+  background: #0d1424;
+  border-color: rgba(148, 163, 184, 0.24);
+  color: var(--text-primary);
+}
+html[data-theme="dark"] .codon-box {
+  background: #131d31;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+html[data-theme="dark"] .codon-box .nt {
+  color: #f1f5f9;
+}
+html[data-theme="dark"] .codon-box .aa {
+  color: #38bdf8;
+}
+html[data-theme="dark"] .codon-box.stop {
+  background: rgba(225, 29, 72, 0.18);
+  border-color: rgba(251, 113, 133, 0.44);
+}
+html[data-theme="dark"] .codon-box.stop .aa {
+  color: #fda4af;
+}
+html[data-theme="dark"] .db-box-accent-univ {
+  background: linear-gradient(180deg, rgba(129, 140, 248, 0.14) 0%, #0d1424 86px) !important;
+}
+html[data-theme="dark"] .upload-box.dragover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: #2dd4bf;
+}
+
